@@ -3,7 +3,7 @@ export default function EmptyState() {
   return (
     <div role="status" className="w-full border border-dashed border-line p-8 text-center">
       <p className="font-mono text-xl tracking-widest text-warn">DEAD AIR</p>
-      <p className="mt-2 text-ink-secondary">No transmissions archived yet. Race to record your first broadcast.</p>
+      <p className="mt-2 text-ash">No transmissions archived yet. Race to record your first broadcast.</p>
     </div>
   );
 }

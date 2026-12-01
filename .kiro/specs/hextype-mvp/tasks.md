@@ -641,7 +641,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Install `motion`, `@fontsource/butcherman`, `@fontsource/playfair-display`, `@fontsource/inter` (latin subsets, needed weights only); build and run a smoke test to verify `motion` works with the installed React 19; if it fails, implement the presets in `theme/motion.ts` with CSS keyframes and record the decision
     - _Requirements: 44.5, 44.11_
 
-  - [ ] 24.2 Implement tokens, Tailwind config and contrast tests
+  - [x] 24.2 Implement tokens, Tailwind config and contrast tests
     - `theme/palette.ts`, `tailwind.config.ts`, `index.css`: the colors of Requirement 44.1 and font families; unit test that every text/surface pair is at least 4.5:1 and blood is never used as text color
     - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5, 44.6_
 
@@ -653,7 +653,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `theme/motion.ts`, `useReducedMotion`, `MotionConfig reducedMotion="user"`: page transitions, reveal, stamp, ink spread, parallax, fog drift; reduced motion removes parallax, drift and spread and limits fades to 200 ms; flash-rate unit check for every preset
     - _Requirements: 44.11, 44.12, 44.13_
 
-  - [ ] 24.5 Prepare photography and credits
+  - [x] 24.5 Prepare photography and credits
     - `scripts/images/prepare.mjs`: download about 8 dark photographs from Pexels or Unsplash (no login), convert to AVIF and WebP at 640, 1280 and 1920 px, write `public/images/`; rewrite `frontend/ASSET_CREDITS.md` with file, source URL, photographer, license and date; delete Poly Haven entries; test that credits and files match
     - _Requirements: 44.9, 44.10, 44.27_
 

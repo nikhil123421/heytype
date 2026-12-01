@@ -12,10 +12,10 @@ export default function ThemedError({ code, className = '' }: ThemedErrorProps) 
     <div
       role="alert"
       data-error-code={code ?? 'unknown'}
-      className={`rounded border border-danger bg-surface p-3 text-ink ${className}`}
+      className={`rounded border border-danger bg-surface p-3 text-bone ${className}`}
     >
       <p className="font-semibold text-danger">{title}</p>
-      <p className="text-sm text-ink-secondary">{action}</p>
+      <p className="text-sm text-ash">{action}</p>
     </div>
   );
 }

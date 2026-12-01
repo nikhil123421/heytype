@@ -3,19 +3,26 @@
 @tailwind components;
 @tailwind utilities;
 
-/* THE MIDNIGHT FREQUENCY design tokens (Req 32.8). Mirrors theme/palette.ts. */
+/* RED ROOM design tokens (Req 44.1). Mirrors theme/palette.ts. */
 :root {
-  --color-bg: #0b0f0d;
-  --color-surface: #121815;
-  --color-raised: #1a211c;
-  --color-border: #2a352d;
-  --color-text: #e4e0d3;
-  --color-text-secondary: #8d968b;
-  --color-accent: #c4d59c;
-  --color-warn: #d19a59;
-  --color-danger: #c26a5c;
-  --focus-ring: var(--color-accent);
-  /* Texture strength (grain opacity 0.035 is baked into the SVG). Kept low so text stays >= 4.5:1 (Req 32.10). */
+  --color-ink: #0b0909;
+  --color-surface-1: #141112;
+  --color-surface-2: #1c1718;
+  --color-surface-3: #241d1e;
+  --color-bone: #e8e1d9;
+  --color-ash: #a79f98;
+  /* Blood: large fills and backgrounds behind bone text only, never text (Req 44.3). */
+  --color-blood: #b3121f;
+  --color-blood-text: #f2545b;
+  --color-maroon: #3a0a10;
+  /* Amber: last-10-seconds timer and warnings only (Req 44.4). */
+  --color-amber: #e0a040;
+  --focus-ring: var(--color-bone);
+  --font-display: "Butcherman", Georgia, serif;
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Texture strength (grain opacity 0.035 is baked into the SVG). Kept low so text stays >= 4.5:1. */
   --scanline-opacity: 0.03;
 }
 
@@ -26,14 +33,15 @@
     min-height: 100%;
   }
   body {
-    @apply bg-bg font-sans text-ink;
+    @apply bg-ink font-sans text-bone;
     /* The 1024 px desktop minimum (Req 32.6) applies to the arena only (AppShell), so nav, room access and statistics stay readable on narrow screens. */
   }
   h1,
   h2,
   h3,
   h4 {
-    @apply font-display tracking-tight;
+    /* Butcherman (font-display) is opt-in for logo and section titles at 32 px and above. */
+    @apply font-sans tracking-tight;
   }
   :focus-visible {
     outline: 2px solid var(--focus-ring);
@@ -42,7 +50,7 @@
 }
 
 @layer utilities {
-  /* Tabular numerals for WPM, timers, Accuracy, statistics, balance (Req 32.9). */
+  /* Tabular numerals for WPM, timers, Accuracy, statistics, balance (Req 44.5). */
   .tabular-nums {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
@@ -81,7 +89,7 @@
   position: relative;
   z-index: 50;
   isolation: isolate;
-  background-color: var(--color-bg);
+  background-color: var(--color-ink);
 }
 
 

@@ -42,18 +42,18 @@ export default function ConnectionNotice() {
       data-notice={code}
       data-motion={token.animation}
       style={{ animation: `${token.animation} ${token.durationMs}ms ease-out 1` }}
-      className="w-full max-w-xl rounded border border-warn bg-surface p-4 text-ink"
+      className="w-full max-w-xl rounded border border-warn bg-surface p-4 text-bone"
     >
       <p className="font-semibold text-warn">{title}</p>
-      {detail && <p className="text-sm text-ink-secondary">{detail}</p>}
-      <p className="text-sm text-ink-secondary">{action}</p>
+      {detail && <p className="text-sm text-ash">{detail}</p>}
+      <p className="text-sm text-ash">{action}</p>
       <p className="mt-2 text-sm">
         Your Coins and Inventory are kept. You hold{' '}
         <span className="font-mono tabular-nums text-accent">{coinBalance}</span> coins.
       </p>
       <button
         type="button"
-        className="mt-2 text-sm text-ink-secondary underline focus:outline-none focus:ring-2 focus:ring-accent"
+        className="mt-2 text-sm text-ash underline focus:outline-none focus:ring-2 focus:ring-accent"
         onClick={dismiss}
       >
         Dismiss

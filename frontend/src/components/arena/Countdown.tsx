@@ -43,7 +43,7 @@ export default function Countdown({
       >
         {digit ?? '…'}
       </span>
-      <p className="font-sans text-sm text-ink-secondary">Hands on the keys. Typing opens at zero.</p>
+      <p className="font-sans text-sm text-ash">Hands on the keys. Typing opens at zero.</p>
     </div>
   );
 }

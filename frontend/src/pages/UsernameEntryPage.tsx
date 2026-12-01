@@ -48,9 +48,9 @@ export default function UsernameEntryPage() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 p-8">
-      <h1 className="text-4xl font-semibold text-ink">Speak your name</h1>
+      <h1 className="text-4xl font-semibold text-bone">Speak your name</h1>
       <form onSubmit={onSubmit} noValidate className="flex w-full max-w-sm flex-col gap-3">
-        <label htmlFor={inputId} className="text-ink">
+        <label htmlFor={inputId} className="text-bone">
           Username
         </label>
         <input
@@ -63,23 +63,23 @@ export default function UsernameEntryPage() {
           onChange={(e) => setValue(e.target.value)}
           aria-invalid={error !== null}
           aria-describedby={error ? errorId : undefined}
-          className="rounded border border-line bg-surface px-3 py-2 text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+          className="rounded border border-line bg-surface px-3 py-2 text-bone focus:outline-none focus:ring-2 focus:ring-accent"
         />
         {error && (
           <p id={errorId} role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
-        <p className="text-sm text-ink-secondary">3 to 16 letters, digits or underscores.</p>
+        <p className="text-sm text-ash">3 to 16 letters, digits or underscores.</p>
         <button
           type="submit"
           disabled={busy}
-          className="rounded border border-accent bg-surface px-6 py-3 text-ink hover:bg-raised disabled:opacity-60"
+          className="rounded border border-accent bg-surface px-6 py-3 text-bone hover:bg-raised disabled:opacity-60"
         >
           Enter the crypt
         </button>
       </form>
-      <button type="button" className="text-sm text-ink-secondary underline" onClick={() => go('landing')}>
+      <button type="button" className="text-sm text-ash underline" onClick={() => go('landing')}>
         Back
       </button>
     </main>

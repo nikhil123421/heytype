@@ -27,14 +27,14 @@ export function charState(passage: string, buffer: TypedBuffer, i: number): Char
 }
 
 export const CHAR_CLASS: Record<CharState, string> = {
-  correct: 'text-ink',
+  correct: 'text-bone',
   mistake: 'bg-danger/15 text-danger underline decoration-danger decoration-2 underline-offset-4',
   phantom: 'bg-danger/15 text-danger outline-dashed outline-1 -outline-offset-1 outline-danger',
-  pending: 'text-ink-secondary',
+  pending: 'text-ash',
 };
 
 /** Extra classes for the character at the cursor position. */
-const CURRENT_CLASS = 'text-ink underline decoration-accent decoration-2 underline-offset-4';
+const CURRENT_CLASS = 'text-bone underline decoration-accent decoration-2 underline-offset-4';
 
 export interface PassageDisplayProps {
   passage: string;

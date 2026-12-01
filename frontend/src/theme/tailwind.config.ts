@@ -1,32 +1,46 @@
 import type { Config } from "tailwindcss";
-import { palette } from "./palette";
+import { fontFamilies, palette } from "./palette";
 
-const display = ['"Space Grotesk"', "ui-sans-serif", "system-ui", "sans-serif"];
-const data = ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"];
+/** RED ROOM tokens (Req 44.1). Blood is a fill colour only, never text (Req 44.3; checked by tests/unit/palette.test.ts). */
+export const redRoomColors = {
+  ink: palette.ink,
+  "surface-1": palette.surface1,
+  "surface-2": palette.surface2,
+  "surface-3": palette.surface3,
+  bone: palette.bone,
+  ash: palette.ash,
+  blood: palette.blood,
+  "blood-text": palette.bloodText,
+  maroon: palette.maroon,
+  amber: palette.amber,
+} as const;
+
+/**
+ * Legacy Midnight Frequency names kept as aliases on the RED ROOM palette so existing
+ * components build and render until they are restyled (tasks 24.6, 25 to 31).
+ */
+export const legacyColorAliases = {
+  bg: palette.ink,
+  surface: palette.surface1,
+  raised: palette.surface2,
+  line: palette.maroon,
+  accent: palette.bloodText,
+  warn: palette.amber,
+  danger: palette.bloodText,
+} as const;
 
 const config: Config = {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: {
-        bg: palette.bg,
-        surface: palette.surface,
-        raised: palette.raised,
-        line: palette.border,
-        ink: palette.text,
-        "ink-secondary": palette.textSecondary,
-        accent: palette.accent,
-        warn: palette.warn,
-        danger: palette.danger,
-      },
+      colors: { ...legacyColorAliases, ...redRoomColors },
       fontFamily: {
-        // One display typeface for every heading and interface text (Req 32.1, 32.9).
-        display,
-        sans: display,
-        // Passages, Room_Codes, numbers, technical labels.
-        mono: data,
+        display: fontFamilies.display,
+        serif: fontFamilies.serif,
+        sans: fontFamilies.sans,
+        mono: fontFamilies.mono,
       },
-      ringColor: { DEFAULT: palette.accent },
+      ringColor: { DEFAULT: palette.bone },
       minWidth: { app: "1024px" },
     },
   },

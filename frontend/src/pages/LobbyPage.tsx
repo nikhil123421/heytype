@@ -73,8 +73,8 @@ export default function LobbyPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Private transmission channel</p>
-        <h1 className="text-4xl font-semibold tracking-wide text-ink">THE FREQUENCY ROOM</h1>
+        <p className="font-mono text-xs uppercase tracking-widest text-ash">Private transmission channel</p>
+        <h1 className="text-4xl font-semibold tracking-wide text-bone">THE FREQUENCY ROOM</h1>
       </header>
 
       {locked && (
@@ -92,7 +92,7 @@ export default function LobbyPage() {
         disabled={locked}
         onToggle={(next) => run(() => getSocketClient().toggleReady(next))}
       />
-      <p className="text-center text-sm text-ink-secondary">
+      <p className="text-center text-sm text-ash">
         {matchmade
           ? 'Your opponent is already on this frequency. The countdown begins once both of you are ready.'
           : 'The countdown begins once 2 to 4 members are all ready.'}
@@ -100,9 +100,9 @@ export default function LobbyPage() {
 
       <section aria-label="Passage preview" className="w-full max-w-md text-center">
         {passage ? (
-          <p className="break-words font-mono text-sm text-ink-secondary">{passage}</p>
+          <p className="break-words font-mono text-sm text-ash">{passage}</p>
         ) : (
-          <p className="text-sm text-ink-secondary">Passage revealed at countdown.</p>
+          <p className="text-sm text-ash">Passage revealed at countdown.</p>
         )}
       </section>
 
@@ -120,7 +120,7 @@ export default function LobbyPage() {
             type="button"
             disabled={busy}
             onClick={() => void findNew()}
-            className="rounded border border-accent bg-surface px-4 py-2 text-ink hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
+            className="rounded border border-accent bg-surface px-4 py-2 text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
           >
             Find new match
           </button>
@@ -129,7 +129,7 @@ export default function LobbyPage() {
           type="button"
           disabled={busy}
           onClick={() => run(() => getSocketClient().leaveRoom())}
-          className="text-sm text-ink-secondary underline hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           Leave room
         </button>

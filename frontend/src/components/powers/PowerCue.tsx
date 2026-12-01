@@ -24,7 +24,7 @@ export const START_MOTION: Record<Power, MotionKind> = {
 const TONE: Record<Power, string> = {
   FLIP_CURSE: 'border-l-warn',
   DOUBLE_TAP_CURSE: 'border-l-danger',
-  FOG_OF_FEAR: 'border-l-ink-secondary',
+  FOG_OF_FEAR: 'border-l-ash',
   PHANTOM_FINGERS: 'border-l-accent',
 };
 
@@ -103,7 +103,7 @@ export default function PowerCue() {
             data-role={c.role}
             data-animation={token.animation}
             style={animated ? { animation: `${token.animation} ${token.durationMs}ms` } : undefined}
-            className={`flex items-center gap-2 rounded-md border border-l-4 border-line bg-raised px-4 py-2 text-sm text-ink shadow-lg ${TONE[c.power]}`}
+            className={`flex items-center gap-2 rounded-md border border-l-4 border-line bg-raised px-4 py-2 text-sm text-bone shadow-lg ${TONE[c.power]}`}
           >
             <PowerIcon power={c.power} className="h-5 w-5" />
             <span>{c.text}</span>

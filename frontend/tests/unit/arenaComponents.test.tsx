@@ -85,7 +85,7 @@ describe('PassageDisplay', () => {
   it('distinguishes character states without relying on colour alone', () => {
     render(<PassageDisplay passage="abcde" buffer={[{ c: 'a' }, { c: 'x' }, { c: null, phantom: true }]} />);
     const el = (state: string) => document.querySelector(`[data-state="${state}"]`) as HTMLElement;
-    expect(el('correct')).toHaveClass('text-ink');
+    expect(el('correct')).toHaveClass('text-bone');
     expect(el('mistake')).toHaveClass('text-danger', 'underline', 'bg-danger/15');
     expect(el('phantom')).toHaveClass('text-danger', 'outline-dashed');
     expect(el('phantom')).toHaveAttribute('title', expect.stringMatching(/mistake/i));
@@ -93,7 +93,7 @@ describe('PassageDisplay', () => {
     const pending = Array.from(document.querySelectorAll<HTMLElement>('[data-state="pending"]'));
     expect(pending[0]).toHaveAttribute('data-current', 'true');
     expect(pending[0]).toHaveClass('underline');
-    expect(pending[1]).toHaveClass('text-ink-secondary');
+    expect(pending[1]).toHaveClass('text-ash');
     expect(pending[1]).not.toHaveAttribute('data-current');
     // no legacy token names remain
     expect(document.querySelector('[data-layer="text"]')!.innerHTML).not.toMatch(/text-correct|bg-mistake|ink-muted/);

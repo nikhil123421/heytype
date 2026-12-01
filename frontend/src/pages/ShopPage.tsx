@@ -49,8 +49,8 @@ export default function ShopPage() {
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-6 p-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Equipment cabinet</p>
-          <h1 className="text-4xl font-semibold tracking-wide text-ink">
+          <p className="font-mono text-xs uppercase tracking-widest text-ash">Equipment cabinet</p>
+          <h1 className="text-4xl font-semibold tracking-wide text-bone">
             ARMORY
           </h1>
         </div>
@@ -62,14 +62,14 @@ export default function ShopPage() {
       </header>
 
       {loading && (
-        <p role="status" className="text-ink-secondary">
+        <p role="status" className="text-ash">
           Summoning wares...
         </p>
       )}
       {loadError && (
         <div role="alert" className="flex flex-col items-start gap-2 text-danger">
           <p>{loadError}</p>
-          <button type="button" className="underline hover:text-ink focus-visible:text-ink" onClick={() => void load()}>
+          <button type="button" className="underline hover:text-bone focus-visible:text-bone" onClick={() => void load()}>
             Try again
           </button>
         </div>
@@ -89,7 +89,7 @@ export default function ShopPage() {
         </ul>
       )}
 
-      <button type="button" className="self-start text-ink-secondary underline hover:text-ink focus-visible:text-ink" onClick={() => go('landing')}>
+      <button type="button" className="self-start text-ash underline hover:text-bone focus-visible:text-bone" onClick={() => go('landing')}>
         Back
       </button>
     </main>

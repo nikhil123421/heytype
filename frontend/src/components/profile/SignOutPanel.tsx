@@ -8,7 +8,7 @@ export default function SignOutPanel({ onConfirm }: { onConfirm: () => void }) {
     return (
       <button
         type="button"
-        className="self-start rounded border border-line px-4 py-2 text-ink-secondary hover:text-ink focus-visible:text-ink"
+        className="self-start rounded border border-line px-4 py-2 text-ash hover:text-bone focus-visible:text-bone"
         onClick={() => setConfirming(true)}
       >
         Sign out
@@ -25,21 +25,21 @@ export default function SignOutPanel({ onConfirm }: { onConfirm: () => void }) {
       <h2 id="signout-title" className="text-lg font-semibold text-danger">
         Abandon this identity?
       </h2>
-      <p id="signout-warning" className="text-ink">
+      <p id="signout-warning" className="text-bone">
         Signing out forgets your guest identity on this browser. Your username, coins and powers
         cannot be recovered afterward.
       </p>
       <div className="flex gap-3">
         <button
           type="button"
-          className="rounded border border-danger px-4 py-2 text-danger hover:text-ink focus-visible:text-ink"
+          className="rounded border border-danger px-4 py-2 text-danger hover:text-bone focus-visible:text-bone"
           onClick={onConfirm}
         >
           Sign out and forget me
         </button>
         <button
           type="button"
-          className="rounded border border-line px-4 py-2 text-ink-secondary hover:text-ink focus-visible:text-ink"
+          className="rounded border border-line px-4 py-2 text-ash hover:text-bone focus-visible:text-bone"
           onClick={() => setConfirming(false)}
         >
           Stay

@@ -32,15 +32,15 @@ function copyText(code: string): string {
 function Headline() {
   return (
     <header className="flex flex-col gap-4">
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">
         The Midnight Frequency / Broadcast station
       </p>
-      <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight text-ink sm:text-6xl lg:text-7xl">
+      <h1 className="font-sans text-5xl font-bold leading-[1.02] tracking-tight text-bone sm:text-6xl lg:text-7xl">
         THE NIGHT
         <br />
         IS STILL <span className="text-accent">YOUNG.</span>
       </h1>
-      <p className="max-w-lg text-ink-secondary">
+      <p className="max-w-lg text-ash">
         Another typist is out there, listening. Tune in, lock the frequency and race the same passage.
       </p>
     </header>
@@ -56,7 +56,7 @@ function GuestStation() {
         <button
           type="button"
           onClick={() => go('username')}
-          className="t-fast rounded border border-accent bg-accent px-10 py-4 font-display text-lg font-bold tracking-widest text-bg hover:bg-ink focus-visible:bg-ink"
+          className="t-fast rounded border border-accent bg-accent px-10 py-4 font-sans text-lg font-bold tracking-widest text-bg hover:bg-bone focus-visible:bg-bone"
         >
           TUNE IN
         </button>
@@ -127,7 +127,7 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
   }
 
   const secondary =
-    't-fast rounded border border-line bg-surface px-6 py-3 font-display text-sm font-medium tracking-widest text-ink hover:bg-raised focus-visible:bg-raised disabled:opacity-60';
+    't-fast rounded border border-line bg-surface px-6 py-3 font-sans text-sm font-medium tracking-widest text-bone hover:bg-raised focus-visible:bg-raised disabled:opacity-60';
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-8">
@@ -138,11 +138,11 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
           type="button"
           onClick={find}
           disabled={busy}
-          className="t-fast w-full rounded border border-accent bg-accent px-10 py-5 font-display text-xl font-bold tracking-widest text-bg hover:bg-ink focus-visible:bg-ink disabled:opacity-60 sm:w-auto"
+          className="t-fast w-full rounded border border-accent bg-accent px-10 py-5 font-sans text-xl font-bold tracking-widest text-bg hover:bg-bone focus-visible:bg-bone disabled:opacity-60 sm:w-auto"
         >
           FIND MATCH
         </button>
-        <p className="text-sm text-ink-secondary">Public 1 vs 1. You are paired with the next searching typist.</p>
+        <p className="text-sm text-ash">Public 1 vs 1. You are paired with the next searching typist.</p>
         {matchError && (
           <p role="alert" className="text-sm text-danger">
             {matchError}
@@ -152,7 +152,7 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
 
       <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
         <section aria-label="Private room" className="flex flex-col gap-4 rounded border border-line bg-surface p-5">
-          <h2 className="font-display text-sm font-medium uppercase tracking-widest text-ink-secondary">
+          <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">
             Private room
           </h2>
           <div className="flex flex-col items-start gap-2">
@@ -166,7 +166,7 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
             )}
           </div>
           <form onSubmit={join} noValidate className="flex flex-col gap-2">
-            <label htmlFor={inputId} className="text-sm text-ink-secondary">
+            <label htmlFor={inputId} className="text-sm text-ash">
               Room code
             </label>
             <div className="flex flex-wrap gap-2">
@@ -183,7 +183,7 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
                 aria-invalid={joinError !== null}
                 aria-describedby={joinError ? joinErrId : undefined}
                 placeholder="ABC234"
-                className="w-40 rounded border border-line bg-bg px-3 py-3 font-mono text-lg uppercase tracking-widest text-ink placeholder:text-ink-secondary"
+                className="w-40 rounded border border-line bg-bg px-3 py-3 font-mono text-lg uppercase tracking-widest text-bone placeholder:text-ash"
               />
               <button type="submit" disabled={busy} className={secondary}>
                 JOIN ROOM
@@ -198,17 +198,17 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
         </section>
 
         <section aria-label="Station status" className="flex flex-col gap-3 rounded border border-line bg-surface p-5">
-          <h2 className="font-display text-sm font-medium uppercase tracking-widest text-ink-secondary">Station</h2>
-          <p className="text-ink">
+          <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Station</h2>
+          <p className="text-bone">
             Operator <span className="font-semibold text-accent">{username}</span>
           </p>
           <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-ink-secondary">Coins</dt>
-            <dd className="text-right font-mono tabular-nums text-ink" data-testid="landing-coins">
+            <dt className="text-ash">Coins</dt>
+            <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-coins">
               {coinBalance}
             </dd>
-            <dt className="text-ink-secondary">Charges</dt>
-            <dd className="text-right font-mono tabular-nums text-ink" data-testid="landing-charges">
+            <dt className="text-ash">Charges</dt>
+            <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-charges">
               {charges}
             </dd>
           </dl>
@@ -216,7 +216,7 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
             {signal.text}
           </p>
           {onSignOut && (
-            <button type="button" className="self-start text-sm text-ink-secondary underline" onClick={onSignOut}>
+            <button type="button" className="self-start text-sm text-ash underline" onClick={onSignOut}>
               Forget me
             </button>
           )}

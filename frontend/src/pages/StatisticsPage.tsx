@@ -38,15 +38,15 @@ export default function StatisticsPage() {
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-8 sm:px-8">
       <header>
-        <p className="font-mono text-xs tracking-widest text-ink-secondary">RECOVERED BROADCAST RECORDS</p>
-        <h1 className="mt-1 text-4xl font-bold text-ink">ARCHIVE</h1>
+        <p className="font-mono text-xs tracking-widest text-ash">RECOVERED BROADCAST RECORDS</p>
+        <h1 className="mt-1 text-4xl font-bold text-bone">ARCHIVE</h1>
       </header>
       {error ? (
         <p role="alert" className="border border-danger p-4 text-danger">
           {error}
         </p>
       ) : !data ? (
-        <p role="status" className="font-mono text-sm tracking-widest text-ink-secondary">
+        <p role="status" className="font-mono text-sm tracking-widest text-ash">
           RECOVERING RECORDS…
         </p>
       ) : (

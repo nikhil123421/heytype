@@ -84,10 +84,10 @@ export default function MatchResultsPage() {
   if (!results) {
     return (
       <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-4xl flex-col items-center justify-center gap-4 p-8">
-        <h1 className="text-4xl font-semibold text-ink">
+        <h1 className="text-4xl font-semibold text-bone">
           Transmission Archived
         </h1>
-        <p role="status" className="text-ink-secondary">Tallying the dead…</p>
+        <p role="status" className="text-ash">Tallying the dead…</p>
       </main>
     );
   }
@@ -102,13 +102,13 @@ export default function MatchResultsPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-4xl flex-col gap-6 p-8">
       <header className="border-b border-line pb-4">
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">
+        <p className="font-mono text-xs uppercase tracking-widest text-ash">
           Race complete
           <span data-testid="match-duration" className="ml-3 tabular-nums">
             {formatDuration(results.match_duration_seconds)}
           </span>
         </p>
-        <h1 className="text-4xl font-semibold tracking-wide text-ink">
+        <h1 className="text-4xl font-semibold tracking-wide text-bone">
           Transmission Archived
         </h1>
       </header>
@@ -126,25 +126,25 @@ export default function MatchResultsPage() {
           aria-label="Your reward"
           className="flex items-baseline gap-3 rounded border border-line bg-surface p-4"
         >
-          <span className="font-mono text-xs uppercase tracking-widest text-ink-secondary">
+          <span className="font-mono text-xs uppercase tracking-widest text-ash">
             Coins received
           </span>
-          <span data-testid="own-coins" className="font-mono text-2xl tabular-nums text-ink">
+          <span data-testid="own-coins" className="font-mono text-2xl tabular-nums text-bone">
             {ownCoins === null ? '…' : ownCoins}
           </span>
           {own.coins_capped === true && <CappedMarker />}
         </section>
       )}
       {pending && (
-        <div className="flex items-center gap-3 text-ink-secondary">
+        <div className="flex items-center gap-3 text-ash">
           <span>Coins are still being counted.</span>
-          <button type="button" className="underline hover:text-ink" onClick={refreshCoins}>
+          <button type="button" className="underline hover:text-bone" onClick={refreshCoins}>
             Refresh coins
           </button>
         </div>
       )}
       {refreshError && <p role="alert" className="text-danger">{refreshError}</p>}
-      <p className="text-ink-secondary">
+      <p className="text-ash">
         The room returns to the lobby automatically after 30 seconds, or as soon as someone
         requests a rematch.
       </p>
@@ -160,7 +160,7 @@ export default function MatchResultsPage() {
         {matchmade && (
           <button
             type="button"
-            className={`${btn} border-line text-ink`}
+            className={`${btn} border-line text-bone`}
             onClick={findNewMatch}
             disabled={busy}
           >
@@ -169,7 +169,7 @@ export default function MatchResultsPage() {
         )}
         <button
           type="button"
-          className={`${btn} border-line text-ink-secondary`}
+          className={`${btn} border-line text-ash`}
           onClick={returnToStation}
           disabled={busy}
         >

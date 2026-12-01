@@ -19,7 +19,7 @@ export default function QuantityPicker({
   disabled?: boolean;
 }) {
   const btn =
-    'h-8 w-8 rounded-sm border border-line bg-surface font-mono text-ink hover:bg-raised focus-visible:bg-raised disabled:opacity-40';
+    'h-8 w-8 rounded-sm border border-line bg-surface font-mono text-bone hover:bg-raised focus-visible:bg-raised disabled:opacity-40';
   return (
     <div className="flex items-center gap-2" role="group" aria-label={`${label} quantity`}>
       <button
@@ -39,7 +39,7 @@ export default function QuantityPicker({
         value={value}
         disabled={disabled}
         aria-label={`${label} quantity value`}
-        className="w-14 rounded-sm border border-line bg-bg px-2 py-1 text-center font-mono tabular-nums text-ink disabled:opacity-40"
+        className="w-14 rounded-sm border border-line bg-bg px-2 py-1 text-center font-mono tabular-nums text-bone disabled:opacity-40"
         onChange={(e) => onChange(clampQuantity(Number(e.target.value)))}
       />
       <button

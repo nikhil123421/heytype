@@ -34,15 +34,15 @@ export default function MatchFoundPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Match found</p>
-      <h1 className="font-display text-4xl font-bold tracking-wide text-accent sm:text-5xl">FREQUENCY LOCKED</h1>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Match found</p>
+      <h1 className="font-sans text-4xl font-bold tracking-wide text-accent sm:text-5xl">FREQUENCY LOCKED</h1>
 
       <div className="flex w-full flex-col items-stretch gap-4 sm:flex-row">
         <OpponentCard role="you" username={username ?? 'You'} />
         <OpponentCard role="opponent" username={found.opponentUsername} />
       </div>
 
-      <p role="status" data-testid="start-indicator" className="font-mono text-lg text-ink">
+      <p role="status" data-testid="start-indicator" className="font-mono text-lg text-bone">
         {remaining > 0 ? (
           <>
             Race begins in <span className="tabular-nums text-warn">{remaining}</span>
@@ -51,7 +51,7 @@ export default function MatchFoundPage() {
           'Opening the transmission'
         )}
       </p>
-      <p className="text-xs text-ink-secondary">No Ready step. The countdown starts on its own.</p>
+      <p className="text-xs text-ash">No Ready step. The countdown starts on its own.</p>
     </main>
   );
 }

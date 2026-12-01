@@ -10,11 +10,11 @@ export default function InventoryList({ inventory }: { inventory: Inventory }) {
           key={power}
           className="flex items-center justify-between gap-3 rounded border border-line bg-raised px-4 py-3"
         >
-          <span className="flex items-center gap-3 text-ink">
+          <span className="flex items-center gap-3 text-bone">
             <PowerIcon power={power} className="h-7 w-7 text-accent" />
             <span>{POWER_NAMES[power]}</span>
           </span>
-          <span className="font-mono tabular-nums text-ink" data-testid={`charges-${power}`}>
+          <span className="font-mono tabular-nums text-bone" data-testid={`charges-${power}`}>
             {inventory[power] ?? 0}
           </span>
         </li>

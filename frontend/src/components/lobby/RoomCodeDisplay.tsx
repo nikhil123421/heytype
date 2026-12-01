@@ -20,7 +20,7 @@ export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisp
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-2">
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Frequency</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Frequency</p>
       <p
         aria-label="Room code"
         className="break-all font-mono text-5xl font-semibold tracking-widest text-accent tabular-nums"
@@ -32,11 +32,11 @@ export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisp
           <button
             type="button"
             onClick={copy}
-            className="rounded border border-line bg-surface px-3 py-1 text-sm text-ink hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="rounded border border-line bg-surface px-3 py-1 text-sm text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             Copy code
           </button>
-          <p role="status" className="min-h-5 text-sm text-ink-secondary">
+          <p role="status" className="min-h-5 text-sm text-ash">
             {status === 'copied' && 'Code copied to the clipboard.'}
             {status === 'failed' && 'Could not copy. Select the code and copy it by hand.'}
           </p>

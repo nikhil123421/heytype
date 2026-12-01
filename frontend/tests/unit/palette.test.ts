@@ -1,39 +1,39 @@
-﻿import { readFileSync } from "node:fs";
+﻿import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  accentColors,
-  backgroundColors,
   contrastRatio,
+  focusRing,
   palette,
   relativeLuminance,
+  surfaceColors,
   textColors,
 } from "../../src/theme/palette";
 import { motion, getMotion, type MotionKind } from "../../src/theme/motion";
-import tailwind from "../../src/theme/tailwind.config";
+import tailwind, { legacyColorAliases, redRoomColors } from "../../src/theme/tailwind.config";
 
-/** Composite a white overlay of alpha `a` over a hex colour. */
-function overlayWhite(hex: string, a: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) =>
-    Math.round(v + (255 - v) * a)
-      .toString(16)
-      .padStart(2, "0"),
-  );
-  return `#${ch.join("")}`;
+/** Every .ts/.tsx/.css file under src. */
+function sourceFiles(dir = "src"): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return sourceFiles(p);
+    return /\.(tsx?|css)$/.test(name) ? [p] : [];
+  });
 }
 
-describe("palette (THE MIDNIGHT FREQUENCY)", () => {
+describe("palette (RED ROOM, Req 44.1)", () => {
   it("defines the specified tokens", () => {
-    expect(palette).toMatchObject({
-      bg: "#0B0F0D",
-      surface: "#121815",
-      raised: "#1A211C",
-      border: "#2A352D",
-      text: "#E4E0D3",
-      textSecondary: "#8D968B",
-      accent: "#C4D59C",
-      warn: "#D19A59",
-      danger: "#C26A5C",
+    expect(palette).toEqual({
+      ink: "#0B0909",
+      surface1: "#141112",
+      surface2: "#1C1718",
+      surface3: "#241D1E",
+      bone: "#E8E1D9",
+      ash: "#A79F98",
+      bloodText: "#F2545B",
+      blood: "#B3121F",
+      maroon: "#3A0A10",
+      amber: "#E0A040",
     });
   });
 
@@ -42,63 +42,81 @@ describe("palette (THE MIDNIGHT FREQUENCY)", () => {
     expect(relativeLuminance("#ffffff")).toBeCloseTo(1, 5);
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21, 5);
   });
+});
 
-  it.each(backgroundColors)("background %s has luminance <= 0.10", (name) => {
-    expect(relativeLuminance(palette[name])).toBeLessThanOrEqual(0.1);
-  });
-
-  for (const bg of backgroundColors) {
-    for (const fg of [...textColors, ...accentColors]) {
-      // danger #C26A5C on raised is 4.31:1 (specified colours). It stays above the 3:1
-      // large-text/UI minimum; use it for small body text only on bg and surface.
-      const min = fg === "danger" && bg === "raised" ? 3 : 4.5;
-      it(`${fg} on ${bg} has contrast >= ${min}`, () => {
-        expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(min);
+describe("contrast (Req 44.2, 44.3)", () => {
+  for (const fg of textColors) {
+    for (const bg of surfaceColors) {
+      it(`${fg} on ${bg} is at least 4.5:1`, () => {
+        expect(contrastRatio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5);
       });
     }
   }
 
-  it("keeps text contrast >= 4.5 with the texture overlay at maximum strength", () => {
-    // Grain (0.035) and scanlines (0.03) stacked at their maximum, as white.
-    const max = 0.035 + 0.03;
-    for (const bg of backgroundColors) {
-      for (const fg of textColors) {
-        const ratio = contrastRatio(overlayWhite(palette[fg], max), overlayWhite(palette[bg], max));
-        expect(ratio).toBeGreaterThanOrEqual(4.5);
-      }
+  it("bone on blood (button label) is at least 4.5:1", () => {
+    expect(contrastRatio(palette.bone, palette.blood)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("blood and maroon fail 4.5:1 on ink, so they can never serve as text", () => {
+    expect(contrastRatio(palette.blood, palette.ink)).toBeLessThan(4.5);
+    expect(contrastRatio(palette.maroon, palette.ink)).toBeLessThan(4.5);
+  });
+
+  it("focus ring (bone) is visible on every surface", () => {
+    for (const bg of surfaceColors) {
+      expect(contrastRatio(focusRing, palette[bg])).toBeGreaterThanOrEqual(4.5);
     }
   });
 
-  it("reports contrast ratios", () => {
-    const rows: string[] = [];
-    for (const fg of [...textColors, ...accentColors]) {
-      for (const bg of backgroundColors) {
-        rows.push(`${fg}/${bg}=${contrastRatio(palette[fg], palette[bg]).toFixed(2)}`);
-      }
+  it("never uses blood or maroon as a text colour in src", () => {
+    const offenders: string[] = [];
+    // Tailwind text classes (text-blood-text is the allowed red text token).
+    const cls = /\btext-(blood(?!-text)|maroon)\b/;
+    // CSS or inline-style color declarations pointing at blood or maroon.
+    const decl = /(?<![-\w])color\s*:\s*(var\(--color-(blood|maroon)\)|["']?#(b3121f|3a0a10)\b|palette\.(blood|maroon)\b)/i;
+    for (const file of sourceFiles()) {
+      readFileSync(file, "utf8")
+        .split("\n")
+        .forEach((line, i) => {
+          if (cls.test(line) || decl.test(line)) offenders.push(`${file}:${i + 1}: ${line.trim()}`);
+        });
     }
-    console.info(rows.join("\n"));
-    expect(rows.length).toBe(15);
+    expect(offenders).toEqual([]);
   });
 });
 
-describe("tailwind theme", () => {
+describe("tailwind theme (Req 44.1, 44.5)", () => {
   const ext = tailwind.theme!.extend as {
     colors: Record<string, string>;
     fontFamily: Record<string, string[]>;
   };
 
-  it("maps tokens and drops legacy aliases", () => {
-    expect(ext.colors.bg).toBe(palette.bg);
-    expect(ext.colors.accent).toBe(palette.accent);
-    expect(ext.colors.ink).toBe(palette.text);
-    expect(ext.colors["ink-secondary"]).toBe(palette.textSecondary);
-    expect(ext.colors.danger).toBe(palette.danger);
-    expect(ext.colors).not.toHaveProperty("blood");
+  it("exposes every RED ROOM token", () => {
+    expect(ext.colors).toMatchObject({
+      ink: palette.ink,
+      "surface-1": palette.surface1,
+      "surface-2": palette.surface2,
+      "surface-3": palette.surface3,
+      bone: palette.bone,
+      ash: palette.ash,
+      blood: palette.blood,
+      "blood-text": palette.bloodText,
+      maroon: palette.maroon,
+      amber: palette.amber,
+    });
   });
 
-  it("uses one display typeface for headings and Plex Mono for data", () => {
-    expect(ext.fontFamily.display[0]).toBe('"Space Grotesk"');
-    expect(ext.fontFamily).not.toHaveProperty("horror");
+  it("maps legacy aliases onto RED ROOM colours only", () => {
+    const allowed = new Set<string>(Object.values(palette));
+    for (const v of Object.values(legacyColorAliases)) expect(allowed).toContain(v);
+    for (const v of Object.values(redRoomColors)) expect(allowed).toContain(v);
+    expect(ext.colors).not.toHaveProperty("ink-secondary");
+  });
+
+  it("sets the four typefaces", () => {
+    expect(ext.fontFamily.display[0]).toBe('"Butcherman"');
+    expect(ext.fontFamily.serif[0]).toBe('"Playfair Display"');
+    expect(ext.fontFamily.sans[0]).toBe('"Inter"');
     expect(ext.fontFamily.mono[0]).toBe('"IBM Plex Mono"');
   });
 });
@@ -106,10 +124,30 @@ describe("tailwind theme", () => {
 describe("index.css", () => {
   const css = readFileSync("src/index.css", "utf8");
 
-  it("self-hosts fonts via theme/fonts.ts, with no legacy faces", () => {
+  it("mirrors every palette token as a CSS variable", () => {
+    const vars: Record<string, string> = {
+      ink: palette.ink,
+      "surface-1": palette.surface1,
+      "surface-2": palette.surface2,
+      "surface-3": palette.surface3,
+      bone: palette.bone,
+      ash: palette.ash,
+      blood: palette.blood,
+      "blood-text": palette.bloodText,
+      maroon: palette.maroon,
+      amber: palette.amber,
+    };
+    for (const [name, hex] of Object.entries(vars)) {
+      expect(css.toLowerCase()).toContain(`--color-${name}: ${hex.toLowerCase()};`);
+    }
+  });
+
+  it("self-hosts the four faces via theme/fonts.ts, with no legacy faces", () => {
     const fonts = readFileSync("src/theme/fonts.ts", "utf8");
-    expect(fonts).toContain("@fontsource/ibm-plex-mono");
-    expect(fonts + css).not.toMatch(/creepster|jetbrains/i);
+    for (const pkg of ["butcherman", "playfair-display", "inter", "ibm-plex-mono"]) {
+      expect(fonts).toContain(`@fontsource/${pkg}`);
+    }
+    expect(fonts + css).not.toMatch(/creepster|jetbrains|space-grotesk|space grotesk/i);
   });
 
   it("defines tabular numerals, a non-interactive texture and an opt-out class", () => {

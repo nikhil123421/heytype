@@ -14,11 +14,11 @@ export default function OpponentCard({ username, role }: OpponentCardProps) {
         you ? 'border-line' : 'border-accent'
       }`}
     >
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">
         {you ? 'You' : 'Opponent'}
       </p>
       <p
-        className={`break-all font-display text-2xl font-semibold ${you ? 'text-ink' : 'text-accent'}`}
+        className={`break-all font-sans text-2xl font-semibold ${you ? 'text-bone' : 'text-accent'}`}
         data-testid={you ? 'self-username' : 'opponent-username'}
       >
         {username}

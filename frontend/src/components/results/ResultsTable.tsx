@@ -40,7 +40,7 @@ export default function ResultsTable({
       aria-label="Match results"
     >
       <thead>
-        <tr className="border-b border-line text-ink-secondary">
+        <tr className="border-b border-line text-ash">
           <th scope="col" className={head}>Rank</th>
           <th scope="col" className={head}>Player</th>
           <th scope="col" className={head}>WPM</th>
@@ -63,7 +63,7 @@ export default function ResultsTable({
               data-winner={isWinner ? 'true' : 'false'}
               data-own={isOwn ? 'true' : 'false'}
               className={[
-                'border-b border-line text-ink',
+                'border-b border-line text-bone',
                 isOwn ? 'bg-raised' : '',
                 isWinner ? 'font-semibold text-accent' : '',
               ].join(' ')}

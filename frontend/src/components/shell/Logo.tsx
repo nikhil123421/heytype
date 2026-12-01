@@ -26,8 +26,8 @@ export default function Logo({ size = 'sm' }: LogoProps) {
           strokeLinejoin="round"
         />
       </svg>
-      <span aria-hidden="true" className={`font-display ${text} font-bold leading-none tracking-[0.18em]`}>
-        <span className="text-ink">HEY</span>
+      <span aria-hidden="true" className={`font-sans ${text} font-bold leading-none tracking-[0.18em]`}>
+        <span className="text-bone">HEY</span>
         <span className="text-accent">TYPE</span>
       </span>
     </span>

@@ -1,32 +1,46 @@
-// "THE MIDNIGHT FREQUENCY" palette (Req 32.1, 32.5, 32.8). Hex values only; helpers are pure.
+// RED ROOM palette (Req 44.1 to 44.4). Hex values only; helpers are pure.
 
 export const palette = {
-  // Screen backgrounds: relative luminance must be <= 0.10.
-  bg: "#0B0F0D",
-  surface: "#121815",
-  raised: "#1A211C",
-  border: "#2A352D",
-  // Text colours: contrast >= 4.5:1 against every background above.
-  text: "#E4E0D3",
-  textSecondary: "#8D968B",
-  // Phosphor green: primary interactive accent, focus ring, cursor.
-  accent: "#C4D59C",
-  // Amber: countdowns and warnings.
-  warn: "#D19A59",
-  // Oxide red: errors, mistakes, danger.
-  danger: "#C26A5C",
+  // Screen backgrounds and panels (Req 44.1).
+  ink: "#0B0909",
+  surface1: "#141112",
+  surface2: "#1C1718",
+  surface3: "#241D1E",
+  // Text colours: contrast >= 4.5:1 against every surface above (Req 44.2).
+  bone: "#E8E1D9",
+  ash: "#A79F98",
+  bloodText: "#F2545B",
+  // Blood: filled shapes >= 24 px high and backgrounds behind bone text only. Never text (Req 44.3).
+  blood: "#B3121F",
+  // Maroon: gradient depth with ink. Never small text.
+  maroon: "#3A0A10",
+  // Amber: timer in the last 10 seconds and warnings only (Req 44.4).
+  amber: "#E0A040",
 } as const;
 
 export type PaletteKey = keyof typeof palette;
 
-export const backgroundColors = ["bg", "surface", "raised"] as const;
-/** Colours required to reach 4.5:1 on every background (body and typing text). */
-export const textColors = ["text", "textSecondary"] as const;
-/** Accent colours used for headings, icons, status. Reported, and asserted at 4.5:1 too. */
-export const accentColors = ["accent", "warn", "danger"] as const;
+/** Surfaces a text token may be rendered on (Req 44.2). */
+export const surfaceColors = ["ink", "surface1", "surface2", "surface3"] as const;
+/** Text tokens; each must reach 4.5:1 on every surface. */
+export const textColors = ["bone", "ash", "bloodText", "amber"] as const;
+/** Tokens that must never be used as a text colour. */
+export const nonTextColors = ["blood", "maroon"] as const;
 
-/** Focus-visible ring colour token (phosphor green). */
-export const focusRing = palette.accent;
+/** Focus-visible ring colour (bone). */
+export const focusRing = palette.bone;
+
+/** Font stacks (Req 44.5). Faces are self-hosted by theme/fonts.ts. */
+export const fontFamilies = {
+  // Logo and section titles, 32 px and above only.
+  display: ['"Butcherman"', "Georgia", "serif"],
+  // Large cinematic headlines.
+  serif: ['"Playfair Display"', "Georgia", "Cambria", '"Times New Roman"', "serif"],
+  // Interface text.
+  sans: ['"Inter"', "ui-sans-serif", "system-ui", "sans-serif"],
+  // Text_Stream, Typed_Buffer, numbers, technical labels (Req 44.6).
+  mono: ['"IBM Plex Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Consolas", "monospace"],
+};
 
 function channel(v: number): number {
   const c = v / 255;

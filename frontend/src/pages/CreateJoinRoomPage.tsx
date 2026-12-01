@@ -64,14 +64,14 @@ export default function CreateJoinRoomPage() {
   }
 
   const button =
-    'rounded border border-accent bg-surface px-6 py-3 text-ink hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60';
+    'rounded border border-accent bg-surface px-6 py-3 text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60';
 
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-8 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Private frequencies</p>
-        <h1 className="text-4xl font-semibold tracking-wide text-ink">TUNE IN</h1>
-        <p className="text-sm text-ink-secondary">Create or join a room</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-ash">Private frequencies</p>
+        <h1 className="text-4xl font-semibold tracking-wide text-bone">TUNE IN</h1>
+        <p className="text-sm text-ash">Create or join a room</p>
       </header>
 
       <section aria-label="Create a room" className="flex w-full max-w-sm flex-col items-center gap-2">
@@ -86,7 +86,7 @@ export default function CreateJoinRoomPage() {
       </section>
 
       <form onSubmit={join} noValidate className="flex w-full max-w-sm flex-col gap-3">
-        <label htmlFor={inputId} className="text-ink">
+        <label htmlFor={inputId} className="text-bone">
           Room code
         </label>
         <input
@@ -99,7 +99,7 @@ export default function CreateJoinRoomPage() {
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           aria-invalid={joinError !== null}
           aria-describedby={joinError ? errorId : undefined}
-          className="rounded border border-line bg-surface px-3 py-2 font-mono uppercase tracking-widest text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="rounded border border-line bg-surface px-3 py-2 font-mono uppercase tracking-widest text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         />
         {joinError && (
           <p id={errorId} role="alert" className="text-sm text-danger">
@@ -113,7 +113,7 @@ export default function CreateJoinRoomPage() {
 
       <button
         type="button"
-        className="text-sm text-ink-secondary underline hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onClick={() => go('landing')}
       >
         Back

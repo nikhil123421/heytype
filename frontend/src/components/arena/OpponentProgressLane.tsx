@@ -20,8 +20,8 @@ export function laneStatus(player: PlayerView | undefined, connected: boolean): 
 function barTone(player: PlayerView | undefined, connected: boolean, isLocal: boolean): string {
   const status = player?.status ?? 'ACTIVE';
   if (status === 'DNF') return 'bg-danger';
-  if (!connected) return 'bg-ink-secondary';
-  return isLocal ? 'bg-accent' : 'bg-ink';
+  if (!connected) return 'bg-ash';
+  return isLocal ? 'bg-accent' : 'bg-bone';
 }
 
 export default function OpponentProgressLane({ username, player, isLocal, connected }: LaneProps) {
@@ -35,7 +35,7 @@ export default function OpponentProgressLane({ username, player, isLocal, connec
         isLocal ? 'border-accent bg-raised' : 'border-line bg-surface'
       }`}
     >
-      <span className="truncate font-mono text-sm text-ink">
+      <span className="truncate font-mono text-sm text-bone">
         {username}
         {isLocal ? ' (you)' : ''}
       </span>
@@ -52,12 +52,12 @@ export default function OpponentProgressLane({ username, player, isLocal, connec
           style={{ width: `${progress}%` }}
         />
       </div>
-      <span className="text-right font-mono text-sm tabular-nums text-ink">{(player?.wpm ?? 0).toFixed(1)} WPM</span>
+      <span className="text-right font-mono text-sm tabular-nums text-bone">{(player?.wpm ?? 0).toFixed(1)} WPM</span>
       <span
         data-testid="lane-status"
         data-status={!connected && status === 'ACTIVE' ? 'DISCONNECTED' : status}
         className={`truncate text-xs uppercase tracking-wider ${
-          status === 'DNF' ? 'text-danger' : !connected ? 'text-warn' : status === 'FINISHED' ? 'text-accent' : 'text-ink-secondary'
+          status === 'DNF' ? 'text-danger' : !connected ? 'text-warn' : status === 'FINISHED' ? 'text-accent' : 'text-ash'
         }`}
       >
         {laneStatus(player, connected)}

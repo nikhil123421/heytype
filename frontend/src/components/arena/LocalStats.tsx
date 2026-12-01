@@ -31,15 +31,15 @@ export default function LocalStats() {
   const accuracy = me?.accuracy ?? 100;
 
   return (
-    <dl className="flex items-end gap-8 text-ink">
+    <dl className="flex items-end gap-8 text-bone">
       <div>
-        <dt className="text-xs uppercase tracking-widest text-ink-secondary">WPM</dt>
+        <dt className="text-xs uppercase tracking-widest text-ash">WPM</dt>
         <dd data-testid="local-wpm" className="font-mono text-3xl tabular-nums">
           {wpm.toFixed(1)}
         </dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-widest text-ink-secondary">Accuracy</dt>
+        <dt className="text-xs uppercase tracking-widest text-ash">Accuracy</dt>
         <dd data-testid="local-accuracy" className="font-mono text-3xl tabular-nums">
           {accuracy.toFixed(1)}%
         </dd>

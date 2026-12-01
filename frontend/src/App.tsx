@@ -139,7 +139,7 @@ function AppScreens() {
 function Summoning() {
   return (
     <main className="flex min-h-[60vh] items-center justify-center">
-      <p role="status" className="text-ink-secondary">
+      <p role="status" className="text-ash">
         Summoning your session…
       </p>
     </main>

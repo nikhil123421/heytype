@@ -22,10 +22,10 @@ export default function NavBar() {
                 aria-current={isActive ? 'page' : undefined}
                 onClick={() => go(item.view)}
                 className={[
-                  't-fast w-full rounded-sm border-b-2 px-3 py-2 text-center font-display text-sm font-medium tracking-widest md:px-4',
+                  't-fast w-full rounded-sm border-b-2 px-3 py-2 text-center font-sans text-sm font-medium tracking-widest md:px-4',
                   isActive
                     ? 'border-accent text-accent'
-                    : 'border-transparent text-ink-secondary hover:bg-raised hover:text-ink',
+                    : 'border-transparent text-ash hover:bg-raised hover:text-bone',
                 ].join(' ')}
               >
                 {item.label}

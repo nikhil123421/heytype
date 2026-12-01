@@ -72,15 +72,15 @@ export default function SearchingPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Public frequency 1 vs 1</p>
-      <h1 className="font-display text-3xl font-bold tracking-wide text-ink sm:text-4xl">
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Public frequency 1 vs 1</p>
+      <h1 className="font-sans text-3xl font-bold tracking-wide text-bone sm:text-4xl">
         SEARCHING FOR ANOTHER SIGNAL
       </h1>
 
       <FrequencyScan animated={!reduced} />
 
       {left && (
-        <p role="status" data-testid="opponent-left" className="max-w-md rounded border border-warn bg-surface px-4 py-3 text-sm text-ink">
+        <p role="status" data-testid="opponent-left" className="max-w-md rounded border border-warn bg-surface px-4 py-3 text-sm text-bone">
           <span className="font-semibold text-warn">{left.title}</span> {left.action}
         </p>
       )}
@@ -92,7 +92,7 @@ export default function SearchingPage() {
           type="button"
           onClick={cancel}
           disabled={busy}
-          className="t-fast rounded border border-line bg-surface px-8 py-3 font-display text-sm font-medium tracking-widest text-ink hover:bg-raised focus-visible:bg-raised disabled:opacity-60"
+          className="t-fast rounded border border-line bg-surface px-8 py-3 font-sans text-sm font-medium tracking-widest text-bone hover:bg-raised focus-visible:bg-raised disabled:opacity-60"
         >
           CANCEL SEARCH
         </button>
@@ -101,7 +101,7 @@ export default function SearchingPage() {
             {error}
           </p>
         )}
-        <p className="text-xs text-ink-secondary">The Armory stays open while you wait.</p>
+        <p className="text-xs text-ash">The Armory stays open while you wait.</p>
       </div>
     </main>
   );

@@ -34,7 +34,7 @@ export default function SearchTimer() {
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">Time on air</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Time on air</p>
       <p
         data-testid="search-elapsed"
         className="font-mono text-5xl font-medium tabular-nums text-accent"

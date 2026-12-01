@@ -7,7 +7,7 @@ export default function BalanceBadge() {
     <span
       data-testid="balance-badge"
       title="Coin balance"
-      className="inline-flex items-center gap-2 rounded border border-line bg-raised px-3 py-1 font-mono text-sm text-ink"
+      className="inline-flex items-center gap-2 rounded border border-line bg-raised px-3 py-1 font-mono text-sm text-bone"
     >
       <svg viewBox="0 0 16 16" className="h-4 w-4 shrink-0" aria-hidden="true" focusable="false" fill="none">
         <circle cx="8" cy="8" r="6.5" stroke="#D19A59" strokeWidth="1.5" />

@@ -14,7 +14,7 @@ export default function EffectsList() {
 
   return (
     <section aria-label="Active effects" data-slot="effects-list" className="min-h-8">
-      <ul className="flex flex-wrap gap-2 font-mono text-xs text-ink">
+      <ul className="flex flex-wrap gap-2 font-mono text-xs text-bone">
         {effects.map((e) => {
           const remaining = Math.max(0, Math.ceil((e.expiry_time - serverNowMs(now, offset)) / 1000));
           const onMe = e.target_id === myId;

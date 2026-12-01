@@ -12,7 +12,7 @@ export default function FinishAnnouncement({ finished }: { finished: boolean }) 
       role="status"
       data-testid="finish-announcement"
       data-motion={reduced ? 'static' : 'animated'}
-      className="text-xl text-ink"
+      className="text-xl text-bone"
       style={style}
     >
       {finished ? 'You held the line until the clock ran out.' : 'You left the broadcast early. Your spirit lingers.'}

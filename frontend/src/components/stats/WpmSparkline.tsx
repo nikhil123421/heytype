@@ -31,7 +31,7 @@ export default function WpmSparkline({ matches }: { matches: MatchHistoryEntry[]
   ].toFixed(1)}, low ${min.toFixed(1)}, high ${max.toFixed(1)}.`;
   return (
     <figure className="w-full">
-      <figcaption className="mb-2 flex items-baseline justify-between font-mono text-xs tracking-widest text-ink-secondary">
+      <figcaption className="mb-2 flex items-baseline justify-between font-mono text-xs tracking-widest text-ash">
         <span>NET WPM TREND</span>
         <span className="tabular-nums">
           {min.toFixed(1)}–{max.toFixed(1)}

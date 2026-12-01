@@ -44,14 +44,14 @@ export default function TargetSelector({ candidates, selected, onSelect }: Targe
   const chosen = effectiveTarget(candidates, selected);
   if (candidates.length === 0) {
     return (
-      <p data-testid="target-none" className="text-sm text-ink-secondary">
+      <p data-testid="target-none" className="text-sm text-ash">
         No living opponent to curse.
       </p>
     );
   }
   return (
     <div role="radiogroup" aria-label="Target" data-testid="target-selector" className="flex flex-wrap items-center gap-2">
-      <span className="text-xs uppercase tracking-widest text-ink-secondary">Target</span>
+      <span className="text-xs uppercase tracking-widest text-ash">Target</span>
       {candidates.map((c) => {
         const on = chosen === c.player_id;
         return (
@@ -63,7 +63,7 @@ export default function TargetSelector({ candidates, selected, onSelect }: Targe
             data-testid={`target-${c.player_id}`}
             onClick={() => onSelect(c.player_id)}
             className={`t-fast rounded border px-3 py-1 font-mono text-sm ${
-              on ? 'border-accent bg-accent text-bg' : 'border-line bg-raised text-ink hover:border-accent'
+              on ? 'border-accent bg-accent text-bg' : 'border-line bg-raised text-bone hover:border-accent'
             }`}
           >
             {c.username}

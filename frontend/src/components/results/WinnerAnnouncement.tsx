@@ -8,8 +8,8 @@ export default function WinnerAnnouncement({ winnerName }: { winnerName: string 
   if (winnerName === null) {
     return (
       <div role="status" data-testid="no-winner" className="flex flex-col gap-1">
-        <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">NO WINNER</p>
-        <p className="text-2xl text-ink-secondary">No winner this night. The crypt stays silent.</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-ash">NO WINNER</p>
+        <p className="text-2xl text-ash">No winner this night. The crypt stays silent.</p>
       </div>
     );
   }

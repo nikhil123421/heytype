@@ -79,19 +79,19 @@ export default function ShopItem({
     >
       <div className="flex items-center gap-3 text-accent">
         <PowerIcon power={item.power} />
-        <h2 className="text-xl font-semibold text-ink">{name}</h2>
+        <h2 className="text-xl font-semibold text-bone">{name}</h2>
       </div>
-      <p className="text-sm leading-relaxed text-ink">{item.description}</p>
-      <dl className="grid grid-cols-3 gap-2 border-y border-line py-3 text-xs uppercase tracking-widest text-ink-secondary">
+      <p className="text-sm leading-relaxed text-bone">{item.description}</p>
+      <dl className="grid grid-cols-3 gap-2 border-y border-line py-3 text-xs uppercase tracking-widest text-ash">
         <div>
           <dt>Duration</dt>
-          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-ink">
+          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
             {item.duration_seconds} s
           </dd>
         </div>
         <div>
           <dt>Price</dt>
-          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-ink">
+          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
             {item.price} Coins
           </dd>
         </div>
@@ -116,16 +116,16 @@ export default function ShopItem({
       />
       <button
         type="button"
-        className="rounded-sm border border-accent bg-transparent px-4 py-2 font-mono text-sm tabular-nums text-accent hover:bg-raised focus-visible:bg-raised disabled:cursor-not-allowed disabled:border-line disabled:text-ink-secondary"
+        className="rounded-sm border border-accent bg-transparent px-4 py-2 font-mono text-sm tabular-nums text-accent hover:bg-raised focus-visible:bg-raised disabled:cursor-not-allowed disabled:border-line disabled:text-ash"
         disabled={busy || disabled || !affordable}
         onClick={() => void buy()}
       >
         {busy ? 'Bargaining...' : `Buy for ${total} Coins`}
       </button>
-      <p className="font-mono text-xs uppercase tracking-widest text-ink-secondary">
-        Balance <span className="tabular-nums text-ink">{balance}</span>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">
+        Balance <span className="tabular-nums text-bone">{balance}</span>
       </p>
-      {!affordable && <p className="text-sm text-ink-secondary">Not enough Coins.</p>}
+      {!affordable && <p className="text-sm text-ash">Not enough Coins.</p>}
       {acquired && (
         <p role="status" className="font-mono text-sm uppercase tracking-widest text-accent">
           Acquired

@@ -17,7 +17,7 @@ export function memberStatus(m: Pick<Member, 'connected' | 'ready'>): 'DISCONNEC
 const STATUS_COLOR = {
   DISCONNECTED: 'text-danger',
   READY: 'text-accent',
-  'STANDING BY': 'text-ink-secondary',
+  'STANDING BY': 'text-ash',
 } as const;
 
 export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: MemberListProps) {
@@ -31,9 +31,9 @@ export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: Memb
             key={m.player_id}
             className="flex flex-wrap items-center justify-between gap-2 rounded border border-line bg-surface px-4 py-2"
           >
-            <span className="min-w-0 break-words text-ink">
+            <span className="min-w-0 break-words text-bone">
               {m.username}
-              {m.player_id === selfId && <span className="text-ink-secondary"> (you)</span>}
+              {m.player_id === selfId && <span className="text-ash"> (you)</span>}
               {m.host && (
                 <span className="ml-2 font-mono text-xs uppercase tracking-widest text-warn">HOST</span>
               )}
@@ -48,7 +48,7 @@ export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: Memb
         <li
           key={`empty-${i}`}
           data-testid="empty-slot"
-          className="rounded border border-dashed border-line px-4 py-2 font-mono text-sm uppercase tracking-widest text-ink-secondary"
+          className="rounded border border-dashed border-line px-4 py-2 font-mono text-sm uppercase tracking-widest text-ash"
         >
           AWAITING SIGNAL
         </li>

@@ -34,10 +34,10 @@ export default function RaceTimer({
   const low = remaining !== null && remaining <= LOW_TIME_MS;
   return (
     <div role="timer" aria-label="Remaining race time" data-low={low ? 'true' : undefined}>
-      <span className="block text-xs uppercase tracking-widest text-ink-secondary">Time left</span>
+      <span className="block text-xs uppercase tracking-widest text-ash">Time left</span>
       <span
         data-testid="race-timer"
-        className={`font-mono text-3xl tabular-nums ${low ? 'text-warn' : 'text-ink'}`}
+        className={`font-mono text-3xl tabular-nums ${low ? 'text-warn' : 'text-bone'}`}
       >
         {remaining === null ? '--:--' : formatClock(remaining)}
       </span>

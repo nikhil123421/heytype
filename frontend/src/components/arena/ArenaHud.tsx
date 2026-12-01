@@ -27,7 +27,7 @@ const TONE: Record<StatusTone, string> = {
   warn: 'text-warn',
   accent: 'text-accent',
   danger: 'text-danger',
-  muted: 'text-ink-secondary',
+  muted: 'text-ash',
 };
 
 export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
@@ -54,7 +54,7 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-current" />
           {status.label}
         </p>
-        <p className="mt-1 font-mono text-xs text-ink-secondary">Room {roomCode}</p>
+        <p className="mt-1 font-mono text-xs text-ash">Room {roomCode}</p>
       </div>
       <div className="flex items-center gap-10">
         <LocalStats />
@@ -62,7 +62,7 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
         <button
           type="button"
           onClick={onLeave}
-          className="t-fast rounded border border-line px-3 py-1.5 text-sm text-ink-secondary hover:border-danger hover:text-danger"
+          className="t-fast rounded border border-line px-3 py-1.5 text-sm text-ash hover:border-danger hover:text-danger"
         >
           Leave room
         </button>
