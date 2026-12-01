@@ -47,6 +47,8 @@ Items marked **[Config]** are configurable values and are not hard-coded.
 | K. Security and Operations (Database Access, Connection Authentication, Operational Endpoints, Event Budgets) | 34, 35, 38, 40 |
 | L. Future Enhancements (non-MVP) | 41 |
 | M. Public Matchmaking | 42 |
+| N. Timed Matches | 43 |
+| O. RED ROOM Presentation | 44 |
 
 ## Glossary
 
@@ -132,7 +134,16 @@ Items marked **[Config]** are configurable values and are not hard-coded.
 - **Search_Status**: The matchmaking state reported to a Player: SEARCHING (the Player has a Queue_Entry) or IDLE (the Player has none).
 - **Matchmade_Room**: A Room created by the Game_Server for two paired Players under Requirement 42. A Matchmade_Room has a Room_Code, holds at most 2 members and cannot be joined by Room_Code.
 - **Match_Found_Delay**: The interval between the creation of a Matchmade_Room and the automatic start of its first Countdown, during which both Game_Clients show the match-found state ("FREQUENCY LOCKED"). The default is 2 seconds. **[Config]**
-- **Display_Typeface**: Space Grotesk, used for headings and interface text. **Data_Typeface**: IBM Plex Mono, used for passages, Room_Codes, numbers and technical labels.
+- **Display_Typeface**: Space Grotesk, used for headings and interface text. **Data_Typeface**: IBM Plex Mono, used for passages, Room_Codes, numbers and technical labels. *[Display_Typeface superseded by Requirement 44; Data_Typeface unchanged]*
+- **Match_Duration**: The length of a timed Match in seconds, 120 by default. **[Config: match_duration_seconds]**
+- **Match_Deadline**: The Game_Server_Clock monotonic instant Start_Time plus Match_Duration at which a timed Match closes.
+- **Text_Stream**: The single text of a timed Match, built from unique random Passages joined by single spaces, between min_stream_length and min_stream_length plus 300 characters long. It is the Passage of the Match for Requirements 10 and 11.
+- **Correct_Chars**: The Correct_Prefix length of a Player's Typed_Buffer against the Text_Stream at the moment of reading, or at the DNF instant for a DNF Player.
+- **Net_WPM (score)**: Correct_Chars divided by 5, divided by the Match_Duration in minutes, rounded to one decimal place for display.
+- **Full_Time_Player**: A Player who is not DNF at the Match_Deadline. The result of a Full_Time_Player is FINISHED.
+- **Buffer_Digest**: The CRC-32 (IEEE) of a Typed_Buffer computed over one byte per entry (the ASCII code of a character, 0x00 for a Phantom_Placeholder) and written as 8 lowercase hexadecimal characters.
+- **Passage_Area**: The region of the typing arena that renders the Text_Stream window and the caret.
+- **Atmosphere_Element**: Any grain, vignette, splatter, fog, photograph, filter or blend effect used for mood.
 
 ## Requirements
 
@@ -246,16 +257,16 @@ Items marked **[Config]** are configurable values and are not hard-coded.
 
 #### Acceptance Criteria
 
-1. WHEN a Player Finishes during RACING, THE Game_Server SHALL record the Finish_Order_Key, the wall-clock finish timestamp, the final WPM and the final Accuracy for that Player and broadcast the Finish to all Room members.
-2. WHEN the first Player Finishes in a Match and at least one other Active_Player exists at that moment, THE Game_Server SHALL declare the Finisher the Winner.
-3. IF the first Player to Finish in a Match has no other Active_Player at that moment because all other Players left or were marked DNF, THEN THE Game_Server SHALL record the Finish without declaring a Winner.
-4. THE Game_Server SHALL order Finished Players by ascending Finish_Order_Key, where the elapsed monotonic time is compared first and the Room_Queue_Sequence is the final tie-break key, so that no two Finished Players share a rank.
-5. WHEN the Winner is declared, THE Game_Server SHALL allow the remaining unfinished Active_Players to continue typing for the Post_Finish_Window of 30 seconds. **[Config]**
-6. THE Game_Server SHALL close each Match no later than Max_Race_Duration after Start_Time, measured on the Game_Server_Clock, and the Game_Client timer SHALL only display the remaining time derived from Game_Server timestamps.
-7. WHEN the first of the following occurs, THE Game_Server SHALL set the Match_State to FINISHED, mark every unfinished Player as DNF (including each disconnected Player within the Disconnect_Grace_Period, whose grace timer is then cancelled) and broadcast the final results: every Player has Finished, left or been marked DNF; the Post_Finish_Window has elapsed since the Winner was declared; Max_Race_Duration has elapsed since Start_Time.
-8. IF nobody Finished when the Match closes, THEN THE Game_Server SHALL record no Winner and no Match_Reward of any type, including participation, for that Match.
-9. IF only one Active_Player remains in a RACING Match because all others left or were marked DNF, THEN THE Game_Server SHALL allow that Player to continue until the Match closes, and WHEN that Player Finishes THE Game_Server SHALL declare no Winner and grant no win reward under Requirement 25.
-10. THE Game_Server SHALL rank Finished Players first under criterion 4, followed by DNF Players by Progress at closure or DNF descending, and SHALL rank DNF Players with equal Progress by earlier Room join time first.
+1. WHEN a Player Finishes during RACING, THE Game_Server SHALL record the Finish_Order_Key, the wall-clock finish timestamp, the final WPM and the final Accuracy for that Player and broadcast the Finish to all Room members. *[Superseded by Requirement 43]*
+2. WHEN the first Player Finishes in a Match and at least one other Active_Player exists at that moment, THE Game_Server SHALL declare the Finisher the Winner. *[Superseded by Requirement 43]*
+3. IF the first Player to Finish in a Match has no other Active_Player at that moment because all other Players left or were marked DNF, THEN THE Game_Server SHALL record the Finish without declaring a Winner. *[Superseded by Requirement 43]*
+4. THE Game_Server SHALL order Finished Players by ascending Finish_Order_Key, where the elapsed monotonic time is compared first and the Room_Queue_Sequence is the final tie-break key, so that no two Finished Players share a rank. *[Superseded by Requirement 43]*
+5. WHEN the Winner is declared, THE Game_Server SHALL allow the remaining unfinished Active_Players to continue typing for the Post_Finish_Window of 30 seconds. **[Config]** *[Superseded by Requirement 43]*
+6. THE Game_Server SHALL close each Match no later than Max_Race_Duration after Start_Time, measured on the Game_Server_Clock, and the Game_Client timer SHALL only display the remaining time derived from Game_Server timestamps. *[Superseded by Requirement 43]*
+7. WHEN the first of the following occurs, THE Game_Server SHALL set the Match_State to FINISHED, mark every unfinished Player as DNF (including each disconnected Player within the Disconnect_Grace_Period, whose grace timer is then cancelled) and broadcast the final results: every Player has Finished, left or been marked DNF; the Post_Finish_Window has elapsed since the Winner was declared; Max_Race_Duration has elapsed since Start_Time. *[Superseded by Requirement 43]*
+8. IF nobody Finished when the Match closes, THEN THE Game_Server SHALL record no Winner and no Match_Reward of any type, including participation, for that Match. *[Superseded by Requirement 43]*
+9. IF only one Active_Player remains in a RACING Match because all others left or were marked DNF, THEN THE Game_Server SHALL allow that Player to continue until the Match closes, and WHEN that Player Finishes THE Game_Server SHALL declare no Winner and grant no win reward under Requirement 25. *[Superseded by Requirement 43]*
+10. THE Game_Server SHALL rank Finished Players first under criterion 4, followed by DNF Players by Progress at closure or DNF descending, and SHALL rank DNF Players with equal Progress by earlier Room join time first. *[Superseded by Requirement 43]*
 11. THE Game_Server SHALL assign each finish time from the Game_Server_Clock when the completing Keystroke is dequeued and SHALL NOT use any time value supplied by a Game_Client.
 12. WHEN the Match_State becomes FINISHED, THE Game_Server SHALL close the Match so that its results, ranks, finish order and the reward entitlements of Requirement 25 cannot change afterward, while the first payment of the Match_Rewards may complete after closure under Requirement 26 and, once paid, SHALL never change.
 13. WHILE a Match is a Closed_Match, THE Game_Server SHALL reject every Keystroke naming that Match_Id with the reason MATCH_CLOSED and every Power activation naming that Match_Id with the reason MATCH_CLOSED, taking precedence over all other rejection reasons except NOT_MEMBER, subject to the precedence of Requirement 36 criterion 2.
@@ -302,7 +313,7 @@ Items marked **[Config]** are configurable values and are not hard-coded.
 1. THE Game_Server SHALL compute Progress, WPM and Accuracy for each Player from the Typed_Buffer and Counted_Keystrokes it maintains.
 2. WHILE a Match is in RACING, THE Game_Client SHALL display the local Player's WPM and Accuracy, updated at least once per second.
 3. WHILE a Match is in RACING, THE Game_Server SHALL broadcast each Player's Progress to all Room members at most every 100 ms and within 500 ms of a change at the 95th percentile.
-4. WHEN a Player Finishes, THE Game_Server SHALL freeze that Player's WPM and Accuracy at the Finish time.
+4. WHEN a Player Finishes, THE Game_Server SHALL freeze that Player's WPM and Accuracy at the Finish time. *[Superseded by Requirement 43]*
 5. WHEN fewer than 1 second has elapsed since Start_Time, THE Game_Server SHALL report a WPM of 0.
 6. THE Game_Server SHALL compute WPM only from the Correct_Prefix length, so that Mistakes and Phantom_Placeholders never increase WPM or Progress.
 7. THE Game_Client SHALL submit only Keystroke events as typing input and SHALL NOT submit Progress, WPM, Accuracy, Finish or elapsed-time values as inputs to the Game_Server.
@@ -316,9 +327,9 @@ Items marked **[Config]** are configurable values and are not hard-coded.
 
 #### Acceptance Criteria
 
-1. WHEN the Typed_Buffer becomes exactly equal to the Passage, THE Game_Server SHALL record the Player as Finished.
-2. WHEN a Player Finishes, THE Game_Server SHALL reject every further Keystroke from that Player with the reason PLAYER_FINISHED, subject to the precedence of Requirement 36 criterion 2.
-3. IF the Typed_Buffer equals the Passage length but contains a Mistake or a Phantom_Placeholder, THEN THE Game_Server SHALL NOT record a Finish.
+1. WHEN the Typed_Buffer becomes exactly equal to the Passage, THE Game_Server SHALL record the Player as Finished. *[Superseded by Requirement 43]*
+2. WHEN a Player Finishes, THE Game_Server SHALL reject every further Keystroke from that Player with the reason PLAYER_FINISHED, subject to the precedence of Requirement 36 criterion 2. *[Superseded by Requirement 43]*
+3. IF the Typed_Buffer equals the Passage length but contains a Mistake or a Phantom_Placeholder, THEN THE Game_Server SHALL NOT record a Finish. *[Superseded by Requirement 43]*
 
 ### Requirement 14: Anti-Paste and Client Input Rules
 
@@ -502,7 +513,7 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 
 #### Acceptance Criteria
 
-1. WHEN a Player's Realtime_Channel drops, THE Game_Server SHALL mark the Player as disconnected, start the Disconnect_Grace_Period of 30 seconds and notify the other Room members. **[Config]**
+1. WHEN a Player's Realtime_Channel drops, THE Game_Server SHALL mark the Player as disconnected, start the Disconnect_Grace_Period of 30 seconds and notify the other Room members. **[Config]** *[Superseded in part by Requirement 43 criterion 13 (RACING grace is 20 seconds)]*
 2. WHILE a Player is disconnected during RACING, THE Game_Server SHALL keep the Player's Typed_Buffer, Progress and active Effects unchanged except for Effect expiration.
 3. WHILE a Player is disconnected during RACING, THE Game_Client of the other Players SHALL display the disconnected Player as disconnected with the last known Progress.
 4. WHEN a Player is disconnected in LOBBY state and the Disconnect_Grace_Period elapses, THE Game_Server SHALL remove the Player from the Room under Requirement 6.
@@ -510,7 +521,7 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 6. WHEN the Game_Server detects that a Realtime_Channel has stopped responding for 10 seconds, THE Game_Server SHALL treat the Realtime_Channel as dropped. **[Config]**
 7. IF a Player opens a second Realtime_Channel with the same Player_Token while the first is connected, THEN THE Game_Server SHALL bind the new Realtime_Channel to the Player and close the older Realtime_Channel.
 8. WHEN a Player's Realtime_Channel drops during COUNTDOWN, THE Game_Server SHALL cancel the Countdown under Requirement 7 criterion 5 and start the Disconnect_Grace_Period under criterion 1 with the Room in LOBBY state.
-9. WHEN a Match closes while a Player is disconnected within the Disconnect_Grace_Period, THE Game_Server SHALL mark that Player as DNF under Requirement 9 criterion 7 and cancel the grace timer.
+9. WHEN a Match closes while a Player is disconnected within the Disconnect_Grace_Period, THE Game_Server SHALL mark that Player as DNF under Requirement 9 criterion 7 and cancel the grace timer. *[Superseded in part by Requirement 43]*
 
 ### Requirement 24: Reconnection
 
@@ -533,13 +544,13 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 
 #### Acceptance Criteria
 
-1. WHEN a Match reaches FINISHED with at least one Finished Player and a Winner declared, THE Game_Server SHALL define a participation reward entitlement from the Reward_Table for each Player who was present at Start_Time and whose Peak_Progress is at or above the participation progress threshold. **[Config]**
-2. WHEN a Match reaches FINISHED with at least one Finished Player and no Winner declared, THE Game_Server SHALL define a participation reward entitlement only for each Finished Player, because a Finished Player has a Peak_Progress of 100 percent and meets the participation progress threshold.
-3. WHEN a Match reaches FINISHED with a Winner declared, THE Game_Server SHALL define a win reward entitlement from the Reward_Table for the Winner.
-4. WHEN a Match reaches FINISHED with a Winner declared, THE Game_Server SHALL define an accuracy bonus entitlement from the Reward_Table for each Finished Player whose final unrounded Accuracy is at or above the accuracy threshold of 95 percent. **[Config]**
-5. IF nobody Finished when a Match closes, THEN THE Game_Server SHALL define no reward entitlement of any type, including participation, for any Player of that Match.
-6. THE Game_Server SHALL NOT define a win reward entitlement or an accuracy bonus entitlement in a Match that has no Winner, and SHALL NOT define an accuracy bonus entitlement for a DNF Player.
-7. THE Game_Server SHALL use Peak_Progress, being the highest Correct_Prefix length reached during the Match divided by the Passage length, for the participation progress threshold comparison, and SHALL compare it unrounded.
+1. WHEN a Match reaches FINISHED with at least one Finished Player and a Winner declared, THE Game_Server SHALL define a participation reward entitlement from the Reward_Table for each Player who was present at Start_Time and whose Peak_Progress is at or above the participation progress threshold. **[Config]** *[Superseded by Requirement 43]*
+2. WHEN a Match reaches FINISHED with at least one Finished Player and no Winner declared, THE Game_Server SHALL define a participation reward entitlement only for each Finished Player, because a Finished Player has a Peak_Progress of 100 percent and meets the participation progress threshold. *[Superseded by Requirement 43]*
+3. WHEN a Match reaches FINISHED with a Winner declared, THE Game_Server SHALL define a win reward entitlement from the Reward_Table for the Winner. *[Superseded by Requirement 43]*
+4. WHEN a Match reaches FINISHED with a Winner declared, THE Game_Server SHALL define an accuracy bonus entitlement from the Reward_Table for each Finished Player whose final unrounded Accuracy is at or above the accuracy threshold of 95 percent. **[Config]** *[Superseded by Requirement 43]*
+5. IF nobody Finished when a Match closes, THEN THE Game_Server SHALL define no reward entitlement of any type, including participation, for any Player of that Match. *[Superseded by Requirement 43]*
+6. THE Game_Server SHALL NOT define a win reward entitlement or an accuracy bonus entitlement in a Match that has no Winner, and SHALL NOT define an accuracy bonus entitlement for a DNF Player. *[Superseded by Requirement 43]*
+7. THE Game_Server SHALL use Peak_Progress, being the highest Correct_Prefix length reached during the Match divided by the Passage length, for the participation progress threshold comparison, and SHALL compare it unrounded. *[Superseded by Requirement 43]*
 8. THE Reward_Table SHALL define default values of participation 10 Coins, win 25 Coins, accuracy bonus 15 Coins, accuracy threshold 95 percent, participation progress threshold 25 percent, starting balance 100 Coins and Reward_Cap 100 Coins per rolling 60 minutes. **[Config]**
 9. THE Game_Server SHALL record each Match_Reward credit in the Transaction_Ledger with the reference key reward:<match_id>:<player_id>:<reward_type> and SHALL record the requested amount, the granted amount and the capped flag with it.
 10. THE Game_Server SHALL grant each reward type at most once per Player per Match.
@@ -615,9 +626,9 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 2. WHEN a Player opens the Statistics_Screen, THE Game_Client SHALL display the Player's 20 most recent Matches, each with date, placement, WPM, Accuracy, number of Players and Coins granted.
 3. WHEN a Match is processed under Requirement 26 criterion 2, THE Game_Server SHALL update the lifetime statistics of each participating Player in the same Database transaction as the reward credits.
 4. WHEN a Player has no recorded Matches, THE Game_Client SHALL display an empty-state message in the horror theme on the Statistics_Screen.
-5. THE Game_Server SHALL count a DNF Player's Match in matches played and SHALL exclude it from best WPM and average WPM unless the Player's elapsed typing time before DNF was at least 1 second, where the elapsed typing time is the time from Start_Time to the Player's last accepted Keystroke.
+5. THE Game_Server SHALL count a DNF Player's Match in matches played and SHALL exclude it from best WPM and average WPM unless the Player's elapsed typing time before DNF was at least 1 second, where the elapsed typing time is the time from Start_Time to the Player's last accepted Keystroke. *[Superseded by Requirement 43]*
 6. WHEN statistics are requested, THE Game_Server SHALL return them within 1 second under normal load.
-7. THE Game_Server SHALL count a Match in which nobody Finished as played for every participant and SHALL record zero Coins for it.
+7. THE Game_Server SHALL count a Match in which nobody Finished as played for every participant and SHALL record zero Coins for it. *[Superseded by Requirement 43]*
 
 ### Requirement 31: Screens and Navigation
 
@@ -629,15 +640,15 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 2. WHEN a Player has no valid Player_Token, THE Game_Client SHALL show the landing page followed by the username entry.
 3. WHEN a Player has a valid Player_Token, THE Game_Client SHALL show the landing page with options to find a match, create a Room, join a Room, open the Shop and open the Statistics_Screen.
 4. WHEN the Game_Server broadcasts a Room_State change, THE Game_Client SHALL navigate the Player to the screen for the new state within 500 ms.
-5. WHEN the match results screen is shown, THE Game_Client SHALL display for each Player the rank, Username, WPM, Accuracy, finish time or DNF and Coins granted, SHALL highlight the Winner when a Winner was declared, and SHALL display a "no winner" message without any highlighted Player when no Winner was declared.
-6. WHILE the typing arena is shown, THE Game_Client SHALL display the Passage, the Typed_Buffer with correct, Mistake and Phantom_Placeholder marking, the local WPM and Accuracy, the remaining race time, a progress lane for every Player, each Player's active Effects with remaining time, and the power activation interface.
+5. WHEN the match results screen is shown, THE Game_Client SHALL display for each Player the rank, Username, WPM, Accuracy, finish time or DNF and Coins granted, SHALL highlight the Winner when a Winner was declared, and SHALL display a "no winner" message without any highlighted Player when no Winner was declared. *[Superseded in part by Requirement 43 criterion 23]*
+6. WHILE the typing arena is shown, THE Game_Client SHALL display the Passage, the Typed_Buffer with correct, Mistake and Phantom_Placeholder marking, the local WPM and Accuracy, the remaining race time, a progress lane for every Player, each Player's active Effects with remaining time, and the power activation interface. *[Superseded in part by Requirement 43 criteria 26 to 28 and 44 criterion 20]*
 7. THE Game_Client SHALL provide keyboard shortcuts for power activation using Alt+1 to Alt+4 only, because plain digits would interrupt typing and Ctrl+digit switches browser tabs, and SHALL provide on-screen activation buttons as the primary control.
 8. WHEN a Player enters a Room_Code, THE Game_Client SHALL convert the code to uppercase and display validation errors from the Game_Server beside the field.
 9. WHEN a Game_Client loses its Realtime_Channel, THE Game_Client SHALL display a reconnecting indicator within 2 seconds and attempt to reconnect automatically.
 10. WHEN the Game_Client receives the room lost message of Requirement 39, THE Game_Client SHALL navigate to the landing page and display the message in themed styling.
-11. THE Game_Client SHALL provide a primary navigation with the labels PLAY (landing, matchmaking, create/join, lobby and arena), ARMORY (the Shop), ARCHIVE (the Statistics_Screen and Match history) and PROFILE, and SHALL display the Player's Coin balance in the header of every screen that shows the navigation.
+11. THE Game_Client SHALL provide a primary navigation with the labels PLAY (landing, matchmaking, create/join, lobby and arena), ARMORY (the Shop), ARCHIVE (the Statistics_Screen and Match history) and PROFILE, and SHALL display the Player's Coin balance in the header of every screen that shows the navigation. *[Superseded in part by Requirement 44 criterion 24 (labels may be re-themed)]*
 12. WHEN a Player opens PROFILE, THE Game_Client SHALL display the Username, the Coin balance and the Inventory, using only data that the Game_Server already returns through the authenticated routes of Requirements 1 and 29, and SHALL provide a sign-out action that removes the stored Player_Token and returns the Player to the username entry.
-13. WHEN the match results screen is shown, THE Game_Client SHALL additionally display the race duration of each Finished Player (the finish time reported by the Game_Server), the Coins actually granted to the local Player (the granted amount after any Reward_Cap truncation), a rematch action and a return-to-landing action, and WHEN the Room is a Matchmade_Room THE Game_Client SHALL also display a "Find new match" action.
+13. WHEN the match results screen is shown, THE Game_Client SHALL additionally display the race duration of each Finished Player (the finish time reported by the Game_Server), the Coins actually granted to the local Player (the granted amount after any Reward_Cap truncation), a rematch action and a return-to-landing action, and WHEN the Room is a Matchmade_Room THE Game_Client SHALL also display a "Find new match" action. *[Superseded in part by Requirement 44 criterion 22]*
 14. THE Game_Client SHALL display only data received from the Game_Server and SHALL keep development fixtures in files that the production build excludes.
 15. THE Game_Client SHALL provide no chat or messaging feature.
 
@@ -647,18 +658,18 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 
 #### Acceptance Criteria
 
-1. THE Game_Client SHALL present all screens in a consistent horror/Halloween visual style, where the style is satisfied when every screen background has a relative luminance of at most 0.10, every heading uses the same display typeface (Space Grotesk), each of the four Powers has one distinct themed icon, and every error code returned by the Game_Server maps to themed copy.
+1. THE Game_Client SHALL present all screens in a consistent horror/Halloween visual style, where the style is satisfied when every screen background has a relative luminance of at most 0.10, every heading uses the same display typeface (Space Grotesk), each of the four Powers has one distinct themed icon, and every error code returned by the Game_Server maps to themed copy. *[Superseded in part by Requirement 44 (the Space Grotesk heading typeface and the visual style)]*
 2. WHEN an Effect starts or expires, THE Game_Client SHALL show a distinct visual cue for that Power on the Target's arena and in the Caster's interface.
 3. WHEN a Player Finishes, THE Game_Client SHALL show a distinct finish animation, and when a Winner is declared THE Game_Client SHALL show a Winner announcement to all Players.
 4. WHEN the operating system reports a reduced-motion preference, THE Game_Client SHALL replace flashing and shaking animations with static or fading alternatives.
 5. THE Game_Client SHALL keep body text and typing text at a contrast ratio of at least 4.5:1 against its background, excluding the temporary FOG_OF_FEAR blur.
 6. THE Game_Client SHALL remain usable at viewport widths from 1024 px upward on desktop browsers.
 7. IF an error message is returned by the Game_Server, THEN THE Game_Client SHALL display the message in themed styling that states what went wrong and what the Player can do next.
-8. THE Game_Client SHALL define the following palette tokens ("THE MIDNIGHT FREQUENCY"): background #0B0F0D, surface #121815, raised #1A211C, border #2A352D, text #E4E0D3, secondary text #8D968B, primary accent (phosphor green) #C4D59C, warning and countdown (amber) #D19A59, and danger (oxide red) #C26A5C, and SHALL take every screen background from the background, surface or raised token.
-9. THE Game_Client SHALL set headings and interface text in Space Grotesk, SHALL set passages, Room_Codes, numbers and technical labels in IBM Plex Mono, and SHALL render WPM, timers, Accuracy and statistics with tabular numerals.
-10. WHERE the Game_Client applies a grain or scanline texture, THE Game_Client SHALL keep the contrast ratio of body text and typing text at or above 4.5:1 with the texture applied.
-11. THE Game_Client SHALL NOT use continuous flicker, screen shake or random glitch animation, and WHILE the reduced-motion preference of criterion 4 is reported THE Game_Client SHALL show no animation other than static or fading transitions.
-12. THE Game_Client SHALL render the Passage in the typing arena as the focal point of the screen and SHALL set all gameplay text (the Passage, the Typed_Buffer, WPM, Accuracy and timers) in Space Grotesk or IBM Plex Mono per criterion 9 without decorative typography.
+8. THE Game_Client SHALL define the following palette tokens ("THE MIDNIGHT FREQUENCY"): background #0B0F0D, surface #121815, raised #1A211C, border #2A352D, text #E4E0D3, secondary text #8D968B, primary accent (phosphor green) #C4D59C, warning and countdown (amber) #D19A59, and danger (oxide red) #C26A5C, and SHALL take every screen background from the background, surface or raised token. *[Superseded by Requirement 44]*
+9. THE Game_Client SHALL set headings and interface text in Space Grotesk, SHALL set passages, Room_Codes, numbers and technical labels in IBM Plex Mono, and SHALL render WPM, timers, Accuracy and statistics with tabular numerals. *[Superseded by Requirement 44]*
+10. WHERE the Game_Client applies a grain or scanline texture, THE Game_Client SHALL keep the contrast ratio of body text and typing text at or above 4.5:1 with the texture applied. *[Superseded by Requirement 44]*
+11. THE Game_Client SHALL NOT use continuous flicker, screen shake or random glitch animation, and WHILE the reduced-motion preference of criterion 4 is reported THE Game_Client SHALL show no animation other than static or fading transitions. *[Superseded by Requirement 44]*
+12. THE Game_Client SHALL render the Passage in the typing arena as the focal point of the screen and SHALL set all gameplay text (the Passage, the Typed_Buffer, WPM, Accuracy and timers) in Space Grotesk or IBM Plex Mono per criterion 9 without decorative typography. *[Superseded by Requirement 44]*
 
 ### Requirement 33: Authority, Integrity and Performance
 
@@ -720,14 +731,14 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 7. THE Game_Server SHALL NOT consume a Sequence_Number for a Keystroke rejected at step S1, S2 or S3.
 8. WHEN the Match_State becomes RACING, THE Game_Server SHALL set the last Consumed_Sequence_Number of every Player to 0 and clear the recorded Event_Ids.
 9. THE Game_Server SHALL apply no change to the Typed_Buffer, Counted_Keystrokes, Armed_Character or Effects for a Keystroke rejected at any step from S1 to S5.
-10. WHEN a Keystroke completes step S11, THE Game_Server SHALL send the sending Game_Client a keystroke acknowledgement within 250 ms at the 95th percentile, containing the Event_Id, the Sequence_Number, the outcome (APPLIED, ARMED or NO_OP), the full authoritative Typed_Buffer of at most 300 entries, the Correct_Prefix length, the current Armed_Character or none, and the last Consumed_Sequence_Number.
+10. WHEN a Keystroke completes step S11, THE Game_Server SHALL send the sending Game_Client a keystroke acknowledgement within 250 ms at the 95th percentile, containing the Event_Id, the Sequence_Number, the outcome (APPLIED, ARMED or NO_OP), the full authoritative Typed_Buffer of at most 300 entries, the Correct_Prefix length, the current Armed_Character or none, and the last Consumed_Sequence_Number. *[Superseded in part by Requirement 43]*
 11. WHEN a Keystroke is rejected, THE Game_Server SHALL send the sending Game_Client a rejection within 250 ms at the 95th percentile, containing the Event_Id, the Sequence_Number as submitted, the last Consumed_Sequence_Number and one reason from the set NOT_MEMBER, WRONG_MATCH, MATCH_CLOSED, NOT_RACING, PLAYER_FINISHED, PLAYER_DNF, DUPLICATE_EVENT, STALE_SEQUENCE, SEQUENCE_GAP, INVALID_KEY, RATE_LIMITED.
-12. WHEN a rejection carries the reason DUPLICATE_EVENT, STALE_SEQUENCE, SEQUENCE_GAP, INVALID_KEY or RATE_LIMITED, THE Game_Server SHALL include the authoritative Typed_Buffer of the sending Player.
+12. WHEN a rejection carries the reason DUPLICATE_EVENT, STALE_SEQUENCE, SEQUENCE_GAP, INVALID_KEY or RATE_LIMITED, THE Game_Server SHALL include the authoritative Typed_Buffer of the sending Player. *[Superseded in part by Requirement 43]*
 13. THE Game_Server SHALL count a Keystroke toward Accuracy only when it is a Counted_Keystroke as defined in the Glossary, and SHALL exclude Backspace, Arming_Presses, Keystrokes that append a Phantom_Placeholder, NO_OP Keystrokes on a full Typed_Buffer and every rejected Keystroke.
-14. WHEN a Game_Client receives an acknowledgement, THE Game_Client SHALL compute its predicted Typed_Buffer as of the acknowledged Sequence_Number and compare it entry by entry in content, not only in length, with the authoritative Typed_Buffer, and WHEN a Game_Client receives a rejection that carries a Typed_Buffer, THE Game_Client SHALL compare the authoritative Typed_Buffer with its predicted Typed_Buffer as of the last Consumed_Sequence_Number in the same way, and on any difference, including a same-length difference of content, THE Game_Client SHALL replace the displayed typed text with the authoritative Typed_Buffer and show Keystrokes still awaiting acknowledgement as pending until each is acknowledged or rejected, and IF a rejection carries no Typed_Buffer and the Game_Client cannot compare, THEN THE Game_Client SHALL request a resynchronization.
+14. WHEN a Game_Client receives an acknowledgement, THE Game_Client SHALL compute its predicted Typed_Buffer as of the acknowledged Sequence_Number and compare it entry by entry in content, not only in length, with the authoritative Typed_Buffer, and WHEN a Game_Client receives a rejection that carries a Typed_Buffer, THE Game_Client SHALL compare the authoritative Typed_Buffer with its predicted Typed_Buffer as of the last Consumed_Sequence_Number in the same way, and on any difference, including a same-length difference of content, THE Game_Client SHALL replace the displayed typed text with the authoritative Typed_Buffer and show Keystrokes still awaiting acknowledgement as pending until each is acknowledged or rejected, and IF a rejection carries no Typed_Buffer and the Game_Client cannot compare, THEN THE Game_Client SHALL request a resynchronization. *[Superseded in part by Requirement 43]*
 15. WHEN a Game_Client receives a rejection with the reason NOT_MEMBER, WRONG_MATCH, MATCH_CLOSED, NOT_RACING, PLAYER_FINISHED, PLAYER_DNF or SEQUENCE_GAP, THE Game_Client SHALL NOT retransmit that Keystroke, SHALL discard every Keystroke awaiting acknowledgement with a Sequence_Number at or above the expected Sequence_Number, and SHALL use for the next physical key press the same Sequence_Number that the rejected Keystroke did not consume (the last Consumed_Sequence_Number plus 1) together with a new Event_Id, and WHEN a Game_Client receives a rejection with the reason INVALID_KEY, RATE_LIMITED, DUPLICATE_EVENT or STALE_SEQUENCE, THE Game_Client SHALL continue from the last Consumed_Sequence_Number plus 1 and SHALL treat a DUPLICATE_EVENT as the acknowledgement of the original outcome.
 16. IF a Game_Client receives neither an acknowledgement nor a rejection for a Keystroke within 2 seconds of sending it, including after the single retransmission of Requirement 14 criterion 4, THEN THE Game_Client SHALL request a resynchronization, THE Game_Server SHALL answer with the authoritative Typed_Buffer, the last Consumed_Sequence_Number and the Armed_Character, and THE Game_Client SHALL discard every unacknowledged Keystroke without retransmitting it and continue with the last Consumed_Sequence_Number plus 1.
-17. WHEN a Player Finishes, THE Game_Server SHALL reject every later Keystroke of that Player with the reason PLAYER_FINISHED, and WHEN the Match becomes a Closed_Match THE Game_Server SHALL reject every later Keystroke of every Player naming that Match_Id with the reason MATCH_CLOSED, in both cases subject to the precedence of criterion 2.
+17. WHEN a Player Finishes, THE Game_Server SHALL reject every later Keystroke of that Player with the reason PLAYER_FINISHED, and WHEN the Match becomes a Closed_Match THE Game_Server SHALL reject every later Keystroke of every Player naming that Match_Id with the reason MATCH_CLOSED, in both cases subject to the precedence of criterion 2. *[Superseded in part by Requirement 43]*
 18. THE Game_Server SHALL retain the outcome and acknowledgement content of every processed Event_Id of a Player until the Match closes, so that a retransmission after a lost acknowledgement resolves to the original outcome under criterion 3.
 19. WHEN a Keystroke sent just before the Match enters RACING reaches the Game_Server while the Match is in COUNTDOWN, THE Game_Server SHALL reject it with the reason NOT_RACING without consuming a Sequence_Number, and the Game_Client SHALL reuse the same Sequence_Number with a new Event_Id for its next physical key press under criterion 15.
 
@@ -834,6 +845,82 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 24. THE Game_Server SHALL log each queue join, cancellation, removal on disconnect, pairing and re-queue with a timestamp, the Player identifiers and, for a pairing, the Room_Code.
 25. WHERE an idle Matchmade_Room has no connected member for 10 minutes, THE Game_Server SHALL delete it under Requirement 3 criterion 4.
 
+### Requirement 43: Timed Matches (120-Second Net-WPM Race)
+
+**User Story:** As a player, I want every match to last a fixed 120 seconds and be won by the best net typing speed, so that matches have a predictable length and a fair, measurable result.
+
+Requirement 43 restores the timed-match rules approved in an earlier amendment. It supersedes the first-to-finish rules of Requirements 9 (criteria 1 to 10), 12 (criterion 4), 13, 25 (criteria 1 to 7), 30 (criteria 5 and 7) and 36 (criteria 10, 12 and 14) where stated there. A Player can no longer Finish by completing the text, because the Text_Stream is longer than any Player can type within the Match_Duration under the Requirement 37 rate limit.
+
+#### Acceptance Criteria
+
+1. WHEN a Match enters RACING, THE Game_Server SHALL set the Match_Deadline to the Start_Time plus the Match_Duration of 120 seconds on the monotonic Game_Server_Clock. **[Config: match_duration_seconds]**
+2. WHEN a Countdown begins, THE Game_Server SHALL build one Text_Stream for the Match from unique Passages chosen at random from the Passage_Library, joined by single spaces, adding Passages until the length reaches at least min_stream_length characters, so that the Text_Stream length is between min_stream_length and min_stream_length plus 300 characters and no Passage appears twice in it. **[Config: min_stream_length, default 3700]**
+3. IF the Passage_Library total length is below min_stream_length, or min_stream_length does not exceed the Keystroke token bucket refill rate multiplied by the Match_Duration plus the bucket capacity (3645 with the defaults), THEN THE Game_Server SHALL refuse to start and log the offending key name.
+4. WHEN a Countdown begins, THE Game_Server SHALL send the Text_Stream once to every member in match_countdown.passage_text together with match_duration_seconds, and SHALL NOT resend the Text_Stream in any later event except the full state of a reconnection.
+5. WHEN a Keystroke or a Power activation is dequeued at or after the Match_Deadline, THE Game_Server SHALL close the Match first if it is still RACING and SHALL then reject the Keystroke or activation with the reason MATCH_CLOSED, and WHEN it is dequeued before the Match_Deadline THE Game_Server SHALL process it under Requirements 15 and 36.
+6. THE Game_Server SHALL close each Match within 50 ms at the 95th percentile after the Match_Deadline, and SHALL run a closure sweep every 250 ms as a backstop. **[Config: closure_sweep_interval_ms]**
+7. WHEN a Match enters RACING, THE Game_Server SHALL start a deadline timer for that Match that submits a MATCH_DEADLINE event to the Room queue at the Match_Deadline.
+8. THE Game_Server SHALL compute each Player's score as net WPM, equal to the Correct_Chars divided by 5, divided by the Match_Duration in minutes, rounded to one decimal place for display, so that every Full_Time_Player is scored over the same Match_Duration.
+9. THE Game_Server SHALL NOT increase Correct_Chars or the score for a Mistake, a Phantom_Placeholder, an Arming_Press or a rejected Keystroke.
+10. WHEN a Match closes, THE Game_Server SHALL rank Full_Time_Players by Correct_Chars descending, then by exact unrounded Accuracy descending (compared by integer cross-multiplication), then by the earlier time of the Player's last increase of Correct_Chars, then by the lower Room_Queue_Sequence of that Keystroke, then by the earlier Room join time, so that no two Players share a rank.
+11. THE Game_Server SHALL rank every DNF Player below all Full_Time_Players, ordered by the Correct_Chars the Player had at the DNF instant descending, then by the earlier Room join time, and SHALL freeze that Correct_Chars value at the DNF instant.
+12. WHEN a Match closes with at least 2 Players present at Start_Time and the top-ranked Full_Time_Player has a score above 0, THE Game_Server SHALL declare that Player the Winner, and otherwise THE Game_Server SHALL declare no Winner.
+13. WHILE a Match is in RACING, THE Game_Server SHALL apply a Disconnect_Grace_Period of 20 seconds to a disconnected Player, and WHILE a Room is in LOBBY THE Game_Server SHALL keep the grace period of 30 seconds. **[Config: racing_disconnect_grace_seconds]**
+14. THE Game_Server SHALL close a Match at the Match_Deadline or when no Active_Player remains, and WHEN both conditions hold at the same instant THE Game_Server SHALL record the Match_Deadline as the closure reason, and WHEN the Match_Deadline is reached THE Game_Server SHALL mark each Player who is disconnected within the Disconnect_Grace_Period as DNF and each other Active_Player as a Full_Time_Player with the result FINISHED.
+15. WHEN a Match closes with at least one Player whose score is at least 10 net WPM, THE Game_Server SHALL define a participation entitlement of 10 Coins for each non-DNF Player present at Start_Time whose score is at least 10 net WPM (compared exactly as Correct_Chars multiplied by 60 being at least 10 multiplied by 5 multiplied by the Match_Duration in seconds), a win entitlement of 25 Coins for the Winner, and an accuracy bonus entitlement of 15 Coins for each non-DNF Player whose exact Accuracy is at least 95 percent and whose score is at least 10 net WPM. **[Config]**
+16. IF no Player reaches 10 net WPM when a Match closes, THEN THE Game_Server SHALL define no reward entitlement of any type for any Player of that Match.
+17. THE Game_Server SHALL apply the Reward_Cap, the idempotency rules and the payment transaction of Requirement 26 to timed Matches without change.
+18. WHEN the Game_Server computes best WPM and average WPM, THE Game_Server SHALL use only match_players rows with the result FINISHED and SHALL count DNF rows as played Matches only.
+19. WHEN a Keystroke is acknowledged, THE Game_Server SHALL send buffer_length, the tail of the last 64 Typed_Buffer entries, buffer_digest, the outcome, the Correct_Prefix length, the Armed_Character and the last Consumed_Sequence_Number, where buffer_digest is the CRC-32 (IEEE) over one byte per Typed_Buffer entry (the ASCII code of a character, 0x00 for a Phantom_Placeholder), written as 8 lowercase hexadecimal characters.
+20. THE Game_Server SHALL include the full Typed_Buffer only in the answer to resync and in the reconnected state.
+21. THE Game_Server SHALL include deadline_time (epoch milliseconds) and match_duration_seconds in match_started.
+22. WHILE a Match is in RACING, THE Game_Server SHALL send in each progress_update player entry the fields player_id, correct_chars, progress, wpm, accuracy and status.
+23. WHEN a Match closes, THE Game_Server SHALL send winner_declared (when a Winner exists) before match_results, SHALL send match_results with match_duration_seconds and, for each Player, the fields rank, result (FINISHED or DNF), wpm, score, correct_chars, accuracy, coins_granted and coins_capped, and SHALL NOT send a player_finished event.
+24. THE Database SHALL hold the columns matches.duration_seconds, matches.passage_ids and match_players.correct_chars and 26 Passages through the migrations 0005_timed_matches.sql and 0006_more_passages.sql, THE Game_Server SHALL keep those two migration filenames unchanged so that the migration runner treats them as applied, and any further schema change SHALL use a migration numbered 0007 or higher.
+25. WHERE the environment variable HEXTYPE_INTEGRATION_DB is set to 1, THE Game_Server SHALL apply the JSON overrides in HEXTYPE_TEST_CONFIG_OVERRIDES to its configuration, and IF HEXTYPE_INTEGRATION_DB is not set to 1, THEN THE Game_Server SHALL ignore HEXTYPE_TEST_CONFIG_OVERRIDES.
+26. WHILE a Match is in RACING, THE Game_Client SHALL display a timer counting from the Match_Duration to 0 derived from deadline_time and the measured clock offset, and SHALL show the timer in the warning colour during the last 10 seconds.
+27. WHILE a Match is in RACING, THE Game_Client SHALL draw each progress lane from the player's correct_chars scaled to the highest correct_chars of the Match.
+28. WHILE a Match is in RACING, THE Game_Client SHALL render a window of about 3 lines of the Text_Stream around the cursor, with DOM work per Keystroke that does not grow with the Typed_Buffer length.
+29. WHEN a Game_Client receives an acknowledgement, THE Game_Client SHALL compare its predicted buffer_length, tail and incrementally computed buffer_digest with the received values and, on any difference, SHALL replace its buffer with the authoritative one obtained by resync.
+30. WHEN a Match closes, THE Game_Server SHALL end all Effects under Requirement 17 criterion 5, and a Power activation dequeued after closure SHALL be rejected under criterion 5 of this requirement.
+
+### Requirement 44: RED ROOM Presentation
+
+**User Story:** As a player, I want a cinematic red-and-black horror look around the race, so that the game feels like a horror film while the typing stays calm and readable.
+
+Requirement 44 replaces the visual direction "THE MIDNIGHT FREQUENCY" of Requirement 32 criteria 8 to 12. The Game_Client is 2D only. The measurable accessibility criteria of Requirement 32 remain in force.
+
+#### Acceptance Criteria
+
+1. THE Game_Client SHALL define these color tokens: ink #0B0909, surface-1 #141112, surface-2 #1C1718, surface-3 #241D1E, bone #E8E1D9, ash #A79F98, blood #B3121F, blood-text #F2545B, maroon #3A0A10, amber #E0A040, and SHALL take every screen background from ink, surface-1, surface-2, surface-3 or a gradient of ink and maroon.
+2. THE Game_Client SHALL keep every text token at a contrast ratio of at least 4.5:1 against every surface token it is rendered on: bone, ash and amber on ink and on surface-1, surface-2 and surface-3, and blood-text on ink, surface-1, surface-2 and surface-3.
+3. THE Game_Client SHALL use blood only for filled shapes at least 24 px high and for backgrounds behind bone text (contrast at least 4.5:1), and SHALL NOT use blood as text color or as the only carrier of information.
+4. THE Game_Client SHALL use amber only for the timer during the last 10 seconds of a Match and for warnings.
+5. THE Game_Client SHALL set the logo and section titles in the display typeface Butcherman, large cinematic headlines in Playfair Display, interface text in Inter, and the Text_Stream, the Typed_Buffer, numbers and technical labels in IBM Plex Mono with tabular numerals, loaded from self-hosted @fontsource packages, and SHALL make no runtime request to a third-party host.
+6. THE Game_Client SHALL set all gameplay text (the Text_Stream window, the Typed_Buffer, WPM, Accuracy and timers) in IBM Plex Mono without decorative styling.
+7. THE Game_Client SHALL render no grain, vignette, splatter, fog, photograph, filter or blend effect over the Passage_Area, and SHALL keep the contrast of every Passage_Area text at 4.5:1 or higher.
+8. THE Game_Client SHALL generate torn edges, grain, brush strokes and ink effects procedurally with SVG filters or original SVG, and SHALL contain no stock grunge raster asset.
+9. THE Game_Client SHALL load photography from local files in AVIF or WebP format, SHALL record every photograph in frontend/ASSET_CREDITS.md with its source URL and license (Pexels or Unsplash, free use without login), and SHALL make no runtime request to a host other than the Game_Server.
+10. THE Game_Client SHALL contain no three.js package, no src/scene directory, no glTF model and no Poly Haven asset, and ASSET_CREDITS.md SHALL list no removed asset.
+11. THE Game_Client SHALL use the `motion` library (Motion for React) with Tailwind CSS for page transitions, reveals, stamps, ink spreads, parallax and fog drift, and IF `motion` is incompatible with the installed React version at install time, THEN THE Game_Client SHALL use CSS or Tailwind keyframes for these effects.
+12. WHERE the operating system reports a reduced-motion preference, THE Game_Client SHALL render no parallax, fog drift or ink spread and SHALL limit transitions to fades of at most 200 ms.
+13. THE Game_Client SHALL contain no element that flashes more than 3 times per second and no continuous glitch or flicker animation.
+14. WHILE a Match is in RACING, THE Game_Client SHALL hide the navigation, the side rail and the footer, and SHALL show only the timer, the progress lanes, the power cards and the Passage_Area.
+15. WHILE a Match is in RACING, THE Game_Client SHALL show the timer, the local WPM and the local correct_chars within the same viewport area as the Passage_Area, readable without moving the gaze beyond the Passage_Area width.
+16. WHEN fewer than 10 seconds remain, WHEN a Power Effect is active on the local Player, or WHEN the local Player leads the Match, THE Game_Client SHALL show one restrained cue for that state (amber timer, a power-specific passage treatment, or a bone leader marker respectively) without changing the layout.
+17. THE Game_Client SHALL present the landing page as "the house": a full-bleed cinematic photograph with slow parallax and fog drift, a large serif headline, one red brush-stroke primary action FIND MATCH, secondary actions Create room and Join with code, and a side rail with the Player's Coin balance and owned Power_Charges taken only from Game_Server data.
+18. THE Game_Client SHALL present the username entry as a guest book to sign, the matchmaking search as "summoning an opponent" with a spreading ink ring, the elapsed time from Game_Server timestamps and a cancel action, and the match-found screen as two torn-edge photo cards (YOU and the opponent's Username) with a red slash VS that hands off to the Countdown automatically.
+19. THE Game_Client SHALL present the Lobby with the Room_Code on a torn tag, 4 photo slots (empty slots labelled "awaiting a soul"), Ready as a red stamp, the loadout, and a Find new match action in a Matchmade_Room.
+20. THE Game_Client SHALL present the Arena on a calm dark panel with a large IBM Plex Mono Text_Stream window, red only for Mistakes (tint and underline), a bone caret, opponents as thin red trail lanes, a large timer from 120 to 0, and the four Powers as cursed-item cards operated with Alt+1 to Alt+4.
+21. WHILE an Effect is active on the local Player, THE Game_Client SHALL show FLIP_CURSE by rotating only the Passage_Area, DOUBLE_TAP_CURSE by an armed marker with the text "press again", FOG_OF_FEAR by blurring the Text_Stream text without blurring the caret, and PHANTOM_FINGERS by the placeholder glyph shown as a Mistake.
+22. THE Game_Client SHALL present the results as "case closed": a Winner photo card with a red SURVIVOR stamp, and an evidence-report table with rank, name, net WPM, accuracy, Correct_Chars, DNF marking, Coins with a CAPPED marker, the Match_Duration, and the actions rematch, Find new match (Matchmade_Room) and return.
+23. THE Game_Client SHALL present the Armory as "cursed relics" with an original SVG illustration per Power, a torn price tag and visible purchase feedback, the Archive as "case files" with pinned statistics, the match history as file entries and the WPM trend as a red thread line, and the Profile as a "missing person" poster with the Username, the Inventory and a sign-out action that asks for confirmation.
+24. THE Game_Client SHALL keep the navigation meanings PLAY, ARMORY, ARCHIVE and PROFILE (labels MAY be re-themed), SHALL show the Coin balance in the header, and SHALL display only data received from the Game_Server.
+25. THE Game_Client SHALL show the reconnecting banner and the error copy for every error code in the RED ROOM style under Requirement 32 criterion 7.
+26. THE Game_Client SHALL remain usable at viewport widths from 1024 px upward.
+27. THE Game_Client SHALL load images below the first viewport lazily, SHALL ship each hero image at 300 KB or less, and SHALL keep the initial transfer of the landing page, excluding fonts, at 1.5 MB or less.
+28. WHEN the release is verified, THE Product_Team SHALL run Playwright in a real browser to capture a screenshot of every screen at 1280 by 800 and at 1024 by 768, to check the contrast of the tokens and the flash rate, and to play a complete two-player Match through the real user interface.
+
 ## Known MVP Limitations
 
 - The Game_Client controls of Requirement 14 criteria 1 and 2 (paste, drop, composition and auto-repeat discarding) cannot be verified by the Game_Server. The Game_Server enforces a distinct physical press only as a distinct Event_Id with a distinct Sequence_Number.
@@ -843,6 +930,8 @@ Legend: DT = DOUBLE_TAP_CURSE, PF = PHANTOM_FINGERS, PP = Phantom_Placeholder. "
 - A Match with Payment_Status UNPAID can pay its rewards after closure, and the Reward_Cap is evaluated at payment time.
 - The Game_Server runs as one process. Horizontal scaling is not supported.
 - Matchmaking pairs the first 2 searching Players regardless of skill, so a novice may race an expert. The Matchmaking_Queue is in memory, so it is lost on restart and works for a single process only (Requirement 42).
+- A Match always lasts the full Match_Duration unless every Player becomes DNF; a Player who finishes typing early cannot end the Match (Requirement 43).
+- The Game_Client depends on photographs stored locally; their licenses are recorded in frontend/ASSET_CREDITS.md (Requirement 44).
 
 ## Optional Future Enhancements
 
@@ -961,3 +1050,18 @@ All rows below are **Decided**. They record engineering and gameplay decisions o
 | 79 | Matchmaking limitations | What is accepted? | No skill-based matching, one process, in-memory queue lost on restart (section "Known MVP Limitations"). | Transparent MVP scope. | **Decided** |
 | 80 | Art direction | What is the visual direction? | "THE MIDNIGHT FREQUENCY": haunted shortwave station. Palette tokens, Space Grotesk for headings and interface, IBM Plex Mono for passages, Room_Codes and numbers, tabular numerals, subtle grain and scanlines that never reduce contrast, no flicker, shake or random glitch. The central principle is haunted everywhere except the typing experience itself (Req 32.8 to 32.12). | User decision. | **Decided** |
 | 81 | Navigation and profile | How is the app navigated? | PLAY, ARMORY, ARCHIVE and PROFILE, with the Coin balance in the header. PROFILE shows only Username, balance and Inventory from existing routes and provides sign-out. No chat or social features. Development fixtures are isolated from production (Req 31.11 to 31.15). | No new backend endpoint and no fabricated data. | **Decided** |
+| 82 | Timed match restored | First to finish or fixed time? | Every match lasts 120 s (configurable) from Start_Time on the monotonic server clock. Net WPM is the score. Rows 10, 11, 27, 28, 36, 58 and 60 are superseded where they describe first-to-finish, the Post_Finish_Window, the 300 s limit and finisher-based rewards (Req 43). | User decision. | **Decided** |
+| 83 | Deadline rule | What happens to input at the deadline? | An event dequeued at or after the deadline closes the Match if needed and is rejected MATCH_CLOSED. A per-match timer submits MATCH_DEADLINE (closure within 50 ms p95); the 250 ms sweep is the backstop (Req 43.5 to 43.7). | One uniform, queue-ordered rule. | **Decided** |
+| 84 | Text_Stream | How is endless text supplied? | One stream per match of unique random Passages joined by single spaces, 3700 to 4000 characters, sent once in match_countdown. The length must exceed bucket rate times duration plus capacity (3645). Startup refuses a library shorter than min_stream_length (Req 43.2 to 43.4). | Nobody can run out of text. | **Decided** |
+| 85 | Score and ranking | How are players ranked? | Net WPM from Correct_Chars. Order: Correct_Chars, exact accuracy, earlier last progress, lower Room_Queue_Sequence, earlier join. DNF players rank below full-time players by Correct_Chars at the DNF instant, then join time (Req 43.8 to 43.11). | Total order, no ties. | **Decided** |
+| 86 | Winner | Who wins? | The top full-time player when at least 2 players were present at Start_Time and the score is above 0 (Req 43.12). | Prevents a solo or zero-score win. | **Decided** |
+| 87 | Racing grace and deadline DNF | How long may a racing player be offline? | 20 s in RACING, 30 s in LOBBY. A player disconnected within grace at the deadline is DNF (Req 43.13, 43.14). | Short grace in a 120 s race. | **Decided** |
+| 88 | Timed rewards | What is paid? | Participation 10 for non-DNF present players with at least 10 net WPM (exact integer test), win 25, accuracy bonus 15 at exact accuracy of 95 percent or more with the WPM threshold. Nobody at 10 WPM means nothing for anyone. Reward_Cap unchanged (Req 43.15 to 43.17). | Rewards effort and speed. | **Decided** |
+| 89 | Compact acknowledgements | Is the full buffer sent per key? | No. Acks carry buffer_length, the last 64 entries and a CRC-32 digest. The full buffer goes only in resync and reconnected_state. The client keeps prefix CRC states for O(1) append and Backspace and resyncs on mismatch (Req 43.19, 43.20, 43.29). | Constant payload at 4000 characters. | **Decided** |
+| 90 | Message set | Which events change? | match_started carries deadline_time. progress_update carries correct_chars. winner_declared precedes match_results. match_results carries duration and score fields. No player_finished (Req 43.21 to 43.23). | Matches the timed protocol. | **Decided** |
+| 91 | Database state | What about migrations 0005 and 0006? | Already applied in the user's database. The files keep their names and intent. New schema changes use 0007 or higher. Nothing destructive is re-run (Req 43.24). | The runner must see them as applied. | **Decided** |
+| 92 | Test configuration | How do integration tests run short matches? | HEXTYPE_TEST_CONFIG_OVERRIDES is honoured only when HEXTYPE_INTEGRATION_DB is 1 (Req 43.25). | Production cannot be altered by environment. | **Decided** |
+| 93 | RED ROOM direction | What replaces Midnight Frequency? | A 2D cinematic red-and-black look (HOWL, Screamfest, Horr references), no 3D. Tokens, Butcherman, Playfair Display, Inter, IBM Plex Mono, `motion` with Tailwind. Rows 80 and 81 visual specifics are superseded (Req 44). | User decision. | **Decided** |
+| 94 | Palette | Which colors? | ink #0B0909, surfaces #141112, #1C1718, #241D1E, bone #E8E1D9, ash #A79F98, blood #B3121F (large fills only), blood-text #F2545B (the suggested #E5383B reaches 4.69:1 on ink but only 3.9:1 on surface-3), maroon #3A0A10, amber #E0A040 for the last 10 s only (Req 44.1 to 44.4). | Delegated to us. | **Decided** |
+| 95 | Atmosphere rule | Where may effects appear? | Never over the Passage_Area. Non-essential chrome is hidden in RACING. Procedural SVG edges and grain only. Local photos with recorded licenses. No third-party runtime requests (Req 44.7 to 44.9, 44.14). | Calm typing, cinematic everywhere else. | **Decided** |
+| 96 | Verification | How is the UI verified? | Real-browser Playwright screenshots of every screen, contrast and flash checks, and a two-player match through the UI. Not optional (Req 44.28). | Hermetic tests missed visual defects before. | **Decided** |

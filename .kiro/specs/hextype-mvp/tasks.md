@@ -1,4 +1,4 @@
-# Implementation Plan: HEYTYPE (hextype-mvp)
+﻿# Implementation Plan: HEYTYPE (hextype-mvp)
 
 ## Overview
 
@@ -551,6 +551,188 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
 - [x] 21. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 22. Repair the codebase and restore timed matches (backend, amendment A, Requirement 43)
+  - [~] 22.1 Restore a green hermetic suite
+    - Fix the syntax error in `tests/integration/test_e2e_matchmaking.py` (line 20, literal `` `n `` inside the import from `test_e2e_socketio`) and every other collection error; run `pytest tests/unit` and `pytest --collect-only` until both are clean
+    - Inventory half-reverted modules (`domain/match.py`, `ranking.py`, `typing_engine.py`, `room.py`, `realtime/broadcast.py`, `repositories/matches_repo.py`, `stats_repo.py`, `services/economy_service.py`, `power_service.py`, `match_service.py`, `room_service.py`, `main.py`, `config.py`) and record each missing symbol (for example `text_stream`, `min_stream_length`, `match_duration_seconds`) before fixing it
+    - _Requirements: 43.24_
+
+  - [~] 22.2 Add timed configuration keys, Text_Stream and the startup library check
+    - `config.py`: `match_duration_seconds` (120), `min_stream_length` (3700), `racing_disconnect_grace_seconds` (20), `participation_wpm_threshold` (10), validation that `min_stream_length` exceeds bucket rate times duration plus capacity, and the `HEXTYPE_TEST_CONFIG_OVERRIDES` mapping honoured only when `HEXTYPE_INTEGRATION_DB` is `1`
+    - Recreate `domain/text_stream.py` (`build_stream`, `check_library`, `LibraryTooShort`), pure and I/O free, and keep the startup check in `main.py`
+    - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.25, 27.3_
+
+  - [~] 22.3 Restore migrations 0005 and 0006 under the same filenames
+    - Recreate `migrations/0005_timed_matches.sql` (`matches.duration_seconds`, `matches.passage_ids`, `match_players.correct_chars`) and `0006_more_passages.sql` (26 Passages in total) with the same intent, written idempotently (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`); do not run them against the user's database
+    - Verify read-only with `missing_migrations` that the runner reports nothing missing; add migration unit tests like those of 0001 to 0004; any new schema change uses 0007 or higher
+    - _Requirements: 43.24_
+
+  - [~] 22.4 Complete the typing engine timed path
+    - `domain/typing_engine.py`: Correct_Chars against the Text_Stream, `net_wpm`, last-progress tracking (time and Room_Queue_Sequence), compact acknowledgement fields (`buffer_length`, tail of 64, CRC-32 `buffer_digest` with 0x00 for placeholders), no Finish by completing the text (buffer-full stays NO_OP)
+    - _Requirements: 43.8, 43.9, 43.19, 10.5, 12.6_
+
+  - [~] 22.5 Make match, ranking and economy timed paths consistent
+    - `domain/match.py`, `domain/ranking.py`, `domain/economy.py`, `domain/room.py`: `close_reason` (DEADLINE wins), full-time and DNF ranking keys, Winner rule, `dnf_correct_chars`, exact integer threshold and accuracy tests, racing grace 20 s, `begin_racing` with one signature
+    - _Requirements: 43.10, 43.11, 43.12, 43.13, 43.14, 43.15, 43.16_
+
+  - [~] 22.6 Implement the deadline rule, timer and closure in the services
+    - `match_service.py`: `_handle_begin_racing` uses `match_duration_seconds`, `schedule_deadline` timer submitting `MATCH_DEADLINE` (cancelled on closure and Room deletion), the deadline rule at the head of Keystroke and activation handlers (close then MATCH_CLOSED), `TimedClosedMatchResult` construction, `winner_declared` before `match_results`
+    - `room_service.py`, `power_service.py`, `background_jobs.py`: stream built at Countdown, racing grace, deadline DNF for disconnected players, 250 ms sweep as backstop, Effects cleared at closure
+    - _Requirements: 43.5, 43.6, 43.7, 43.13, 43.14, 43.30, 17.5_
+
+  - [~] 22.7 Complete broadcast views and Socket.IO schemas
+    - `realtime/broadcast.py`, `schemas/socketio_schemas.py`, handlers: `match_countdown` (stream, duration), `match_started` (`deadline_time`), compact acks and rejections, full buffer only in `resync` and `reconnected_state`, `progress_update` entries, `match_results` fields, no `player_finished`
+    - _Requirements: 43.4, 43.19, 43.20, 43.21, 43.22, 43.23_
+
+  - [~] 22.8 Complete persistence and statistics
+    - `repositories/matches_repo.py`, `stats_repo.py`, `economy_service.py` (`close_and_pay`): store `duration_seconds`, `passage_ids`, `correct_chars`, `peak_progress` audit value; rewards through the unchanged payment transaction and Reward_Cap; best and average WPM from FINISHED rows only; legacy rows (null `passage_ids`) still readable
+    - _Requirements: 43.15, 43.16, 43.17, 43.18, 43.24, 26.2_
+
+  - [~] 22.9 Remove superseded first-to-finish code
+    - Delete the legacy branches (`self._timed` toggles, `post_finish_window`, `max_race_duration`, `player_finished`, Finish ranking, finisher-based entitlements) and their tests; keep one match path; update `app_config` readers so ignored seed keys do not fail validation
+    - _Requirements: 43.1, 43.10, 43.23_
+
+  - [ ] 22.10 Backend unit tests for the timed path
+    - Config validation, `text_stream`, typing engine timed behaviour, ranking and Winner, economy thresholds, deadline rule in `match_service`, grace and DNF at the deadline, broadcast payloads, stats; update `test_match_timed.py`, `test_ranking_timed.py`, `test_economy_timed.py`
+    - _Requirements: 43.1 to 43.23_
+
+  - [ ] 22.11 Integration tests with the test-only config override
+    - Socket.IO tests with `HEXTYPE_INTEGRATION_DB=1` and `HEXTYPE_TEST_CONFIG_OVERRIDES` for matches of a few seconds: deadline closure within tolerance, MATCH_CLOSED after the deadline, Winner and ranking, disconnect at the deadline, rewards and cap, compact acks and resync, reconnect with full state, matchmaking flow (fixed `test_e2e_matchmaking.py`); override ignored without `HEXTYPE_INTEGRATION_DB=1`
+    - _Requirements: 43.5, 43.6, 43.12, 43.14, 43.15, 43.20, 43.25_
+
+  - [ ]* 22.12 Write property tests for timed matches
+    - **Property 53: The deadline rule is uniform**
+    - **Property 54: Text_Stream bounds and uniqueness**
+    - **Property 55: Score is never increased by mistakes or placeholders**
+    - **Property 56: Ranking is a strict total order**
+    - **Property 57: Winner rule**
+    - **Property 58: Timed reward entitlements**
+    - **Property 60: Disconnect at the deadline**
+    - **Validates: Requirements 43.1, 43.2, 43.3, 43.5, 43.8, 43.9, 43.10, 43.11, 43.12, 43.14, 43.15, 43.16**
+
+- [ ] 23. Frontend data layer for timed matches and removal of leftover 3D code (Requirement 43, 44)
+  - [ ] 23.1 Remove the leftover 3D tree, packages and assets
+    - Delete `src/scene/`, `src/dev` fixtures that import it, `public/assets/models`, `public/assets/textures`; remove `three`, `@react-three/*`, `postprocessing`, `maath`, `@types/three`, `@gltf-transform/cli` and `@fontsource/space-grotesk` from `package.json` and the lockfile; delete tests that reference deleted helpers; `npm run typecheck` and `npm test` pass
+    - _Requirements: 44.10_
+
+  - [ ] 23.2 Implement the buffer digest with incremental CRC
+    - `realtime/bufferDigest.ts`: CRC-32 IEEE step function and a prefix-state stack (O(1) append and Backspace), `digestOf(buffer)`, tail helper
+    - _Requirements: 43.19, 43.29_
+
+  - [ ] 23.3 Implement compact reconciliation and the sequence tracker changes
+    - `realtime/reconciliation.ts`: compare length, tail and digest with the predicted buffer as of the acknowledged sequence, request `resync` on any difference, rebuild the CRC stack from the resync answer; `sequenceTracker.ts` unchanged semantics
+    - _Requirements: 43.29, 36.15, 36.16_
+
+  - [ ] 23.4 Update store, types and event handlers
+    - `types/domain.ts`, `state/store.ts`: `deadlineTimeMs`, `matchDurationSeconds`, `streamText`, per-player `correctChars`, results rows with `score`, `coins_capped`; `eventHandlers.ts` for the changed events (`match_countdown`, `match_started`, `progress_update`, `winner_declared`, `match_results`, compact acks); `layoutStream` produces a window of about 3 lines around the cursor
+    - _Requirements: 43.21, 43.22, 43.23, 43.26, 43.27, 43.28_
+
+  - [ ] 23.5 Update frontend unit tests
+    - Tests for digest, reconciliation, layout window, timer derived from `deadline_time` and the clock offset, store updates; fix or delete broken leftover tests
+    - _Requirements: 43.26, 43.27, 43.28, 43.29_
+
+  - [ ]* 23.6 Write property tests for the digest and reconciliation
+    - **Property 59: Buffer digest equivalence**
+    - **Property 61: Compact reconciliation converges**
+    - **Validates: Requirements 43.19, 43.20, 43.29**
+
+- [ ] 24. RED ROOM foundations (Requirement 44)
+  - [ ] 24.1 Install `motion` and the fonts and verify versions
+    - Install `motion`, `@fontsource/butcherman`, `@fontsource/playfair-display`, `@fontsource/inter` (latin subsets, needed weights only); build and run a smoke test to verify `motion` works with the installed React 19; if it fails, implement the presets in `theme/motion.ts` with CSS keyframes and record the decision
+    - _Requirements: 44.5, 44.11_
+
+  - [ ] 24.2 Implement tokens, Tailwind config and contrast tests
+    - `theme/palette.ts`, `tailwind.config.ts`, `index.css`: the colors of Requirement 44.1 and font families; unit test that every text/surface pair is at least 4.5:1 and blood is never used as text color
+    - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5, 44.6_
+
+  - [ ] 24.3 Implement the SVG filter kit
+    - `components/kit/`: `SvgDefs`, `BrushButton`, `TornPanel`, `TornEdge`, `PhotoCard`, `Stamp`, `Grain`, `Vignette`, `Splatter` (3 original variants), `CinematicHero`, `InkRing`, `RedThread`; no raster grunge; component tests
+    - _Requirements: 44.7, 44.8_
+
+  - [ ] 24.4 Implement motion presets and reduced-motion handling
+    - `theme/motion.ts`, `useReducedMotion`, `MotionConfig reducedMotion="user"`: page transitions, reveal, stamp, ink spread, parallax, fog drift; reduced motion removes parallax, drift and spread and limits fades to 200 ms; flash-rate unit check for every preset
+    - _Requirements: 44.11, 44.12, 44.13_
+
+  - [ ] 24.5 Prepare photography and credits
+    - `scripts/images/prepare.mjs`: download about 8 dark photographs from Pexels or Unsplash (no login), convert to AVIF and WebP at 640, 1280 and 1920 px, write `public/images/`; rewrite `frontend/ASSET_CREDITS.md` with file, source URL, photographer, license and date; delete Poly Haven entries; test that credits and files match
+    - _Requirements: 44.9, 44.10, 44.27_
+
+  - [ ] 24.6 Re-theme the app shell and navigation
+    - `components/shell/AppShell.tsx`, `NavBar.tsx`, `BalanceBadge.tsx`: PLAY, ARMORY, ARCHIVE, PROFILE (re-themed labels), Coin balance in the header, chrome hidden in RACING
+    - _Requirements: 44.14, 44.24_
+
+  - [ ] 24.7 Build the Playwright harness
+    - `frontend/tests/e2e/`: a server launcher that starts backend and frontend with the test database and `HEXTYPE_INTEGRATION_DB=1` overrides, a screenshot helper (1280x800 and 1024x768), a contrast checker on computed colors, a flash-rate checker, a third-party request log, and cleanup of test players
+    - _Requirements: 44.28_
+
+- [ ] 25. Arena in RED ROOM style (first screen)
+  - [ ] 25.1 Timed HUD, windowed passage and lanes
+    - `TypingArenaPage.tsx`, `components/arena/*`: 120 to 0 timer from `deadline_time` and the clock offset (amber in the last 10 s), windowed Passage_Area (about 3 lines, constant per-keystroke DOM work, bone caret, Mistakes in blood-text with tint and underline), thin red trail lanes scaled to the leader, local WPM, accuracy and correct chars next to the Passage_Area, no overlays over the Passage_Area, chrome hidden
+    - _Requirements: 43.26, 43.27, 43.28, 44.6, 44.7, 44.14, 44.15, 44.16, 44.20_
+
+  - [ ] 25.2 Power cards and effect visuals
+    - `components/powers/*`, `EffectOverlay`: cursed-item cards with Alt+1 to Alt+4, Flip rotates only the Passage_Area, Double Tap armed marker "press again", Fog blurs text and not the caret, Phantom placeholder glyph as a Mistake; restrained state cues
+    - _Requirements: 44.16, 44.20, 44.21_
+
+  - [ ] 25.3 Real-browser check of the Arena
+    - Playwright: screenshots in each state (countdown, racing, last 10 s, each Effect, results hand-off), contrast and flash checks, DOM check that no overlay intersects the Passage_Area
+    - _Requirements: 44.7, 44.13, 44.28_
+
+- [ ] 26. Landing and Username entry
+  - [ ] 26.1 Implement the landing "house" and the guest book
+    - `LandingPage.tsx` with `CinematicHero`, serif headline, `BrushButton` FIND MATCH, Create room and Join with code, side rail with Coin balance and owned charges (real data only); `UsernameEntryPage.tsx` as a guest book; Playwright screenshots
+    - _Requirements: 44.17, 44.18, 44.24_
+
+- [ ] 27. Searching and Match found
+  - [ ] 27.1 Implement the searching and match-found screens
+    - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
+    - _Requirements: 44.18_
+
+- [ ] 28. Lobby
+  - [ ] 28.1 Implement the lobby
+    - `LobbyPage.tsx`, `components/lobby/*`: Room_Code on a torn tag, 4 photo slots with "awaiting a soul", Ready as a `Stamp`, loadout, Find new match in a matchmade Room; Playwright screenshots
+    - _Requirements: 44.19_
+
+- [ ] 29. Results
+  - [ ] 29.1 Implement "case closed"
+    - `MatchResultsPage.tsx`, `components/results/*`: Winner `PhotoCard` with SURVIVOR `Stamp`, evidence-report table (rank, name, net WPM, accuracy, Correct_Chars, DNF, Coins with CAPPED marker), duration, rematch, Find new match, return; no Winner notice; Playwright screenshots
+    - _Requirements: 43.23, 44.22_
+
+- [ ] 30. Armory
+  - [ ] 30.1 Implement "cursed relics"
+    - `ShopPage.tsx`, `components/shop/*`: original SVG illustration per Power, torn price tag, purchase feedback, balance; Playwright screenshots
+    - _Requirements: 44.23_
+
+- [ ] 31. Archive and Profile
+  - [ ] 31.1 Implement "case files" and the profile poster
+    - `StatisticsPage.tsx`, `components/stats/*` (pinned stats, file entries, WPM trend `RedThread` from FINISHED rows, themed empty state); `ProfilePage.tsx` as a "missing person" poster with sign-out confirmation; real data only; Playwright screenshots
+    - _Requirements: 43.18, 44.23, 44.24_
+
+- [ ] 32. Connectivity, error copy, polish
+  - [ ] 32.1 Re-theme connectivity and errors
+    - `ReconnectingBanner.tsx`, `ConnectionNotice.tsx`, `ThemedError.tsx`, `errorCopy.ts`: RED ROOM copy for every error code including `MATCH_CLOSED` after the deadline
+    - _Requirements: 44.25, 32.7_
+
+  - [ ] 32.2 Polish accessibility, reduced motion, responsive and performance
+    - Focus rings, aria-live regions, reduced-motion pass over all screens, 1024 px layouts, lazy images and `srcset`, hero at most 300 KB, landing transfer at most 1.5 MB, no third-party request, remove `src/dev` fixtures from the production bundle
+    - _Requirements: 44.12, 44.13, 44.26, 44.27_
+
+  - [ ]* 32.3 Write theme conformance and component tests
+    - Token contrast, Passage_Area overlay absence, `ASSET_CREDITS.md` consistency, no `three` or `src/scene`, kit component snapshots, shell and Profile tests
+    - _Requirements: 44.2, 44.7, 44.9, 44.10_
+
+- [ ] 33. Real-browser two-player test and screenshot set
+  - [ ] 33.1 Play a full two-player match through the real UI
+    - Playwright with two browser contexts and the test configuration override: username entry, find match, match found, countdown, typing in both contexts, a power activation, deadline, results with Winner, rematch, Find new match; assertions on server-visible results
+    - _Requirements: 43.5, 43.12, 43.23, 44.28_
+
+  - [ ] 33.2 Capture and review the screenshot set and run the checks
+    - Screenshots of every screen at 1280x800 and 1024x768, contrast check over rendered colors, flash-rate check, third-party request check; fix findings
+    - _Requirements: 44.2, 44.13, 44.26, 44.28_
+
+- [ ] 34. Final checkpoint - Ensure all tests pass
+  - Run the backend hermetic suite, the integration suite, frontend typecheck, unit tests and build, and the Playwright suite; ensure all tests pass, ask the user if questions arise.
+
 ## Notes
 
 - Tasks marked `*` are optional (tests) and can be skipped for a faster MVP.
@@ -558,6 +740,9 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
 - Tasks 15.4 and 15.5 to 15.7 are numbered by theme, not by execution order; the dependency graph below governs ordering (15.4 runs after 15.3 because it integrates into the arena page).
 - Checkpoints ensure incremental validation; unit tests cover examples and edge cases while property tests cover the universal properties.
 - Tasks 19 to 21 were added by the matchmaking and "THE MIDNIGHT FREQUENCY" amendment. Tasks 1 to 18 and their status are unchanged. Backend matchmaking (19) precedes the frontend screens that use it (20.3 and later).
+- Tasks 22 to 34 were added by the amendment that restores 120-second timed matches (Requirement 43, with codebase repair) and replaces the visual direction with the 2D RED ROOM presentation (Requirement 44). Tasks 1 to 21 and their statuses are unchanged; their first-to-finish and Midnight Frequency behaviour is superseded where the requirements say so.
+- Order is 22, 23, 24, 25, then 26 to 32, then 33 and 34. Real-browser verification (tasks 25.3, 33.1 and 33.2) and the integration tests of 22.11 are not optional.
+- Migrations 0005_timed_matches.sql and 0006_more_passages.sql are already applied in the user's database. Task 22.3 restores the files under the same names and never re-runs them; new schema changes use 0007 or higher.
 - This workflow only produces planning artifacts. Begin execution by opening tasks.md and clicking "Start task" next to a task.
 
 ## Task Dependency Graph
@@ -600,7 +785,30 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     { "id": 32, "tasks": ["19.4", "19.6", "19.7", "20.3", "20.6", "20.7", "20.9", "20.10", "20.11"] },
     { "id": 33, "tasks": ["19.10", "20.4", "20.5", "20.8"] },
     { "id": 34, "tasks": ["20.12", "20.13", "20.14"] },
-    { "id": 35, "tasks": ["21"] }
+    { "id": 35, "tasks": ["21"] },
+    { "id": 36, "tasks": ["22.1"] },
+    { "id": 37, "tasks": ["22.2", "22.3"] },
+    { "id": 38, "tasks": ["22.4", "22.5"] },
+    { "id": 39, "tasks": ["22.6", "22.7", "22.8"] },
+    { "id": 40, "tasks": ["22.9"] },
+    { "id": 41, "tasks": ["22.10", "22.12"] },
+    { "id": 42, "tasks": ["22.11"] },
+    { "id": 43, "tasks": ["23.1"] },
+    { "id": 44, "tasks": ["23.2", "23.4"] },
+    { "id": 45, "tasks": ["23.3", "23.6"] },
+    { "id": 46, "tasks": ["23.5", "24.1"] },
+    { "id": 47, "tasks": ["24.2", "24.5"] },
+    { "id": 48, "tasks": ["24.3", "24.4"] },
+    { "id": 49, "tasks": ["24.6", "24.7"] },
+    { "id": 50, "tasks": ["25.1"] },
+    { "id": 51, "tasks": ["25.2"] },
+    { "id": 52, "tasks": ["25.3"] },
+    { "id": 53, "tasks": ["26.1", "27.1", "28.1", "29.1", "30.1", "31.1"] },
+    { "id": 54, "tasks": ["32.1"] },
+    { "id": 55, "tasks": ["32.2", "32.3"] },
+    { "id": 56, "tasks": ["33.1"] },
+    { "id": 57, "tasks": ["33.2"] },
+    { "id": 58, "tasks": ["34"] }
   ]
 }
 ```

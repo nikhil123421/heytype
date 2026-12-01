@@ -1,4 +1,4 @@
-# Design Document: HEYTYPE (hextype-mvp)
+﻿# Design Document: HEYTYPE (hextype-mvp)
 
 ## Overview
 
@@ -1147,6 +1147,8 @@ New error codes: `already_searching` (create_room, join_room while searching). `
 
 ## Frontend Art Direction: THE MIDNIGHT FREQUENCY
 
+> **Superseded by Requirement 44 (see the section RED ROOM Frontend).** The component names, screens and state wiring below remain the base. The visual tokens, typefaces and texture rules of this section are replaced.
+
 Concept: a haunted shortwave broadcast station (analog horror, abandoned broadcast station, underground typing arena). Central principle: haunted everywhere except the typing experience itself. The shell, lobby, results and shop carry the theme. The arena keeps the Passage calm, legible and the focal point.
 
 ### Design Tokens (`theme/palette.ts`, `theme/tailwind.config.ts`, `index.css`)
@@ -1511,3 +1513,300 @@ These are genuine implementation ambiguities not fully pinned down by the requir
 10. **Where fixed-window rate-limit counters live relative to Room/Player lifetime.** Several limits (registration, invalid-token, join) are keyed by Network_Address and must outlive any single Room or Player. **Recommended default: a small set of process-global dictionaries in `services/background_jobs.py`'s owning module (or a dedicated `RateLimiterRegistry` singleton), swept periodically to evict expired windows**, keeping this out of per-Room state entirely since it is not Room-scoped data.
 
 11. **Idle-room cleanup trigger mechanism.** Requirement 3.4 requires deleting a Room after 10 minutes with no connected member. **Recommended default: a single global background `asyncio` task that wakes every 30 seconds, scans all Rooms, and deletes any Room whose every member has `sid is None` for ≥10 minutes**, rather than scheduling a per-Room timer, to keep the number of long-lived asyncio tasks bounded and simple to reason about alongside the per-Room worker tasks.
+
+
+---
+
+# Amendment: Timed Matches, RED ROOM Frontend and Codebase Repair
+
+This amendment restores 120-second timed matches (Requirement 43) and replaces the Midnight Frequency visual direction with the 2D RED ROOM direction (Requirement 44). It supersedes the first-to-finish rules of Requirements 9, 12, 13, 25, 30 and 36 where those requirements say so. Everything else in this document stays approved.
+
+## Codebase Repair Note
+
+The code base is inconsistent because an earlier revert removed timed matches from the specification but only part of the code. Inspection of `d:\hextype` found:
+
+| Area | State found | Repair (task) |
+|---|---|---|
+| `domain/match.py`, `domain/ranking.py`, `domain/typing_engine.py`, `domain/room.py`, `realtime/broadcast.py`, `repositories/matches_repo.py`, `repositories/stats_repo.py`, `services/economy_service.py`, `services/power_service.py` | Still contain timed code (`MATCH_DEADLINE`/`DEADLINE` close reason, `dnf_correct_chars`, `duration_seconds`, `passage_ids`, `correct_chars`, `TimedClosedMatchResult`, `ranking.TimedEntry`, `begin_racing(timed=True)`) | Keep and complete (22.4 to 22.8) |
+| `config.py` | Timed keys missing (`match_duration_seconds`, `min_stream_length`, `racing_disconnect_grace_seconds`, test override) while `main.py` and `room_service.py` read `min_stream_length` and `match_duration_seconds` | Add keys (22.2) |
+| `domain/text_stream.py` | Deleted, but `main.py` imports it | Recreate (22.2) |
+| `migrations/0005_timed_matches.sql`, `0006_more_passages.sql` | Deleted. Applied in the user's database (columns `matches.duration_seconds`, `matches.passage_ids`, `match_players.correct_chars`, 26 passages) | Restore under the same names, never re-run (22.3) |
+| `services/match_service.py` | Has `MATCH_DEADLINE` handler, but `_handle_begin_racing` still uses `max_race_duration_seconds` and the legacy path | Make the timed path the only path (22.6, 22.9) |
+| `services/room_service.py`, handlers, schemas, `background_jobs.py` | Mixed timed and legacy branches (`self._timed`) | Single timed path (22.6, 22.7, 22.9) |
+| `tests/integration/test_e2e_matchmaking.py` | `SyntaxError` at line 20 (a literal `` `n `` inside an import), so backend test collection fails | Fix first (22.1) |
+| Frontend | `src/scene/` tree (`SceneHost`, `PresentationRouter`, `kit/`, `overlay/`), three.js packages (`three`, `@react-three/*`, `postprocessing`, `maath`, `@types/three`, `@gltf-transform/cli`), 3D models and textures in `public/assets/`, Poly Haven entries in `ASSET_CREDITS.md`, tests that reference deleted `bufferDigest`, `layoutStream` and timer helpers, so `npm run typecheck` fails | Remove and rebuild (23) |
+
+Repair rules: (1) first make the hermetic suite collect and pass, then change behaviour; (2) tests that exercise deleted legacy behaviour are deleted or rewritten, not skipped; (3) the migration runner is checked with `missing_migrations` against the real database (read-only) and no DDL is re-run; (4) there is exactly one match path, the timed path.
+
+## Timed Matches
+
+### Configuration
+
+| Key | Default | Validation |
+|---|---|---|
+| `match_duration_seconds` | 120 | positive integer |
+| `min_stream_length` | 3700 | positive integer, must exceed `token_bucket_rate * match_duration_seconds + token_bucket_capacity` (3645 by default); startup refuses otherwise |
+| `racing_disconnect_grace_seconds` | 20 | positive integer; `disconnect_grace_seconds` (30) remains the LOBBY value |
+| `closure_sweep_interval_ms` | 250 | positive integer (exists) |
+| `participation_wpm_threshold` | 10 | positive integer |
+| `HEXTYPE_TEST_CONFIG_OVERRIDES` | none | JSON object of config overrides, read only when `HEXTYPE_INTEGRATION_DB=1` |
+
+`max_race_duration_seconds` and `post_finish_window_seconds` are removed from the active config by task 22.9 (the migration 0004 seed keys stay in `app_config`, ignored).
+
+### Text_Stream (`domain/text_stream.py`, pure)
+
+`build_stream(passages, rng, min_length) -> (passage_ids, text)` shuffles the library, appends unique Passages joined by `" "` until `len(text) >= min_length`, and returns. Because each Passage is at most 300 characters, `min_length <= len(text) <= min_length + 300`. `check_library(passages, min_length)` raises `LibraryTooShort` when the total length with separators is below `min_length`. `Room.start_countdown` calls `build_stream`, stores `passage_ids` on the Match and sets `passage_text` to the stream. The stream goes out once in `match_countdown.passage_text` with `match_duration_seconds`.
+
+### Deadline Rule and Closure
+
+```mermaid
+sequenceDiagram
+    participant T as Deadline timer (per Match)
+    participant Q as Room queue
+    participant W as Room worker
+    participant S as Sweep (250 ms)
+    Note over T: armed at BEGIN_RACING for Start_Time + duration
+    T->>Q: MATCH_DEADLINE
+    Q->>W: dequeue
+    W->>W: close_reason(now) = DEADLINE -> close Match
+    Note over S: backstop: reads close_reason, submits CHECK_CLOSURE
+    Note over W: keystroke or activation dequeued at/after deadline:<br/>close if RACING, then reject MATCH_CLOSED
+```
+
+- The worker evaluates `Match.close_reason(now)` (`DEADLINE`, `ALL_DONE` or none) at the head of every Keystroke, activation, MATCH_DEADLINE and CHECK_CLOSURE handler. `now >= max_duration_deadline` yields `DEADLINE`, which wins over `ALL_DONE`.
+- Closure sets every non-DNF Player to Full_Time_Player (result FINISHED), converts each Player disconnected within grace to DNF (snapshotting `dnf_correct_chars`), clears Effects, computes the ranking and the Winner, persists the result as UNPAID through `TimedClosedMatchResult`, and sends `winner_declared` then `match_results`.
+- `MatchService.schedule_deadline(room, match)` creates the timer task at RACING and cancels it on closure or Room deletion. Target: closure within 50 ms p95 of the deadline, measured in the load test.
+
+### Scoring, Ranking and Winner (pure, `domain/ranking.py`)
+
+- `correct_chars = resolve_prefix(typed_buffer, text_stream)`; `net_wpm = (correct_chars / 5) / (duration / 60)`. Mistakes, placeholders and Arming_Presses never change `correct_chars`.
+- Full-time key (ascending): `(-correct_chars, accuracy_rank, last_progress_time, last_progress_queue_sequence, joined_at)`. Accuracy is compared exactly by cross-multiplication `a.correct * b.total` versus `b.correct * a.total` (a Player with `total = 0` has accuracy 1).
+- DNF key: `(-dnf_correct_chars, joined_at)`, placed after all Full_Time_Players.
+- Winner: top full-time Player if at least 2 Players were present at Start_Time and `correct_chars > 0`.
+
+### Rewards (`domain/economy.py`)
+
+`meets_wpm_threshold(correct_chars, duration, threshold) := correct_chars * 60 >= threshold * 5 * duration` (integers only). Entitlements: participation (10) for non-DNF present Players meeting the threshold; win (25) for the Winner; accuracy bonus (15) for non-DNF Players with `correct * 100 >= 95 * total` and the threshold. If no Player meets the threshold the set is empty. Reward_Cap and the payment transaction are unchanged.
+
+### Persistence and Statistics
+
+Migrations `0005_timed_matches.sql` (adds `matches.duration_seconds`, `matches.passage_ids text[]`, `match_players.correct_chars`) and `0006_more_passages.sql` (26 Passages in total) are restored with their original filenames and intent; the runner records them by filename, and they are already recorded as applied. The restored SQL must be idempotent (`ADD COLUMN IF NOT EXISTS`, `INSERT ... ON CONFLICT DO NOTHING`) as a second safeguard. `matches.passage_id` holds the first id of `passage_ids` for legacy readers. `stats_repo` returns `correct_chars` only for rows whose `matches.passage_ids` is not null, and best/average WPM use only `result = 'FINISHED'` rows.
+
+### Wire Protocol
+
+| Event | Change |
+|---|---|
+| `match_countdown` | `passage_text` is the Text_Stream, plus `match_duration_seconds` |
+| `match_started` | adds `start_time`, `deadline_time`, `match_duration_seconds` |
+| keystroke ack | `{event_id, sequence_number, outcome, buffer_length, tail (last 64 entries), buffer_digest, correct_prefix_len, armed_character, last_consumed_sequence}` |
+| rejection | as before; reasons that carried a full buffer carry `buffer_length`, `tail`, `buffer_digest` instead |
+| `resync` answer and `reconnected_state` | the only places with the full `typed_buffer` |
+| `progress_update` | player entries `{player_id, correct_chars, progress, wpm, accuracy, status}` |
+| `winner_declared`, `match_results` | `winner_declared` first; `match_results` has `match_duration_seconds` and rows `{player_id, rank, result, wpm, score, correct_chars, accuracy, coins_granted, coins_capped}`; no `player_finished` |
+
+`buffer_digest` is CRC-32 IEEE (`zlib.crc32`) over one byte per entry (ASCII code, `0x00` for a placeholder), formatted `%08x`.
+
+### Frontend Data Layer
+
+- `realtime/bufferDigest.ts`: `crc32Step(state, byte)` and a prefix-state stack `states[i]` = CRC state after entry `i`. Append pushes one state (O(1)), Backspace pops one (O(1)), the digest is `states[top] ^ 0xFFFFFFFF` formatted `%08x`.
+- `realtime/reconciliation.ts`: compare `buffer_length`, the tail and the digest of the predicted buffer as of the acknowledged sequence; any difference yields `resync`; the resync answer replaces the buffer and rebuilds the CRC stack.
+- Store: `deadlineTimeMs`, `matchDurationSeconds`, `streamText`, per-player `correctChars`; `layoutStream` produces line windows (about 3 lines around the cursor) so per-keystroke work is constant.
+
+### Test-Only Override
+
+`GameConfig.from_env` reads `HEXTYPE_TEST_CONFIG_OVERRIDES` only when `HEXTYPE_INTEGRATION_DB == "1"`, merges the JSON object through `from_mapping` (so every value is still validated) and logs a warning. Integration tests use it for matches of a few seconds with a small `min_stream_length` and a matching bucket configuration.
+
+### Correctness Properties (timed matches)
+
+### Property 53: The deadline rule is uniform
+
+For any Match with a deadline `D` and any Keystroke or activation dequeued at time `t`, the event is processed under Requirements 15 and 36 if and only if `t < D`; for `t >= D` the Match is closed (if it was RACING) and the event is rejected with MATCH_CLOSED, leaving all state except the closure itself unchanged.
+
+**Validates: Requirements 43.1, 43.5, 43.30**
+
+### Property 54: Text_Stream bounds and uniqueness
+
+For any Passage_Library whose total length reaches `min_stream_length` and any random source, `build_stream` returns a stream with `min_stream_length <= length <= min_stream_length + 300`, whose Passages are unique and joined by single spaces, and a library that is too short is always rejected.
+
+**Validates: Requirements 43.2, 43.3**
+
+### Property 55: Score is never increased by mistakes or placeholders
+
+For any sequence of accepted Keystrokes, Correct_Chars never increases on a Keystroke that appends a Mistake or a Phantom_Placeholder or arms a character, and the score equals `(Correct_Chars / 5) / (duration / 60)`.
+
+**Validates: Requirements 43.8, 43.9**
+
+### Property 56: Ranking is a strict total order
+
+For any set of Full_Time_Players and DNF Players, the ranking assigns distinct ranks, orders Full_Time_Players by the key of Requirement 43 criterion 10, and places every DNF Player below every Full_Time_Player ordered by Correct_Chars at the DNF instant and join time.
+
+**Validates: Requirements 43.10, 43.11**
+
+### Property 57: Winner rule
+
+For any closed Match, a Winner exists if and only if at least 2 Players were present at Start_Time and the top-ranked Full_Time_Player has a score above 0, and the Winner is that Player.
+
+**Validates: Requirements 43.12**
+
+### Property 58: Timed reward entitlements
+
+For any closed Match results, the entitlement set matches Requirement 43 criteria 15 and 16 exactly, using the integer test `correct_chars * 60 >= 10 * 5 * duration`, and is empty when no Player reaches 10 net WPM.
+
+**Validates: Requirements 43.15, 43.16**
+
+### Property 59: Buffer digest equivalence
+
+For any sequence of appends and Backspaces over characters and placeholders, the incremental client digest equals the server digest (CRC-32 IEEE over one byte per entry) computed from the final buffer, and the tail equals the last `min(64, length)` entries.
+
+**Validates: Requirements 43.19, 43.29**
+
+### Property 60: Disconnect at the deadline
+
+For any Match closing at its deadline, every Player disconnected within grace is DNF with a frozen Correct_Chars and every other Active_Player is a Full_Time_Player; with both closure conditions true the recorded reason is DEADLINE.
+
+**Validates: Requirements 43.11, 43.14**
+
+### Property 61: Compact reconciliation converges
+
+For any predicted and authoritative buffer pair, the client detects every difference in length, tail or digest and after the resync answer holds a buffer equal to the authoritative one with the matching CRC stack.
+
+**Validates: Requirements 43.29, 43.20**
+
+Properties 53 to 60 are Hypothesis tests; Property 61 uses fast-check. Properties 54 to 60 are optional tasks (marked `*`); the integration tests of task 22.11 cover the same behaviour with examples and are not optional.
+
+## RED ROOM Frontend
+
+### Concept
+
+A 2D, cinematic horror look: near-black backgrounds with one blood-red accent family, large dark photography on non-gameplay screens, torn paper, brush strokes, rubber stamps and splatters, all drawn procedurally. The rule: atmosphere surrounds the competition and never covers the Passage_Area. During RACING the screen is calm and Monkeytype-like.
+
+### Tokens and Contrast
+
+| Token | Hex | Use |
+|---|---|---|
+| ink | #0B0909 | page background |
+| surface-1 | #141112 | panels, Passage_Area |
+| surface-2 | #1C1718 | raised panels |
+| surface-3 | #241D1E | cards, inputs |
+| bone | #E8E1D9 | primary text, caret |
+| ash | #A79F98 | secondary text, untyped passage text |
+| blood | #B3121F | large fills, buttons with bone text |
+| blood-text | #F2545B | red text, Mistakes |
+| maroon | #3A0A10 | gradient depth |
+| amber | #E0A040 | last-10-seconds timer, warnings |
+
+Computed WCAG contrast ratios (relative luminance method; verified again by the token test of task 24):
+
+| Foreground | on ink | on surface-1 | on surface-2 | on surface-3 |
+|---|---|---|---|---|
+| bone #E8E1D9 | 15.3 | 14.5 | 13.7 | 12.8 |
+| ash #A79F98 | 7.6 | 7.2 | 6.8 | 6.3 |
+| blood-text #F2545B | 5.9 | 5.5 | 5.2 | 4.9 |
+| amber #E0A040 | 8.8 | 8.3 | 7.8 | 7.3 |
+| bone on blood #B3121F | 5.3 (button label) | | | |
+| blood-text on Mistake tint (blood at 28% over surface-1) | 4.7 | | | |
+| blood #B3121F as a shape against ink | 2.9, therefore never the only carrier of information | | | |
+
+The user-suggested red text #E5383B reaches 4.69:1 on ink but only 4.4:1 on surface-1 and 3.9:1 on surface-3, so the token is raised to #F2545B. Dark red (blood, maroon) is never used for small text. Surface-2 and surface-3 values are rounded to one decimal in the table; the automated test asserts at least 4.5.
+
+### Typefaces
+
+| Role | Face | Package | Reason |
+|---|---|---|---|
+| Logo, section titles | Butcherman | `@fontsource/butcherman` | Distressed, dripping butcher lettering that reads as "RED ROOM" at large size. Eater and Nosifer are wider and less legible, Creepster is cartoonish. Used only at 32 px and above |
+| Cinematic headlines | Playfair Display | `@fontsource/playfair-display` | High-contrast editorial serif, bold weights hold up on dark photos (Cormorant Garamond is too thin on dark) |
+| Interface | Inter | `@fontsource/inter` | Neutral and legible at small sizes |
+| Passage, numbers | IBM Plex Mono | `@fontsource/ibm-plex-mono` (installed) | Gameplay text is never decorative; tabular numerals |
+
+All fonts are OFL, self-hosted with only the needed weights and `latin` subsets, `font-display: swap`. `@fontsource/space-grotesk` is removed.
+
+### Motion Library and Rules
+
+Library: **`motion`** (Motion for React, formerly Framer Motion) with Tailwind CSS: it has a declarative React API for presence/page transitions, `useScroll`/`useTransform` for parallax, spring and keyframe animation, and `MotionConfig reducedMotion="user"`. Tailwind handles layout and static styling; Motion handles runtime animation. Compatibility with the installed React 19 is verified at install (task 24.1) by building and running a smoke test; if it fails, the same presets are implemented as CSS/Tailwind keyframes behind the same `motion.ts` interface.
+
+Rules: all presets live in `theme/motion.ts`; `prefers-reduced-motion` removes parallax, fog drift and ink spread and limits transitions to fades of 200 ms or less; no element flashes more than 3 times per second (WCAG 2.3.1); no continuous glitch or flicker; stamps use a single 160 ms scale-and-fade; ink rings spread once per search cycle; fog drift is a 60 s linear translate of a blurred SVG layer outside the Passage_Area.
+
+### SVG Filter Kit (`components/kit/`)
+
+| Component | Purpose |
+|---|---|
+| `SvgDefs` | One hidden `<svg>` with the shared filters: `torn` (feTurbulence + feDisplacementMap, scale 6), `brush` (turbulence-displaced edge for buttons), `grain` (feTurbulence noise, tiny tile), `ink` (feGaussianBlur + feColorMatrix threshold for ink spread) |
+| `BrushButton` | Primary action with a brush-stroke blood fill (`brush` filter), bone label, focus ring in bone |
+| `TornPanel`, `TornEdge` | Panels with torn-paper top or bottom edges via `torn` |
+| `PhotoCard` | Tilted card (-3 to 3 degrees) with a torn border and a graded photo |
+| `Stamp` | Red rubber-stamp text (SURVIVOR, CAPPED, READY, CASE CLOSED) with a roughened edge and a rotation |
+| `Grain`, `Vignette` | Fixed overlays, `pointer-events: none`, absent on the Arena Passage_Area |
+| `Splatter` | Original SVG blood splatters (three variants) |
+| `CinematicHero` | Full-bleed photo with CSS grading (dark overlay, maroon gradient, slow parallax and fog drift) |
+| `InkRing` | Spreading ink ring for searching |
+| `RedThread` | Polyline "thread" for the WPM trend and the match-found VS slash |
+
+All shapes are original SVG or generated by filters; no stock grunge raster assets.
+
+### Image Pipeline and Credits
+
+Photographs come from Pexels or Unsplash (free, no login, no attribution required). Choose about 8 dark, high-contrast images (corridor, doorway, fog, abandoned room, silhouette, forest at night). A script `frontend/scripts/images/prepare.mjs` (sharp, dev-only) downloads from recorded URLs, crops, converts to AVIF and WebP at 1920, 1280 and 640 px widths, applies no baked grading (grading is CSS so it stays tunable), and writes `public/images/`. `frontend/ASSET_CREDITS.md` is rewritten to list each file with source URL, photographer, license name and download date; the Poly Haven entries, `public/assets/models` and `public/assets/textures` are deleted. Files are served locally; a Playwright request log asserts no third-party host is contacted.
+
+### Screens
+
+| Screen | Layout |
+|---|---|
+| Landing "the house" | `CinematicHero` full-bleed with parallax and fog drift, Playfair headline, one `BrushButton` FIND MATCH, secondary Create room and Join with code, side rail with Coin balance and owned charges from the store |
+| Username "guest book" | Torn paper sheet on the hero, one input styled as a signature line, Butcherman title |
+| Searching "summoning an opponent" | Dark photo, `InkRing`, server-derived elapsed time in Plex Mono, cancel action |
+| Match found | Two `PhotoCard`s YOU and the opponent's Username, `RedThread` slash VS, auto hand-off to the Countdown |
+| Lobby | Room_Code on a torn tag, 4 `PhotoCard` slots ("awaiting a soul" when empty), Ready as a `Stamp`, loadout list, Find new match in a matchmade Room |
+| Arena | See below |
+| Results "case closed" | Winner `PhotoCard` with SURVIVOR `Stamp`, evidence-report table (rank, name, net WPM, accuracy, Correct_Chars, DNF, Coins with CAPPED `Stamp`), duration, rematch / Find new match / return |
+| Armory "cursed relics" | Four relic cards, original SVG object per Power, torn price tag, purchase feedback (stamp and balance change) |
+| Archive "case files" | Pinned stat tiles, history as file entries, WPM trend as a `RedThread` polyline of FINISHED rows |
+| Profile | "Missing person" poster: Username, Inventory, sign-out with a confirmation dialog |
+
+Navigation labels: PLAY (THE HOUSE), ARMORY (RELICS), ARCHIVE (CASE FILES), PROFILE; the Coin balance stays in the header.
+
+### Arena Layout and Power Visuals
+
+```
++--------------------------------------------------------------+
+|  [lanes: thin red trails, scaled to leader]       120 -> 0    |
+|                                                  (amber < 10s)|
+|  +--------------------------------------------------------+  |
+|  |  Passage_Area (surface-1, no overlays)                  |  |
+|  |  ~3 lines of IBM Plex Mono, bone caret, typed bone,     |  |
+|  |  untyped ash, Mistakes blood-text + tint + underline    |  |
+|  +--------------------------------------------------------+  |
+|   WPM 000   ACC 000%   chars 000        [Alt+1][Alt+2][Alt+3][Alt+4] |
++--------------------------------------------------------------+
+```
+
+Grain and vignette are rendered only on the page frame around this panel. In RACING the navigation, side rail and footer are hidden.
+
+| Power | Visual (restrained) |
+|---|---|
+| Flip Curse | Rotates only the Passage_Area by 180 degrees; lanes, timer and cards stay upright |
+| Double Tap Curse | Armed marker under the Armed_Character with the label "press again" |
+| Fog of Fear | Blurs the Text_Stream text (radius at least 4 px) and not the caret |
+| Phantom Fingers | Placeholder glyph rendered as a Mistake |
+
+Power cards show icon, charges, cooldown and the Alt shortcut; the opponent selector keeps the current behaviour. State cues: amber timer in the last 10 s, a subdued red rim on the card of an active Effect, a bone marker on the leader's lane.
+
+### Accessibility and Performance
+
+- Keyboard focus rings in bone on all controls; every image decorative (`alt=""`) unless it carries information; `aria-live="polite"` for search and match-found state; the timer announces only the last 10 seconds once per second.
+- Reduced motion and flash rules as above; minimum viewport 1024 px with layouts checked at 1280x800 and 1024x768.
+- Images: `loading="lazy"` and `decoding="async"` below the first viewport, `srcset`/`sizes`, AVIF with WebP fallback, hero at most 300 KB, landing transfer excluding fonts at most 1.5 MB. SVG filters are applied to static shapes only, never to the Passage_Area or per keystroke.
+- The Arena does constant DOM work per Keystroke (windowed lines, one caret element).
+
+### Testing
+
+- Unit: token contrast test (every text/surface pair of the table at least 4.5), Passage_Area has no overlay element, reduced-motion presets, kit components render, `ASSET_CREDITS.md` lists every file in `public/images` and nothing else, no `three` import or `src/scene` directory, no third-party URL in the build output.
+- Playwright (real browser, already installed): screenshots of every screen at 1280x800 and 1024x768 saved under `frontend/tests/e2e/screenshots/`; an automated check of computed colors for contrast; a flash check (frame sampling of every animated element, at most 3 luminance transitions per second); a launcher script that starts the backend and frontend with a test database and the test configuration override; a full two-player match through the real UI (find match, match found, countdown, typing, deadline, results, rematch). These are not optional.
+
+## Traceability (amendment)
+
+| Req | Design Section(s) |
+|---|---|
+| 43 | Timed Matches (configuration, Text_Stream, deadline rule, scoring and ranking, rewards, persistence, wire protocol, frontend data layer, test override); Properties 53 to 61; Codebase Repair Note |
+| 44 | RED ROOM Frontend (tokens, typefaces, motion, SVG kit, image pipeline, screens, Arena, accessibility, testing) |
+| 9, 12, 13, 23, 25, 30, 31, 36 (superseded criteria) | Timed Matches |
+| 31, 32 (amended) | RED ROOM Frontend replaces Frontend Art Direction: THE MIDNIGHT FREQUENCY |
