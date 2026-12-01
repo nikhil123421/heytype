@@ -28,7 +28,7 @@ def check_library(passages: Sequence[tuple[str, str]], min_length: int) -> None:
         raise LibraryTooShort("passage library is shorter than min_stream_length")
 
 
-def build_stream(
+def build_text_stream(
     passages: Sequence[tuple[str, str]], rng: random.Random, min_length: int
 ) -> tuple[list[str], str]:
     """Return ``(passage_ids, text)``: shuffled unique Passages joined by ``" "``."""
@@ -42,4 +42,11 @@ def build_stream(
         ids.append(pid)
         if len(text) >= min_length:
             break
+
+
+
+
     return ids, text
+
+
+build_stream = build_text_stream  # still used by domain/room.py until task 22.5

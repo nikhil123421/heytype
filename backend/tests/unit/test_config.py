@@ -30,6 +30,39 @@ def test_defaults_match_requirements() -> None:
     assert cfg["unpaid_reprocessing_interval_seconds"] == 60 and cfg["payment_retries"] == 3
 
 
+def test_timed_defaults_and_legacy_keys_accepted() -> None:
+    cfg = GameConfig.defaults()
+    assert cfg["match_duration_seconds"] == 120 and cfg["min_stream_length"] == 3700
+    assert cfg["racing_disconnect_grace_seconds"] == 20 and cfg["reward_min_wpm"] == 10
+    GameConfig.from_mapping({"max_race_duration_seconds": 99, "post_finish_window_seconds": 9})
+
+
+def test_min_stream_length_must_exceed_bucket_budget() -> None:
+    # 30 * 120 + 45 = 3645
+    GameConfig.from_mapping({"min_stream_length": 3646})
+    for v in (3645, 100):
+        with pytest.raises(ConfigError) as ei:
+            GameConfig.from_mapping({"min_stream_length": v})
+        assert ei.value.keys == ["min_stream_length"]
+        assert str(v) not in str(ei.value)
+    with pytest.raises(ConfigError) as ei:
+        GameConfig.from_mapping({"match_duration_seconds": 125})
+    assert ei.value.keys == ["min_stream_length"]
+
+
+def test_test_overrides_only_with_integration_db() -> None:
+    from app.config import test_only_config_overrides as overrides
+
+    raw = '{"match_duration_seconds": 5, "min_stream_length": 500}'
+    assert overrides({"HEXTYPE_TEST_CONFIG_OVERRIDES": raw}) == {}
+    assert overrides({"HEXTYPE_TEST_CONFIG_OVERRIDES": raw, "HEXTYPE_INTEGRATION_DB": "0"}) == {}
+    got = overrides({"HEXTYPE_TEST_CONFIG_OVERRIDES": raw, "HEXTYPE_INTEGRATION_DB": "1"})
+    assert GameConfig.from_mapping(got)["match_duration_seconds"] == 5
+    with pytest.raises(ConfigError) as ei:
+        overrides({"HEXTYPE_TEST_CONFIG_OVERRIDES": "[1]", "HEXTYPE_INTEGRATION_DB": "1"})
+    assert ei.value.keys == ["HEXTYPE_TEST_CONFIG_OVERRIDES"]
+
+
 def test_overrides_are_applied() -> None:
     cfg = GameConfig.from_mapping({"price.FLIP_CURSE": 80, "reward.win": 0})
     assert cfg.price_table["FLIP_CURSE"] == 80

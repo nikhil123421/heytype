@@ -41,7 +41,7 @@ from app.api import health, registration, session, shop, stats
 from app.api.errors import install_error_handlers
 from app.api.rate_limits import AddressRateLimiter
 from app.domain import text_stream
-from app.config import ConfigError, GameConfig, Settings
+from app.config import ConfigError, GameConfig, Settings, test_only_config_overrides
 from app.logging_setup import setup_logging
 from app.realtime.connection_lifecycle import ConnectionLifecycle, LifecycleDeps
 from app.realtime.handlers_match import MatchHandlerDeps, register_match_handlers
@@ -171,7 +171,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             except asyncpg.UndefinedTableError:
                 logger.warning("app_config table missing; run migrations. Using defaults")
                 overrides = {}
-            game_config = GameConfig.from_mapping(overrides)
+            game_config = GameConfig.from_mapping({**overrides, **test_only_config_overrides()})
             missing = await missing_migrations(pool)
             if missing:
                 logger.error("migrations not applied: %s", ", ".join(missing))

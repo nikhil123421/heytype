@@ -116,6 +116,37 @@ async def test_lifespan_builds_services_and_registers_events(monkeypatch: pytest
     assert pool.closed is True
 
 
+async def test_refuses_to_start_when_library_too_short(monkeypatch: pytest.MonkeyPatch) -> None:
+    import app.main as main
+    from app.domain.text_stream import LibraryTooShort
+
+    pool = _Pool()
+
+    async def fake_create_pool(_dsn):
+        return pool
+
+    async def empty(*_a, **_k):
+        return {}
+
+    async def no_missing(_p):
+        return []
+
+    async def short(_p):
+        return [("p1", "too short")]
+
+    monkeypatch.setenv("DATABASE_URL", DB_URL)
+    monkeypatch.setenv("TOKEN_HASH_KEY", "k" * 32)
+    monkeypatch.delenv("HEXTYPE_SKIP_DB", raising=False)
+    monkeypatch.setattr(main, "create_pool", fake_create_pool)
+    monkeypatch.setattr(main, "load_config_overrides", empty)
+    monkeypatch.setattr(main, "missing_migrations", no_missing)
+    monkeypatch.setattr(main, "load_passages", short)
+    with pytest.raises(LibraryTooShort):
+        async with main.lifespan(main.app):
+            pass
+    assert pool.closed is True
+
+
 async def test_not_ready_when_migrations_missing(monkeypatch: pytest.MonkeyPatch) -> None:
     import app.main as main
     from app.repositories import matches_repo

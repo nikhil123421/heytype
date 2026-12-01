@@ -8,6 +8,7 @@ Both validate eagerly; errors name the offending key only, never a value
 
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -95,6 +96,29 @@ class Settings(BaseSettings):
         return [v for v in (self.DATABASE_URL, self.TOKEN_HASH_KEY) if v.strip()]
 
 
+TEST_OVERRIDES_ENV = "HEXTYPE_TEST_CONFIG_OVERRIDES"
+INTEGRATION_DB_ENV = "HEXTYPE_INTEGRATION_DB"
+
+
+def test_only_config_overrides(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
+    """GameConfig overrides from a JSON object in ``HEXTYPE_TEST_CONFIG_OVERRIDES``.
+
+    Honoured only when ``HEXTYPE_INTEGRATION_DB`` is ``1``; otherwise ignored.
+    A malformed value raises ``ConfigError`` naming the variable, never its content.
+    """
+    env = os.environ if environ is None else environ
+    raw = env.get(TEST_OVERRIDES_ENV, "").strip()
+    if env.get(INTEGRATION_DB_ENV) != "1" or not raw:
+        return {}
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        data = None
+    if not isinstance(data, dict):
+        raise ConfigError([TEST_OVERRIDES_ENV], "invalid configuration key")
+    return data
+
+
 # --- GameConfig -----------------------------------------------------------
 
 _POS, _NONNEG, _PCT = "positive_int", "non_negative_int", "percent_1_100"
@@ -153,7 +177,7 @@ _SPEC: dict[str, tuple[int, str]] = {
     "match_duration_seconds": (120, _POS),  # Req 43.1
     "min_stream_length": (3700, _POS),  # Req 43.2
     "racing_disconnect_grace_seconds": (20, _POS),  # Req 43.13
-    "participation_wpm_threshold": (10, _POS),  # Req 43.15
+    "reward_min_wpm": (10, _POS),  # Req 43.15
     "match_found_delay_seconds": (2, _POS),
     "matchmaking_event_limit": (10, _POS),
     "matchmaking_event_window_seconds": (60, _POS),
