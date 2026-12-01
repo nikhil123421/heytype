@@ -243,8 +243,8 @@ class MatchStatusView:
     is_current_match: bool  # event.match_id is the Room's Current_Match
     is_closed_match: bool  # event.match_id is a Closed_Match of the Room
     match_state: str  # state of the Current_Match: COUNTDOWN | RACING | ...
-    player_finished: bool
-    player_dnf: bool
+    player_finished: bool = False
+    player_dnf: bool = False
     start_time: float = 0.0  # monotonic Start_Time (for elapsed at Finish)
 
 

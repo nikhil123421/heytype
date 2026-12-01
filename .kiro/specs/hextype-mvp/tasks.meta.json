@@ -1796,6 +1796,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104484238
+      },
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104527451
       }
     ],
     "22.2 Add timed configuration keys, Text_Stream and the startup library check": [
@@ -1845,6 +1850,209 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104492048
+      }
+    ],
+    "22.9 Remove superseded first-to-finish code": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104492469
+      }
+    ],
+    "22.10 Backend unit tests for the timed path": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104493574
+      }
+    ],
+    "22.11 Integration tests with the test-only config override": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104494579
+      }
+    ],
+    "23.1 Remove the leftover 3D tree, packages and assets": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104495023
+      }
+    ],
+    "23.2 Implement the buffer digest with incremental CRC": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104496261
+      }
+    ],
+    "23.3 Implement compact reconciliation and the sequence tracker changes": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104496707
+      }
+    ],
+    "23.4 Update store, types and event handlers": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104497069
+      }
+    ],
+    "23.5 Update frontend unit tests": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104498051
+      }
+    ],
+    "24.1 Install `motion` and the fonts and verify versions": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104498474
+      }
+    ],
+    "24.2 Implement tokens, Tailwind config and contrast tests": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104499293
+      }
+    ],
+    "24.3 Implement the SVG filter kit": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104499719
+      }
+    ],
+    "24.4 Implement motion presets and reduced-motion handling": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104500210
+      }
+    ],
+    "24.5 Prepare photography and credits": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104501122
+      }
+    ],
+    "24.6 Re-theme the app shell and navigation": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104502095
+      }
+    ],
+    "24.7 Build the Playwright harness": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104502702
+      }
+    ],
+    "25.1 Timed HUD, windowed passage and lanes": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104503259
+      }
+    ],
+    "25.2 Power cards and effect visuals": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104504076
+      }
+    ],
+    "25.3 Real-browser check of the Arena": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104504821
+      }
+    ],
+    "26.1 Implement the landing \"house\" and the guest book": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104505458
+      }
+    ],
+    "27.1 Implement the searching and match-found screens": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104505957
+      }
+    ],
+    "28.1 Implement the lobby": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104506627
+      }
+    ],
+    "29.1 Implement \"case closed\"": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104507125
+      }
+    ],
+    "30.1 Implement \"cursed relics\"": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104507542
+      }
+    ],
+    "31.1 Implement \"case files\" and the profile poster": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104508158
+      }
+    ],
+    "32.1 Re-theme connectivity and errors": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104508709
+      }
+    ],
+    "32.2 Polish accessibility, reduced motion, responsive and performance": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104509623
+      }
+    ],
+    "33.1 Play a full two-player match through the real UI": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104510198
+      }
+    ],
+    "33.2 Capture and review the screenshot set and run the checks": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104510793
+      }
+    ],
+    "34. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796104511658
       }
     ]
   }

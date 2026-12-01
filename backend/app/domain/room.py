@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Callable, Collection, Optional, Sequence
 
-from app.domain import ids
+from app.domain import ids, text_stream
 from app.domain.errors import DomainError, IllegalTransition
 from app.domain.match import (
     Match,
@@ -20,7 +20,6 @@ from app.domain.match import (
     MatchState,
     PlayerId,
     cancel_match,
-    close_match,
     close_timed_match,
     mark_dnf,
     start_racing,
@@ -274,16 +273,28 @@ class Room:
         rng: random.Random,
         countdown_seconds: float = DEFAULT_COUNTDOWN_SECONDS,
         new_match_id: Callable[[], str] = lambda: str(uuid.uuid4()),
+        stream_min_length: Optional[int] = None,
     ) -> Match:
-        """Create a Match in COUNTDOWN and set Current_Match (Req 7.1, 8.2)."""
+        """Create a Match in COUNTDOWN and set Current_Match (Req 7.1, 8.2).
+
+        With ``stream_min_length`` the Match text is a Text_Stream of unique
+        Passages (Req 43.2); without it a single Passage is selected.
+        """
         if not self.can_start_countdown():
             raise CannotStartCountdown()
-        passage_id, text = select_passage(passages, self.last_passage_id, rng)
+        passage_ids: list[str] = []
+        if stream_min_length is not None:
+            passage_ids, text = text_stream.build_stream(passages, rng, stream_min_length)
+            passage_id = passage_ids[0]
+        else:
+            passage_id, text = select_passage(passages, self.last_passage_id, rng)
+            passage_ids = [passage_id]
         match = Match(
             match_id=new_match_id(),
             room_code=self.room_code,
             passage_id=passage_id,
             passage_text=text,
+            passage_ids=passage_ids,
             countdown_deadline=now + countdown_seconds,
             players={
                 pid: MatchPlayerState(joined_at=m.joined_at)
@@ -315,7 +326,7 @@ class Room:
         return match
 
     def begin_racing(
-        self, now: float, max_race_duration: float = 300.0, timed: bool = False
+        self, now: float, max_race_duration: float = 120.0, timed: bool = True
     ) -> Match:
         """Countdown elapsed -> RACING with Start_Time (Req 7.3).
 
@@ -327,7 +338,7 @@ class Room:
         if match.countdown_deadline is not None and now < match.countdown_deadline:
             raise InvalidRoomState("countdown has not elapsed")
         self._transition(RoomState.RACING)
-        start_racing(match, now, max_race_duration, timed=timed)
+        start_racing(match, now, max_race_duration)
         self.last_active_at = now
         return match
 
@@ -336,10 +347,7 @@ class Room:
         match = self.current_match
         if self.state is not RoomState.RACING or match is None:
             raise InvalidRoomState()
-        if match.timed:
-            close_timed_match(match, disconnected)
-        else:
-            close_match(match)
+        close_timed_match(match, disconnected)
         self._transition(RoomState.FINISHED)
         self.closed_match_ids.add(match.match_id)
         return match

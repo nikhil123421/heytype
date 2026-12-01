@@ -38,7 +38,7 @@ from uuid import UUID
 from app.config import GameConfig
 from app.domain import ranking, typing_engine
 from app.domain.errors import DomainError
-from app.domain.match import Match, MatchState, close_reason, record_finish
+from app.domain.match import Match, MatchState, close_reason
 from app.domain.power_engine import Effect
 from app.domain.rate_limit import TokenBucketState
 from app.realtime import broadcast
@@ -337,13 +337,58 @@ class MatchService:
 
     async def _handle_begin_racing(self, ctx: EventContext, event: RoomEvent) -> Match:
         room = ctx.room
-        match = room.begin_racing(ctx.now, self._config["max_race_duration_seconds"])
+        match = room.begin_racing(ctx.now, self._config["match_duration_seconds"])  # Req 43.1
         prepare_racing(match, self._config, ctx.now)
         await self._emit(room.room_code, "match_started", {"match_id": match.match_id})
         return match
 
     async def _handle_check_closure(self, ctx: EventContext, event: RoomEvent) -> bool:
         return await self.close_match_if_due(ctx)
+
+    async def _handle_match_deadline(self, ctx: EventContext, event: RoomEvent) -> bool:
+        """MATCH_DEADLINE (Req 43.7): close the Match if its deadline has passed.
+
+        The per-Match timer that submits this event is scheduled in task 22.6.
+        """
+        return await self.close_match_if_due(ctx)
+
+    async def enforce_deadline(self, ctx: EventContext) -> bool:
+        """Deadline rule head check (Req 43.5): close a RACING Match that is due.
+
+        Handlers call this first, so an event dequeued at or after the deadline
+        sees a Closed_Match and is rejected with MATCH_CLOSED.
+        """
+        return await self.close_match_if_due(ctx)
+
+    def schedule_deadline(self, room: Room, match: Match) -> None:
+        """Arm the per-Match timer that submits MATCH_DEADLINE (Req 43.7)."""
+        code = room.room_code
+        self.cancel_deadline(code)
+        deadline = match.max_duration_deadline
+        if deadline is None:
+            return
+
+        async def _run() -> None:
+            try:
+                await self._sleep(max(0.0, deadline - self._clock()))
+                # Leave the registry before submitting, so closure does not cancel us.
+                if self._deadline_timers.get(code) is task:
+                    del self._deadline_timers[code]
+                if code in self._runtimes:
+                    await self.submit(code, MATCH_DEADLINE)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("deadline timer failed for room %s", code)
+
+        task = asyncio.get_running_loop().create_task(_run(), name=f"deadline-{code}")
+        self._deadline_timers[code] = task
+
+    def cancel_deadline(self, room_code: str) -> None:
+        """Cancel the Room's pending deadline timer, if any (Req 43.7)."""
+        task = self._deadline_timers.pop(room_code, None)
+        if task is not None and not task.done():
+            task.cancel()
 
     async def _handle_keystroke(self, ctx: EventContext, event: RoomEvent) -> dict[str, Any]:
         req: KeystrokeRequest = event.payload
@@ -377,6 +422,8 @@ class MatchService:
             ctx.now,
             rate,
             capacity,
+            room_queue_sequence=ctx.sequence,
+            timed=True,  # Req 43: no Finish by completing the text
         )
         if mp is not None and is_member:
             mp.typing = res.state
@@ -387,28 +434,8 @@ class MatchService:
 
         if isinstance(res.result, typing_engine.KeystrokeAck):
             ctx.runtime.last_accept_elapsed[req.player_id] = ctx.now - (match.start_time or 0.0)
-        if res.finished:
-            await self._record_finish(ctx, match, req.player_id)
+        # Req 43.23: no Finish by completing the text and no player_finished event.
         return payload
-
-    async def _record_finish(self, ctx: EventContext, match: Match, player_id: str) -> None:
-        room_code = ctx.room.room_code
-        before = self.collect_effects(match)
-        winner = record_finish(
-            match, player_id, ctx.now, ctx.sequence,
-            self._config["post_finish_window_seconds"],
-        )
-        await self.emit_ended_effects(room_code, before, match)
-        typing = match.players[player_id].typing
-        elapsed = typing.finished_at if typing.finished_at is not None else 0.0
-        await self._emit(room_code, "player_finished", {
-            "player_id": player_id,
-            "finish_order_key_rank": len(match.finish_events),
-            "wpm": typing_engine.wpm(len(match.passage_text), elapsed),
-            "accuracy": typing_engine.accuracy_percent(typing.counted_correct, typing.counted_total),
-        })
-        if winner:
-            await self._emit(room_code, "winner_declared", {"player_id": player_id})
 
     # --------------------------------------------------------------- closure
 
@@ -421,7 +448,10 @@ class MatchService:
         if close_reason(match, ctx.now) is None:
             return False
         before = self.collect_effects(match)
-        room.close_current_match()  # freezes results; unfinished -> DNF (9.7, 9.12)
+        self.cancel_deadline(room.room_code)
+        # Req 43.14: Players disconnected within grace become DNF at closure.
+        disconnected = [pid for pid, m in room.members.items() if m.sid is None]
+        room.close_current_match(disconnected)  # freezes results (Req 9.12)
         await self.emit_ended_effects(room.room_code, before, match)
         ranked = rank_match(match)
         logger.info(
@@ -490,22 +520,8 @@ class MatchService:
 
 
 def rank_match(match: Match) -> list[ranking.RankedPlayer]:
-    """Rank a closed Match: Finish_Order_Key first, then DNF by Progress (9.4, 9.10)."""
-    finished = [
-        ranking.FinishEntry(f.player_id, f.elapsed, f.room_queue_sequence)
-        for f in match.finish_events
-    ]
-    n = len(match.passage_text)
-    dnf = [
-        ranking.DnfEntry(
-            pid,
-            correct_prefix_length(p.typing.typed_buffer, match.passage_text) / n if n else 0.0,
-            p.joined_at,
-        )
-        for pid, p in match.players.items()
-        if p.status != "FINISHED"
-    ]
-    return ranking.rank_players(finished, dnf)
+    """Ranking of a closed timed Match, computed by ``close_timed_match`` (Req 43.10, 43.11)."""
+    return list(match.ranking)
 
 
 def _player_wpm(match: Match, pid: str, last_accept: dict[str, float]) -> Optional[float]:

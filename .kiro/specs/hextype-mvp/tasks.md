@@ -552,43 +552,43 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 22. Repair the codebase and restore timed matches (backend, amendment A, Requirement 43)
-  - [~] 22.1 Restore a green hermetic suite
+  - [ ] 22.1 Restore a green hermetic suite
     - Fix the syntax error in `tests/integration/test_e2e_matchmaking.py` (line 20, literal `` `n `` inside the import from `test_e2e_socketio`) and every other collection error; run `pytest tests/unit` and `pytest --collect-only` until both are clean
     - Inventory half-reverted modules (`domain/match.py`, `ranking.py`, `typing_engine.py`, `room.py`, `realtime/broadcast.py`, `repositories/matches_repo.py`, `stats_repo.py`, `services/economy_service.py`, `power_service.py`, `match_service.py`, `room_service.py`, `main.py`, `config.py`) and record each missing symbol (for example `text_stream`, `min_stream_length`, `match_duration_seconds`) before fixing it
     - _Requirements: 43.24_
 
-  - [~] 22.2 Add timed configuration keys, Text_Stream and the startup library check
+  - [ ] 22.2 Add timed configuration keys, Text_Stream and the startup library check
     - `config.py`: `match_duration_seconds` (120), `min_stream_length` (3700), `racing_disconnect_grace_seconds` (20), `participation_wpm_threshold` (10), validation that `min_stream_length` exceeds bucket rate times duration plus capacity, and the `HEXTYPE_TEST_CONFIG_OVERRIDES` mapping honoured only when `HEXTYPE_INTEGRATION_DB` is `1`
     - Recreate `domain/text_stream.py` (`build_stream`, `check_library`, `LibraryTooShort`), pure and I/O free, and keep the startup check in `main.py`
     - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.25, 27.3_
 
-  - [~] 22.3 Restore migrations 0005 and 0006 under the same filenames
+  - [ ] 22.3 Restore migrations 0005 and 0006 under the same filenames
     - Recreate `migrations/0005_timed_matches.sql` (`matches.duration_seconds`, `matches.passage_ids`, `match_players.correct_chars`) and `0006_more_passages.sql` (26 Passages in total) with the same intent, written idempotently (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`); do not run them against the user's database
     - Verify read-only with `missing_migrations` that the runner reports nothing missing; add migration unit tests like those of 0001 to 0004; any new schema change uses 0007 or higher
     - _Requirements: 43.24_
 
-  - [~] 22.4 Complete the typing engine timed path
+  - [ ] 22.4 Complete the typing engine timed path
     - `domain/typing_engine.py`: Correct_Chars against the Text_Stream, `net_wpm`, last-progress tracking (time and Room_Queue_Sequence), compact acknowledgement fields (`buffer_length`, tail of 64, CRC-32 `buffer_digest` with 0x00 for placeholders), no Finish by completing the text (buffer-full stays NO_OP)
     - _Requirements: 43.8, 43.9, 43.19, 10.5, 12.6_
 
-  - [~] 22.5 Make match, ranking and economy timed paths consistent
+  - [ ] 22.5 Make match, ranking and economy timed paths consistent
     - `domain/match.py`, `domain/ranking.py`, `domain/economy.py`, `domain/room.py`: `close_reason` (DEADLINE wins), full-time and DNF ranking keys, Winner rule, `dnf_correct_chars`, exact integer threshold and accuracy tests, racing grace 20 s, `begin_racing` with one signature
     - _Requirements: 43.10, 43.11, 43.12, 43.13, 43.14, 43.15, 43.16_
 
-  - [~] 22.6 Implement the deadline rule, timer and closure in the services
+  - [ ] 22.6 Implement the deadline rule, timer and closure in the services
     - `match_service.py`: `_handle_begin_racing` uses `match_duration_seconds`, `schedule_deadline` timer submitting `MATCH_DEADLINE` (cancelled on closure and Room deletion), the deadline rule at the head of Keystroke and activation handlers (close then MATCH_CLOSED), `TimedClosedMatchResult` construction, `winner_declared` before `match_results`
     - `room_service.py`, `power_service.py`, `background_jobs.py`: stream built at Countdown, racing grace, deadline DNF for disconnected players, 250 ms sweep as backstop, Effects cleared at closure
     - _Requirements: 43.5, 43.6, 43.7, 43.13, 43.14, 43.30, 17.5_
 
-  - [~] 22.7 Complete broadcast views and Socket.IO schemas
+  - [ ] 22.7 Complete broadcast views and Socket.IO schemas
     - `realtime/broadcast.py`, `schemas/socketio_schemas.py`, handlers: `match_countdown` (stream, duration), `match_started` (`deadline_time`), compact acks and rejections, full buffer only in `resync` and `reconnected_state`, `progress_update` entries, `match_results` fields, no `player_finished`
     - _Requirements: 43.4, 43.19, 43.20, 43.21, 43.22, 43.23_
 
-  - [~] 22.8 Complete persistence and statistics
+  - [ ] 22.8 Complete persistence and statistics
     - `repositories/matches_repo.py`, `stats_repo.py`, `economy_service.py` (`close_and_pay`): store `duration_seconds`, `passage_ids`, `correct_chars`, `peak_progress` audit value; rewards through the unchanged payment transaction and Reward_Cap; best and average WPM from FINISHED rows only; legacy rows (null `passage_ids`) still readable
     - _Requirements: 43.15, 43.16, 43.17, 43.18, 43.24, 26.2_
 
-  - [~] 22.9 Remove superseded first-to-finish code
+  - [ ] 22.9 Remove superseded first-to-finish code
     - Delete the legacy branches (`self._timed` toggles, `post_finish_window`, `max_race_duration`, `player_finished`, Finish ranking, finisher-based entitlements) and their tests; keep one match path; update `app_config` readers so ignored seed keys do not fail validation
     - _Requirements: 43.1, 43.10, 43.23_
 

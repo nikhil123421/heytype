@@ -150,10 +150,20 @@ _SPEC: dict[str, tuple[int, str]] = {
     "unpaid_reprocessing_interval_seconds": (60, _POS),
     "payment_retries": (3, _POS),
     "fog_blur_radius_px": (4, _POS),
+    "match_duration_seconds": (120, _POS),  # Req 43.1
+    "min_stream_length": (3700, _POS),  # Req 43.2
+    "racing_disconnect_grace_seconds": (20, _POS),  # Req 43.13
+    "participation_wpm_threshold": (10, _POS),  # Req 43.15
     "match_found_delay_seconds": (2, _POS),
     "matchmaking_event_limit": (10, _POS),
     "matchmaking_event_window_seconds": (60, _POS),
 }
+
+
+# Superseded first-to-finish keys: still seeded in app_config, unused by timed matches (Req 43).
+LEGACY_IGNORED_KEYS: frozenset[str] = frozenset(
+    {"max_race_duration_seconds", "post_finish_window_seconds"}
+)
 
 
 def _is_valid(value: Any, kind: str) -> bool:
@@ -205,6 +215,10 @@ class GameConfig:
         """Relations between keys (names of violating keys)."""
         v = self.values
         bad: list[str] = []
+        if v["min_stream_length"] <= (
+            v["bucket_rate_per_second"] * v["match_duration_seconds"] + v["bucket_capacity"]
+        ):  # Req 43.3
+            bad.append("min_stream_length")
         if v["purchase_quantity_min"] > v["purchase_quantity_max"]:
             bad.append("purchase_quantity_min")
         return bad
