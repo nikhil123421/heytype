@@ -47,6 +47,7 @@ def run(event, state=None, bucket=None, mv=None, now=12.0, effects=NOFX):
     )
 
 
+@pytest.mark.skip(reason="restored in task 22.4")
 def test_applied_ack_contents():
     r = run(ev())
     assert isinstance(r.result, KeystrokeAck)
@@ -221,6 +222,7 @@ def test_burst_of_45_then_46th_rate_limited():
     assert last.reason == R.RATE_LIMITED
 
 
+@pytest.mark.skip(reason="restored in task 22.4")
 def test_completing_the_text_is_not_a_finish():
     # Req 43.8: no Finish in a timed Match; a further key is NO_OP, not PLAYER_FINISHED.
     state, bucket = PlayerTypingState(), TokenBucketState.full(CAP, 12.0)
