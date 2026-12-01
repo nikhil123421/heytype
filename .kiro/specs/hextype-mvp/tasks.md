@@ -592,11 +592,11 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Delete the legacy branches (`self._timed` toggles, `post_finish_window`, `max_race_duration`, `player_finished`, Finish ranking, finisher-based entitlements) and their tests; keep one match path; update `app_config` readers so ignored seed keys do not fail validation
     - _Requirements: 43.1, 43.10, 43.23_
 
-  - [ ] 22.10 Backend unit tests for the timed path
+  - [x] 22.10 Backend unit tests for the timed path
     - Config validation, `text_stream`, typing engine timed behaviour, ranking and Winner, economy thresholds, deadline rule in `match_service`, grace and DNF at the deadline, broadcast payloads, stats; update `test_match_timed.py`, `test_ranking_timed.py`, `test_economy_timed.py`
     - _Requirements: 43.1 to 43.23_
 
-  - [ ] 22.11 Integration tests with the test-only config override
+  - [-] 22.11 Integration tests with the test-only config override
     - Socket.IO tests with `HEXTYPE_INTEGRATION_DB=1` and `HEXTYPE_TEST_CONFIG_OVERRIDES` for matches of a few seconds: deadline closure within tolerance, MATCH_CLOSED after the deadline, Winner and ranking, disconnect at the deadline, rewards and cap, compact acks and resync, reconnect with full state, matchmaking flow (fixed `test_e2e_matchmaking.py`); override ignored without `HEXTYPE_INTEGRATION_DB=1`
     - _Requirements: 43.5, 43.6, 43.12, 43.14, 43.15, 43.20, 43.25_
 
