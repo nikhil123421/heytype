@@ -106,9 +106,10 @@ describe("tailwind theme", () => {
 describe("index.css", () => {
   const css = readFileSync("src/index.css", "utf8");
 
-  it("self-hosts only the two chosen fonts", () => {
-    expect(css).toContain("@fontsource/ibm-plex-mono");
-    expect(css).not.toMatch(/creepster|jetbrains/i);
+  it("self-hosts fonts via theme/fonts.ts, with no legacy faces", () => {
+    const fonts = readFileSync("src/theme/fonts.ts", "utf8");
+    expect(fonts).toContain("@fontsource/ibm-plex-mono");
+    expect(fonts + css).not.toMatch(/creepster|jetbrains/i);
   });
 
   it("defines tabular numerals, a non-interactive texture and an opt-out class", () => {

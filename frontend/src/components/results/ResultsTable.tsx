@@ -70,7 +70,7 @@ export default function ResultsTable({
             >
               <td className="p-2 font-mono">{r.rank}</td>
               <td className="p-2">
-                {`\\`}
+                {name}
                 {dnf && (
                   <span
                     data-testid="dnf-marker"

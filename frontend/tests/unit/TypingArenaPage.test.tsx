@@ -142,7 +142,7 @@ describe('TypingArenaPage', () => {
         p1: { player_id: 'p1', progress: 50, wpm: 40, accuracy: 98, status: 'ACTIVE' },
         p2: { player_id: 'p2', progress: 30, wpm: 20, accuracy: 90, status: 'ACTIVE', connected: false },
         p3: { player_id: 'p3', progress: 10, wpm: 5, accuracy: 80, status: 'DNF' },
-        p4: { player_id: 'p4', progress: 100, wpm: 60, accuracy: 99, status: 'FINISHED', finishRank: 1 },
+        p4: { player_id: 'p4', progress: 100, wpm: 60, accuracy: 99, status: 'FINISHED' },
       },
     });
     useAppStore.setState((s) => ({
@@ -160,7 +160,7 @@ describe('TypingArenaPage', () => {
     expect(lanes).toHaveLength(4);
     expect(lanes[0]).toHaveAttribute('data-local', 'true');
     const statuses = screen.getAllByTestId('lane-status').map((e) => e.textContent);
-    expect(statuses).toEqual(['Racing', 'Disconnected (last known 30%)', 'DNF', 'Finished #1']);
+    expect(statuses).toEqual(['Racing', 'Disconnected (last known 30%)', 'DNF', 'Finished']);
     expect(screen.getAllByRole('progressbar')[1]).toHaveAttribute('aria-valuenow', '30');
   });
 

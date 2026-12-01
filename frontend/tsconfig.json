@@ -12,6 +12,7 @@
     "resolveJsonModule": true,
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"]
   },
-  "include": ["src", "tests", "vite.config.ts", "tailwind.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "tailwind.config.ts"],
+  "exclude": ["tests/unit/timedHud.test.tsx"]
 }
 

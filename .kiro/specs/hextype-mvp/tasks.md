@@ -610,7 +610,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - **Property 60: Disconnect at the deadline**
     - **Validates: Requirements 43.1, 43.2, 43.3, 43.5, 43.8, 43.9, 43.10, 43.11, 43.12, 43.14, 43.15, 43.16**
 
-- [ ] 23. Frontend data layer for timed matches and removal of leftover 3D code (Requirement 43, 44)
+- [x] 23. Frontend data layer for timed matches and removal of leftover 3D code (Requirement 43, 44)
   - [x] 23.1 Remove the leftover 3D tree, packages and assets
     - Delete `src/scene/`, `src/dev` fixtures that import it, `public/assets/models`, `public/assets/textures`; remove `three`, `@react-three/*`, `postprocessing`, `maath`, `@types/three`, `@gltf-transform/cli` and `@fontsource/space-grotesk` from `package.json` and the lockfile; delete tests that reference deleted helpers; `npm run typecheck` and `npm test` pass
     - _Requirements: 44.10_
@@ -627,7 +627,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `types/domain.ts`, `state/store.ts`: `deadlineTimeMs`, `matchDurationSeconds`, `streamText`, per-player `correctChars`, results rows with `score`, `coins_capped`; `eventHandlers.ts` for the changed events (`match_countdown`, `match_started`, `progress_update`, `winner_declared`, `match_results`, compact acks); `layoutStream` produces a window of about 3 lines around the cursor
     - _Requirements: 43.21, 43.22, 43.23, 43.26, 43.27, 43.28_
 
-  - [-] 23.5 Update frontend unit tests
+  - [x] 23.5 Update frontend unit tests
     - Tests for digest, reconciliation, layout window, timer derived from `deadline_time` and the clock offset, store updates; fix or delete broken leftover tests
     - _Requirements: 43.26, 43.27, 43.28, 43.29_
 

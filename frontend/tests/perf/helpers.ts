@@ -175,7 +175,7 @@ export async function sampleKeyLatency(
     s.stop();
     return s.samples;
   });
-  return { n, misses, ...summarize(samples), samples };
+  return { misses, ...summarize(samples), samples };
 }
 
 // ---------------------------------------------------------------------------
