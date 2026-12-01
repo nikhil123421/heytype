@@ -17,6 +17,7 @@ from app.domain.typing_engine import (
     KeystrokeOutcome,
     PlayerTypingState,
     TypedEntry,
+    as_typed_buffer,
     apply_normal_typing,
 )
 
@@ -306,7 +307,7 @@ def apply_phantom_fingers_only(
 
 def _append_phantom(state: PlayerTypingState) -> PlayerTypingState:
     # Never counted; placeholder never matches, so Peak_Progress is unaffected.
-    return replace(state, typed_buffer=state.typed_buffer + (TypedEntry.phantom(),))
+    return replace(state, typed_buffer=as_typed_buffer(state.typed_buffer) + (TypedEntry.phantom(),))
 
 
 def apply_double_tap_plus_phantom(

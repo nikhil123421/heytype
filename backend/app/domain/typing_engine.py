@@ -49,6 +49,80 @@ class TypedEntry:
         return TypedEntry("phantom", None)
 
 
+class TypedBuffer(Sequence):
+    """Persistent append-friendly Typed_Buffer (a read-only view over a shared list).
+
+    A plain tuple makes every append O(n) (copy + incref of every entry), i.e. O(n^2)
+    over a ~4,000-Keystroke Match. A view is ``(items, n)``: it exposes only
+    ``items[:n]``. ``+ (entry,)`` appends IN PLACE to the shared list when this view
+    is the list's tip (``n == len(items)``) and returns a new view with ``n + 1``;
+    otherwise (a Backspace left entries beyond ``n``) it copies. Slicing off the
+    end (``[:-1]``) is an O(1) view. Existing views never observe a change, so
+    states stay logically immutable. Invariant: the shared list is only ever
+    extended by the single Room worker that owns the Player's state (same ownership
+    rule as ``event_outcomes`` on the timed path); the tip check and append are not
+    atomic across threads. Compares equal to tuples with the same entries.
+    """
+
+    __slots__ = ("_items", "_n")
+
+    def __init__(self, items=(), n=None):
+        if not isinstance(items, list):
+            items = list(items)
+        self._items = items
+        self._n = len(items) if n is None else n
+
+    def __len__(self):
+        return self._n
+
+    def __iter__(self):
+        items = self._items
+        if self._n == len(items):
+            return iter(items)
+        return iter(items[: self._n])
+
+    def __getitem__(self, i):
+        n = self._n
+        if isinstance(i, slice):
+            start, stop, step = i.indices(n)
+            if step == 1 and start == 0:
+                return TypedBuffer(self._items, stop) if stop != n else self
+            return tuple(self._items[start:stop:step])
+        if i < 0:
+            i += n
+        if not 0 <= i < n:
+            raise IndexError("TypedBuffer index out of range")
+        return self._items[i]
+
+    def __add__(self, other):
+        other = tuple(other)
+        items, n = self._items, self._n
+        if n == len(items):
+            items.extend(other)
+        else:
+            items = items[:n]
+            items.extend(other)
+        return TypedBuffer(items, n + len(other))
+
+    def __eq__(self, other):
+        if isinstance(other, TypedBuffer):
+            return self._n == other._n and self._items[: self._n] == other._items[: other._n]
+        if isinstance(other, tuple):
+            return self._n == len(other) and self._items[: self._n] == list(other)
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(tuple(self))
+
+    def __repr__(self):
+        return f"TypedBuffer({self._items[: self._n]!r})"
+
+
+def as_typed_buffer(buf):
+    """View ``buf`` (tuple or TypedBuffer) as a TypedBuffer; O(n) only for a tuple."""
+    return buf if isinstance(buf, TypedBuffer) else TypedBuffer(list(buf))
+
+
 @dataclass(frozen=True)
 class PlayerTypingState:
     """Immutable per-Player typing state for one Match."""
@@ -80,7 +154,7 @@ class PlayerTypingState:
     # CRC-32 after each buffer prefix (one entry per Typed_Buffer entry), kept lazily
     # by ``ensure_crc`` so the compact ack digest is O(1) per Keystroke (Req 43.19).
     # A cache only: excluded from equality.
-    crc_stack: Optional[tuple[int, ...]] = field(default=None, compare=False)
+    crc_stack: Optional[tuple] = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
         if not self.typed_buffer:
@@ -133,28 +207,28 @@ def buffer_digest(buffer: Sequence[TypedEntry]) -> str:
 
 def ensure_crc(state: PlayerTypingState) -> PlayerTypingState:
     """Bring ``crc_stack`` in line with the buffer; O(1) when it changed by one entry."""
-    buf, stack = state.typed_buffer, state.crc_stack
+    buf, node = state.typed_buffer, state.crc_stack
     n = len(buf)
-    if stack is not None and len(stack) == n:
+    # ``crc_stack`` is a persistent cons chain (crc, depth, parent), () when empty:
+    # push/pop share structure, so nothing is copied per Keystroke.
+    if node is not None and (node[1] if node else 0) == n:
         return state
-    if stack is None:
-        stack = ()
-    if len(stack) > n:
-        stack = stack[:n]
-    else:
-        crc = stack[-1] if stack else 0
-        extra = []
-        for e in buf[len(stack):]:
-            crc = zlib.crc32(bytes((entry_byte(e),)), crc)
-            extra.append(crc)
-        stack = stack + tuple(extra)
-    return replace(state, crc_stack=stack)
+    if node is None:
+        node = ()
+    while node and node[1] > n:
+        node = node[2]
+    depth = node[1] if node else 0
+    crc = node[0] if node else 0
+    for i in range(depth, n):
+        crc = zlib.crc32(bytes((entry_byte(buf[i]),)), crc)
+        node = (crc, i + 1, node)
+    return replace(state, crc_stack=node)
 
 
 def digest_of_state(state: PlayerTypingState) -> str:
     """Digest of an ``ensure_crc``-ed state."""
-    stack = state.crc_stack
-    return f"{(stack[-1] if stack else 0):08x}"
+    node = state.crc_stack
+    return f"{(node[0] if node else 0):08x}"
 
 
 def compact_buffer_fields(
@@ -236,7 +310,7 @@ def apply_normal_typing(
     if pos >= len(passage):
         return KeystrokeOutcome("NO_OP", state)
     correct = key == passage[pos]
-    new_buffer = state.typed_buffer + (TypedEntry.of_char(key),)
+    new_buffer = as_typed_buffer(state.typed_buffer) + (TypedEntry.of_char(key),)
     # O(1): the prefix grows only if everything before ``pos`` was correct.
     old_prefix = resolve_prefix(state, passage)
     prefix = old_prefix + 1 if (correct and old_prefix == pos) else old_prefix
