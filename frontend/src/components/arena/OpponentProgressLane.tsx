@@ -12,7 +12,7 @@ export interface LaneProps {
 export function laneStatus(player: PlayerView | undefined, connected: boolean): string {
   const status = player?.status ?? 'ACTIVE';
   if (status === 'DNF') return 'DNF';
-  if (status === 'FINISHED') return player?.finishRank ? `Finished #${player.finishRank}` : 'Finished';
+  if (status === 'FINISHED') return 'Finished';
   if (!connected) return `Disconnected (last known ${Math.round(player?.progress ?? 0)}%)`;
   return 'Racing';
 }
