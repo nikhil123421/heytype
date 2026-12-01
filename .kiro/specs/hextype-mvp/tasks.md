@@ -627,7 +627,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `types/domain.ts`, `state/store.ts`: `deadlineTimeMs`, `matchDurationSeconds`, `streamText`, per-player `correctChars`, results rows with `score`, `coins_capped`; `eventHandlers.ts` for the changed events (`match_countdown`, `match_started`, `progress_update`, `winner_declared`, `match_results`, compact acks); `layoutStream` produces a window of about 3 lines around the cursor
     - _Requirements: 43.21, 43.22, 43.23, 43.26, 43.27, 43.28_
 
-  - [ ] 23.5 Update frontend unit tests
+  - [-] 23.5 Update frontend unit tests
     - Tests for digest, reconciliation, layout window, timer derived from `deadline_time` and the clock offset, store updates; fix or delete broken leftover tests
     - _Requirements: 43.26, 43.27, 43.28, 43.29_
 
@@ -637,7 +637,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - **Validates: Requirements 43.19, 43.20, 43.29**
 
 - [ ] 24. RED ROOM foundations (Requirement 44)
-  - [ ] 24.1 Install `motion` and the fonts and verify versions
+  - [x] 24.1 Install `motion` and the fonts and verify versions
     - Install `motion`, `@fontsource/butcherman`, `@fontsource/playfair-display`, `@fontsource/inter` (latin subsets, needed weights only); build and run a smoke test to verify `motion` works with the installed React 19; if it fails, implement the presets in `theme/motion.ts` with CSS keyframes and record the decision
     - _Requirements: 44.5, 44.11_
 
