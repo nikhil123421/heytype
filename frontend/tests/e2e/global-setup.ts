@@ -1,0 +1,46 @@
+/**
+ * Starts the backend (HEXTYPE_INTEGRATION_DB=1, test config overrides) and the frontend, publishes
+ * their URLs through E2E_APP_URL / E2E_API_URL, and returns the teardown that stops only what was
+ * started and then deletes every `e2e_` player (scripts/e2e/cleanup_players.py, run through the
+ * backend venv so the database URL never passes through Node).
+ */
+import { spawnSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { startStack } from '../../scripts/e2e/stack.mjs';
+
+const FRONTEND_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PYTHON = path.resolve(FRONTEND_DIR, '..', 'backend', '.venv', 'Scripts', 'python.exe');
+
+/** Deletes `e2e_` players; throws unless 0 remain. Output is the count only. */
+export function cleanupTestPlayers(): void {
+  const env = { ...process.env };
+  for (const k of ['DATABASE_URL', 'TOKEN_HASH_KEY', 'HEXTYPE_SKIP_DB', 'CORS_ORIGINS', 'HEXTYPE_ENV_FILE', 'HEXTYPE_INTEGRATION_DB']) {
+    delete env[k];
+  }
+  const r = spawnSync(PYTHON, [path.join(FRONTEND_DIR, 'scripts', 'e2e', 'cleanup_players.py')], {
+    cwd: FRONTEND_DIR,
+    env,
+    encoding: 'utf8',
+    timeout: 60_000,
+  });
+  const out = (r.stdout ?? '').trim().split(/\r?\n/).pop() ?? '';
+  if (r.status !== 0) throw new Error(`e2e player cleanup failed (exit ${r.status}): ${out || 'see backend logs'}`);
+  console.log(`[e2e] ${out}`);
+}
+
+export default async function globalSetup(): Promise<() => Promise<void>> {
+  if (process.env.E2E_APP_URL && process.env.E2E_API_URL) {
+    console.log('[e2e] reusing servers from E2E_APP_URL / E2E_API_URL');
+    return async () => cleanupTestPlayers();
+  }
+  const mode = process.env.E2E_MODE === 'preview' ? 'preview' : 'dev';
+  const stack = await startStack({ mode });
+  process.env.E2E_APP_URL = stack.appUrl;
+  process.env.E2E_API_URL = stack.apiUrl;
+  console.log(`[e2e] backend ${stack.apiUrl}, frontend ${stack.appUrl} (${mode})`);
+  return async () => {
+    stack.stop();
+    cleanupTestPlayers();
+  };
+}

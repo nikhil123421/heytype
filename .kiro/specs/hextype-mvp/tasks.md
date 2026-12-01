@@ -636,7 +636,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - **Property 61: Compact reconciliation converges**
     - **Validates: Requirements 43.19, 43.20, 43.29**
 
-- [ ] 24. RED ROOM foundations (Requirement 44)
+- [x] 24. RED ROOM foundations (Requirement 44)
   - [x] 24.1 Install `motion` and the fonts and verify versions
     - Install `motion`, `@fontsource/butcherman`, `@fontsource/playfair-display`, `@fontsource/inter` (latin subsets, needed weights only); build and run a smoke test to verify `motion` works with the installed React 19; if it fails, implement the presets in `theme/motion.ts` with CSS keyframes and record the decision
     - _Requirements: 44.5, 44.11_
@@ -657,11 +657,11 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `scripts/images/prepare.mjs`: download about 8 dark photographs from Pexels or Unsplash (no login), convert to AVIF and WebP at 640, 1280 and 1920 px, write `public/images/`; rewrite `frontend/ASSET_CREDITS.md` with file, source URL, photographer, license and date; delete Poly Haven entries; test that credits and files match
     - _Requirements: 44.9, 44.10, 44.27_
 
-  - [ ] 24.6 Re-theme the app shell and navigation
+  - [x] 24.6 Re-theme the app shell and navigation
     - `components/shell/AppShell.tsx`, `NavBar.tsx`, `BalanceBadge.tsx`: PLAY, ARMORY, ARCHIVE, PROFILE (re-themed labels), Coin balance in the header, chrome hidden in RACING
     - _Requirements: 44.14, 44.24_
 
-  - [ ] 24.7 Build the Playwright harness
+  - [x] 24.7 Build the Playwright harness
     - `frontend/tests/e2e/`: a server launcher that starts backend and frontend with the test database and `HEXTYPE_INTEGRATION_DB=1` overrides, a screenshot helper (1280x800 and 1024x768), a contrast checker on computed colors, a flash-rate checker, a third-party request log, and cleanup of test players
     - _Requirements: 44.28_
 

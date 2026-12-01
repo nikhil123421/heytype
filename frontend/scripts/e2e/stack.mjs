@@ -71,7 +71,7 @@ function run(cmd, args, { cwd, env, logName }) {
   return child;
 }
 
-/** @param {{mode?: 'dev'|'preview'}} [opts] */
+/** @param {{mode?: 'dev'|'preview', configOverrides?: Record<string, unknown>}} [opts] */
 export async function startStack(opts = {}) {
   const mode = opts.mode ?? 'dev';
   if (!existsSync(PYTHON)) throw new Error('backend venv python not found at backend/.venv/Scripts/python.exe');
@@ -92,7 +92,14 @@ export async function startStack(opts = {}) {
       ['-m', 'uvicorn', 'app.main:asgi_app', '--host', '127.0.0.1', '--port', String(backendPort)],
       {
         cwd: BACKEND_DIR,
-        env: { ...base, PYTHONUNBUFFERED: '1', CORS_ORIGINS: `${appUrl},http://localhost:${frontendPort}` },
+        env: {
+          ...base,
+          PYTHONUNBUFFERED: '1',
+          CORS_ORIGINS: `${appUrl},http://localhost:${frontendPort}`,
+          // Test-only config overrides are honoured by the backend only with this flag (Req 43.25).
+          HEXTYPE_INTEGRATION_DB: '1',
+          HEXTYPE_TEST_CONFIG_OVERRIDES: JSON.stringify(opts.configOverrides ?? {}),
+        },
         logName: 'backend',
       },
     );
@@ -131,7 +138,17 @@ export async function startStack(opts = {}) {
     stop();
     throw e;
   }
-  // One readiness probe (informational): /ready is 503 when migrations are missing in the target DB.\n  let ready = false;\n  try {\n    ready = (await fetch(`/ready`)).status === 200;\n  } catch {\n    /* ignore */\n  }\n  if (!ready) console.warn('[e2e] backend /ready is not 200 (see tests/e2e/.logs/backend.log); DB-backed flows may fail. Apply migrations: python -m app.repositories.db migrate');\n  return { apiUrl, appUrl, backendPort, frontendPort, mode, ready, stop };
+  // One readiness probe (informational): /ready is 503 when the database is unreachable or unmigrated.
+  let ready = false;
+  try {
+    ready = (await fetch(`${apiUrl}/ready`)).status === 200;
+  } catch {
+    /* ignore */
+  }
+  if (!ready) {
+    console.warn('[e2e] backend /ready is not 200 (see tests/e2e/.logs/backend.log); DB-backed flows may fail.');
+  }
+  return { apiUrl, appUrl, backendPort, frontendPort, mode, ready, stop };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

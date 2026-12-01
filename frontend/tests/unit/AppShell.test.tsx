@@ -60,6 +60,16 @@ describe('AppShell navigation', () => {
     expect(within(nav).getByRole('button', { name: 'ARMORY' })).not.toHaveAttribute('aria-current');
   });
 
+  it('marks the active entry with a brush underline, not colour alone', async () => {
+    await signedIn();
+    const nav = screen.getByRole('navigation', { name: 'Primary' });
+    expect(within(nav).getAllByTestId('nav-underline')).toHaveLength(1);
+    expect(within(nav).getByRole('button', { name: 'PLAY' }).querySelector('[data-testid="nav-underline"]')).not.toBeNull();
+    fireEvent.click(within(nav).getByRole('button', { name: 'ARMORY' }));
+    expect(within(nav).getByRole('button', { name: 'ARMORY' }).querySelector('[data-testid="nav-underline"]')).not.toBeNull();
+    expect(within(nav).getByRole('button', { name: 'PLAY' }).querySelector('[data-testid="nav-underline"]')).toBeNull();
+  });
+
   it('switches views and moves aria-current', async () => {
     await signedIn();
     const nav = screen.getByRole('navigation', { name: 'Primary' });
@@ -103,6 +113,30 @@ describe('AppShell header', () => {
     expect(screen.getByTestId('balance-value')).toHaveTextContent('175');
   });
 
+  it('shows a zero balance from the server, in tabular mono numbers', async () => {
+    setToken('good-token');
+    stubMe(0);
+    render(<App />);
+    await screen.findByRole('button', { name: /create private room/i });
+    expect(screen.getByTestId('balance-value')).toHaveTextContent(/^0$/);
+    expect(screen.getByTestId('balance-badge')).toHaveClass('font-mono');
+    expect(screen.getByTestId('balance-value')).toHaveClass('tabular-nums');
+    expect(screen.getByTestId('balance-badge')).toHaveTextContent('Coins');
+  });
+
+  it('has no leftover Midnight Frequency hex colors in shell SVGs', async () => {
+    await signedIn();
+    const html = screen.getByTestId('app-shell').querySelector('header')!.innerHTML.toLowerCase();
+    for (const old of ['#c4d59c', '#d19a59']) expect(html).not.toContain(old);
+  });
+
+  it('offers a skip link to the main content', async () => {
+    await signedIn();
+    const skip = screen.getByRole('link', { name: /skip to content/i });
+    expect(skip).toHaveAttribute('href', '#main-content');
+    expect(document.getElementById('main-content')).not.toBeNull();
+  });
+
   it('labels the signal by connection status', async () => {
     await signedIn();
     const status = screen.getByTestId('signal-status');
@@ -120,19 +154,36 @@ describe('AppShell header', () => {
 });
 
 describe('AppShell arena and room screens', () => {
-  it('hides nav and balance during RACING and COUNTDOWN, and shows TRANSMISSION ACTIVE', async () => {
+  it('keeps only a minimal header during COUNTDOWN and hides all chrome during RACING', async () => {
     await signedIn();
     act(() => useAppStore.getState().setConnectionStatus('connected'));
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'COUNTDOWN', current_match_id: 'm1' }));
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
+    expect(screen.queryByTestId('balance-badge')).toBeNull();
+    expect(screen.getByTestId('signal-status')).toHaveTextContent('TRANSMISSION ACTIVE');
+    expect(screen.getByTestId('logo')).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-variant', 'arena');
+    expect(screen.getByTestId('app-shell')).toHaveAttribute('data-racing', 'true');
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByTestId('balance-badge')).toBeNull();
-    expect(screen.getByTestId('signal-status')).toHaveTextContent('TRANSMISSION ACTIVE');
+    expect(screen.queryByTestId('signal-status')).toBeNull();
+    expect(screen.queryByTestId('logo')).toBeNull();
+    expect(screen.queryByTestId('grain')).toBeNull();
+    expect(screen.queryByTestId('vignette')).toBeNull();
+    expect(screen.queryByRole('link', { name: /skip to content/i })).toBeNull();
     expect(screen.getByRole('heading', { name: /arena/i })).toBeInTheDocument();
+  });
+
+  it('brings the chrome back when the match finishes', async () => {
+    await signedIn();
+    act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
+    expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
+    act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'FINISHED', current_match_id: 'm1' }));
+    expect(screen.getByRole('navigation', { name: 'Primary' })).toBeInTheDocument();
+    expect(screen.getByTestId('balance-badge')).toBeInTheDocument();
   });
 
   it('keeps the nav in the lobby and results, and lets ARMORY open over the lobby', async () => {

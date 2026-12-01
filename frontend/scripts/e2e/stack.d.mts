@@ -5,6 +5,10 @@ export interface Stack {
   backendPort: number;
   frontendPort: number;
   mode: 'dev' | 'preview';
+  ready: boolean;
   stop: () => void;
 }
-export function startStack(opts?: { mode?: 'dev' | 'preview' }): Promise<Stack>;
+export function startStack(opts?: {
+  mode?: 'dev' | 'preview';
+  configOverrides?: Record<string, unknown>;
+}): Promise<Stack>;
