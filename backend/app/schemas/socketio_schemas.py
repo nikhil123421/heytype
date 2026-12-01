@@ -79,3 +79,73 @@ class MatchFoundPayload(BaseModel):
     match_found_delay_seconds: float
     countdown_starts_at_ms: int
     server_time_ms: int
+
+
+# ---------------------------------------------------------------- timed matches (Req 43)
+
+
+class MatchCountdownPayload(BaseModel):
+    """Server ``match_countdown``; ``passage_text`` is the whole Text_Stream (43.4)."""
+
+    match_id: str
+    passage_text: str
+    countdown_deadline: Optional[int] = None
+    server_time: int
+    match_duration_seconds: Optional[int] = None
+
+
+class MatchStartedPayload(BaseModel):
+    """Server ``match_started`` (epoch ms)."""
+
+    match_id: str
+    start_time: Optional[int] = None
+    deadline_time: Optional[int] = None
+
+
+class ProgressEntry(BaseModel):
+    player_id: str
+    correct_chars: int
+    progress: float
+    wpm: float
+    accuracy: float
+    status: str
+    connected: Optional[bool] = None
+
+
+class ProgressUpdatePayload(BaseModel):
+    players: list[ProgressEntry]
+
+
+class MatchResultRow(BaseModel):
+    player_id: str
+    rank: Optional[int] = None
+    result: Optional[str] = None
+    wpm: Optional[float] = None
+    score: Optional[float] = None
+    correct_chars: Optional[int] = None
+    accuracy: Optional[float] = None
+    progress: Optional[float] = None
+    coins_granted: Optional[int] = None
+    coins_capped: Optional[bool] = None
+
+
+class MatchResultsPayload(BaseModel):
+    match_id: str
+    winner_id: Optional[str] = None
+    match_duration_seconds: Optional[int] = None
+    players: list[MatchResultRow]
+
+
+class ResyncReplyPayload(BaseModel):
+    """Ack of ``resync``: full Typed_Buffer plus the timing fields."""
+
+    match_id: str
+    typed_buffer: list | str
+    correct_prefix_len: int
+    last_consumed_sequence: int
+    armed_character: Optional[str] = None
+    passage_text: str
+    start_time: Optional[int] = None
+    deadline_time: Optional[int] = None
+    match_duration_seconds: Optional[int] = None
+    players: list[ProgressEntry]

@@ -222,3 +222,37 @@ def test_final_change_flushed_within_500ms():
         assert all(b2 - a >= 0.1 - 1e-9 for a, b2 in zip(times, times[1:]))
 
     _run(main())
+
+
+def test_timed_payload_shapes_and_deadline():
+    from app.schemas import socketio_schemas as sc
+
+    room, match = _setup()
+    ms = lambda t: int(t * 1000)
+    # countdown carries the stream and the configured duration before racing starts
+    match.countdown_deadline = 99.0
+    cd = bc.match_countdown_view(match, 95000, ms, 120)
+    sc.MatchCountdownPayload(**cd)
+    assert cd["passage_text"] == PASSAGE and cd["match_duration_seconds"] == 120
+    # started: deadline = start + duration
+    match.max_duration_deadline = 220.0
+    match.duration_seconds = 120
+    st = bc.match_started_view(match, ms)
+    sc.MatchStartedPayload(**st)
+    assert set(st) == {"match_id", "start_time", "deadline_time"}
+    assert st["deadline_time"] - st["start_time"] == 120_000
+    # snapshot (resync / reconnect) carries buffer, deadline and duration
+    snap = bc.match_state_for_recipient(room, match, "p1", 110.0, ms)
+    assert snap["deadline_time"] == 220_000 and snap["match_duration_seconds"] == 120
+    assert snap["you"]["typed_buffer"]
+    for e in snap["players"]:
+        sc.ProgressEntry(**e)
+
+
+def test_progress_dnf_uses_snapshot():
+    room, match = _setup()
+    p = match.players["p2"]
+    p.status = "DNF"
+    p.dnf_correct_chars = 7
+    entry = bc.progress_update_view(match, 150.0, room)["players"][1]
+    assert entry["correct_chars"] == 7 and entry["progress"] == 70.0 and entry["status"] == "DNF"

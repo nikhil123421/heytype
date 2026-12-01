@@ -465,7 +465,8 @@ class RoomService:
         await self._broadcast_room(room)
         await self._emit(
             room.room_code, "match_countdown",
-            broadcast.match_countdown_view(match, self._to_ms(ctx.now), self._to_ms),
+            broadcast.match_countdown_view(match, self._to_ms(ctx.now), self._to_ms,
+                                         self._config["match_duration_seconds"]),
         )
         self._schedule_timer(room.room_code, COUNTDOWN_END, match.match_id, self._countdown_seconds)
 

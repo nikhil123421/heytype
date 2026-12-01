@@ -179,15 +179,22 @@ def match_state_for_recipient(
 
 
 def match_countdown_view(
-    match: Match, server_time_ms: int, to_epoch_ms: ToEpochMs
+    match: Match,
+    server_time_ms: int,
+    to_epoch_ms: ToEpochMs,
+    duration_seconds: Optional[float] = None,
 ) -> dict[str, Any]:
+    """``match_countdown``: ``passage_text`` carries the whole Text_Stream (Req 43.4)."""
     deadline = match.countdown_deadline
+    duration = _duration_s(match)
+    if duration is None and duration_seconds:
+        duration = int(duration_seconds)
     return {
         "match_id": match.match_id,
         "passage_text": match.passage_text,
         "countdown_deadline": to_epoch_ms(deadline) if deadline is not None else None,
         "server_time": server_time_ms,
-        "match_duration_seconds": _duration_s(match),
+        "match_duration_seconds": duration,
     }
 
 

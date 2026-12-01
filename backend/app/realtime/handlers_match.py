@@ -206,6 +206,10 @@ class MatchHandlers:
             correct_prefix_len=you["correct_prefix_len"],
             last_consumed_sequence=you["last_consumed_sequence"],
             armed_character=you["armed_character"],
+            passage_text=snap["passage_text"],
+            start_time=snap["start_time"],
+            deadline_time=snap["deadline_time"],
+            match_duration_seconds=snap["match_duration_seconds"],
             players=snap["players"],
             effects=snap["effects"],
         )

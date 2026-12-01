@@ -580,7 +580,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `room_service.py`, `power_service.py`, `background_jobs.py`: stream built at Countdown, racing grace, deadline DNF for disconnected players, 250 ms sweep as backstop, Effects cleared at closure
     - _Requirements: 43.5, 43.6, 43.7, 43.13, 43.14, 43.30, 17.5_
 
-  - [-] 22.7 Complete broadcast views and Socket.IO schemas
+  - [x] 22.7 Complete broadcast views and Socket.IO schemas
     - `realtime/broadcast.py`, `schemas/socketio_schemas.py`, handlers: `match_countdown` (stream, duration), `match_started` (`deadline_time`), compact acks and rejections, full buffer only in `resync` and `reconnected_state`, `progress_update` entries, `match_results` fields, no `player_finished`
     - _Requirements: 43.4, 43.19, 43.20, 43.21, 43.22, 43.23_
 

@@ -338,7 +338,7 @@ class MatchService:
         match = room.begin_racing(ctx.now, self._config["match_duration_seconds"])  # Req 43.1
         prepare_racing(match, self._config, ctx.now)
         self.schedule_deadline(room, match)  # Req 43.7
-        await self._emit(room.room_code, "match_started", {"match_id": match.match_id})
+        await self._emit(room.room_code, "match_started", broadcast.match_started_view(match, self._to_ms))
         return match
 
     async def _handle_check_closure(self, ctx: EventContext, event: RoomEvent) -> bool:
