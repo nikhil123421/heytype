@@ -32,8 +32,6 @@ const FORBIDDEN_HOSTS = [
   'githack.com',
   'raw.githubusercontent.com',
   'market-assets.fra1.cdn.digitaloceanspaces.com',
-  'threejs.org',
-  'pmndrs.github.io',
 ];
 
 function read(files: string[]) {
@@ -63,49 +61,5 @@ describe('no third-party asset host', () => {
         expect(text.includes(host), `${file} references ${host}`).toBe(false);
       }
     }
-  });
-
-  it('src/scene contains no absolute URL other than the SVG namespace', () => {
-    const urls: string[] = [];
-    for (const { file, text } of srcFiles) {
-      if (!file.split(path.sep).join('/').startsWith('src/scene/')) continue;
-      for (const m of text.matchAll(/https?:\/\/[^\s'"`)<>]+/g)) {
-        if (m[0].startsWith('http://www.w3.org/')) continue;
-        urls.push(`${file}: ${m[0]}`);
-      }
-    }
-    // Comments may cite licence pages; code must not. Only fail on non-comment lines.
-    const code = urls.filter((u) => {
-      const [file, url] = [u.slice(0, u.indexOf(': ')), u.slice(u.indexOf(': ') + 2)];
-      const text = srcFiles.find((s) => s.file === file)!.text;
-      return text.split('\n').some((l) => l.includes(url) && !/^\s*(\/\/|\*|\/\*)/.test(l));
-    });
-    expect(code).toEqual([]);
-  });
-
-  it('does not use drei helpers that fetch from a CDN by default', () => {
-    for (const { file, text } of srcFiles) {
-      if (!file.split(path.sep).join('/').startsWith('src/scene/')) continue;
-      const code = text
-        .split('\n')
-        .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
-        .join('\n');
-      // Environment presets load HDRIs from a CDN.
-      expect(/<Environment[\s>/]/.test(code), `${file} uses <Environment>`).toBe(false);
-      expect(/\bEnvironment\s*[,}].*from\s+['"]@react-three\/drei/.test(code), `${file} imports Environment`).toBe(false);
-      // drei <Text> fetches a default font from a CDN.
-      expect(/<Text[\s>/]/.test(code), `${file} uses drei <Text>`).toBe(false);
-      expect(/\bText\b[^;]*from\s+['"]@react-three\/drei/.test(code), `${file} imports drei Text`).toBe(false);
-      expect(/\bText3D\b|\buseFont\b/.test(code), `${file} uses a font loader`).toBe(false);
-    }
-  });
-
-  it('loads GLB models with Draco disabled and from the local /assets path', () => {
-    const models = srcFiles.find((s) => s.file.split(path.sep).join('/') === 'src/scene/kit/models.tsx')!;
-    expect(models.text).toContain('useGLTF(modelUrl(id), false)');
-    expect(models.text).toContain('useGLTF.preload(modelUrl(id), false)');
-    expect(models.text).toContain('assets/models/');
-    const uses = srcFiles.flatMap((s) => (s.text.match(/useGLTF(\.preload)?\(/g) ?? []).map(() => s.file));
-    for (const f of uses) expect(f.split(path.sep).join('/')).toBe('src/scene/kit/models.tsx');
   });
 });

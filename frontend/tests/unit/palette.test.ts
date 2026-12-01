@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+﻿import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   accentColors,
@@ -107,7 +107,6 @@ describe("index.css", () => {
   const css = readFileSync("src/index.css", "utf8");
 
   it("self-hosts only the two chosen fonts", () => {
-    expect(css).toContain("@fontsource/space-grotesk");
     expect(css).toContain("@fontsource/ibm-plex-mono");
     expect(css).not.toMatch(/creepster|jetbrains/i);
   });

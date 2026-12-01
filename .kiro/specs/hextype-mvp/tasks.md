@@ -611,7 +611,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - **Validates: Requirements 43.1, 43.2, 43.3, 43.5, 43.8, 43.9, 43.10, 43.11, 43.12, 43.14, 43.15, 43.16**
 
 - [ ] 23. Frontend data layer for timed matches and removal of leftover 3D code (Requirement 43, 44)
-  - [ ] 23.1 Remove the leftover 3D tree, packages and assets
+  - [-] 23.1 Remove the leftover 3D tree, packages and assets
     - Delete `src/scene/`, `src/dev` fixtures that import it, `public/assets/models`, `public/assets/textures`; remove `three`, `@react-three/*`, `postprocessing`, `maath`, `@types/three`, `@gltf-transform/cli` and `@fontsource/space-grotesk` from `package.json` and the lockfile; delete tests that reference deleted helpers; `npm run typecheck` and `npm test` pass
     - _Requirements: 44.10_
 
