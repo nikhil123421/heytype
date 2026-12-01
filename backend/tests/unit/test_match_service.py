@@ -155,7 +155,7 @@ async def test_injected_clock_is_read_at_dequeue():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.4")
+@pytest.mark.skip(reason="restored in task 22.6")
 async def test_keystroke_ack_and_rejections():
     clock = Clock(0.0)
     rec = Recorder()
@@ -189,7 +189,7 @@ async def test_begin_racing_resets_sequence_and_fills_bucket():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.4")
+@pytest.mark.skip(reason="restored in task 22.6")
 async def test_completing_the_text_is_not_a_finish():
     clock = Clock(3.0)
     svc, room, rec, _ = await started(clock=clock)

@@ -122,7 +122,9 @@ def _require_open_racing(match: Match) -> None:
         raise MatchNotRacingError(match.state.value)
 
 
-def start_racing(match: Match, now: float, duration: float) -> None:
+def start_racing(
+    match: Match, now: float, duration: float, timed: bool = True
+) -> None:
     """COUNTDOWN -> RACING, record Start_Time (Req 7.3, 7.6).
 
     Hook: the service must then reset every player's last consumed sequence

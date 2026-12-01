@@ -39,15 +39,14 @@ def ev(eid="e1", seq=1, key="a", mid=MID):
     return KeystrokeEvent(mid, eid, seq, key)
 
 
-def run(event, state=None, bucket=None, mv=None, now=12.0, effects=NOFX):
+def run(event, state=None, bucket=None, mv=None, now=12.0, effects=NOFX, timed=False):
     state = state or PlayerTypingState()
     bucket = bucket or TokenBucketState.full(CAP, now)
     return process_keystroke(
-        PASSAGE, state, bucket, effects, event, mv or view(), now, RATE, CAP
+        PASSAGE, state, bucket, effects, event, mv or view(), now, RATE, CAP, timed=timed
     )
 
 
-@pytest.mark.skip(reason="restored in task 22.4")
 def test_applied_ack_contents():
     r = run(ev())
     assert isinstance(r.result, KeystrokeAck)
@@ -222,15 +221,14 @@ def test_burst_of_45_then_46th_rate_limited():
     assert last.reason == R.RATE_LIMITED
 
 
-@pytest.mark.skip(reason="restored in task 22.4")
 def test_completing_the_text_is_not_a_finish():
     # Req 43.8: no Finish in a timed Match; a further key is NO_OP, not PLAYER_FINISHED.
     state, bucket = PlayerTypingState(), TokenBucketState.full(CAP, 12.0)
     for i, k in enumerate("abc", 1):
-        r = run(ev(f"e{i}", i, k), state, bucket=bucket, now=15.5)
+        r = run(ev(f"e{i}", i, k), state, bucket=bucket, now=15.5, timed=True)
         state, bucket = r.state, r.bucket
         assert isinstance(r.result, KeystrokeAck)
-    r = run(ev("e4", 4, "a"), state, bucket=bucket)
+    r = run(ev("e4", 4, "a"), state, bucket=bucket, timed=True)
     assert r.result.outcome == "NO_OP" and r.state.last_consumed_sequence == 4
 
 

@@ -557,21 +557,21 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Inventory half-reverted modules (`domain/match.py`, `ranking.py`, `typing_engine.py`, `room.py`, `realtime/broadcast.py`, `repositories/matches_repo.py`, `stats_repo.py`, `services/economy_service.py`, `power_service.py`, `match_service.py`, `room_service.py`, `main.py`, `config.py`) and record each missing symbol (for example `text_stream`, `min_stream_length`, `match_duration_seconds`) before fixing it
     - _Requirements: 43.24_
 
-  - [-] 22.2 Add timed configuration keys, Text_Stream and the startup library check
+  - [x] 22.2 Add timed configuration keys, Text_Stream and the startup library check
     - `config.py`: `match_duration_seconds` (120), `min_stream_length` (3700), `racing_disconnect_grace_seconds` (20), `participation_wpm_threshold` (10), validation that `min_stream_length` exceeds bucket rate times duration plus capacity, and the `HEXTYPE_TEST_CONFIG_OVERRIDES` mapping honoured only when `HEXTYPE_INTEGRATION_DB` is `1`
     - Recreate `domain/text_stream.py` (`build_stream`, `check_library`, `LibraryTooShort`), pure and I/O free, and keep the startup check in `main.py`
     - _Requirements: 43.1, 43.2, 43.3, 43.4, 43.25, 27.3_
 
-  - [-] 22.3 Restore migrations 0005 and 0006 under the same filenames
+  - [x] 22.3 Restore migrations 0005 and 0006 under the same filenames
     - Recreate `migrations/0005_timed_matches.sql` (`matches.duration_seconds`, `matches.passage_ids`, `match_players.correct_chars`) and `0006_more_passages.sql` (26 Passages in total) with the same intent, written idempotently (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`); do not run them against the user's database
     - Verify read-only with `missing_migrations` that the runner reports nothing missing; add migration unit tests like those of 0001 to 0004; any new schema change uses 0007 or higher
     - _Requirements: 43.24_
 
-  - [ ] 22.4 Complete the typing engine timed path
+  - [-] 22.4 Complete the typing engine timed path
     - `domain/typing_engine.py`: Correct_Chars against the Text_Stream, `net_wpm`, last-progress tracking (time and Room_Queue_Sequence), compact acknowledgement fields (`buffer_length`, tail of 64, CRC-32 `buffer_digest` with 0x00 for placeholders), no Finish by completing the text (buffer-full stays NO_OP)
     - _Requirements: 43.8, 43.9, 43.19, 10.5, 12.6_
 
-  - [ ] 22.5 Make match, ranking and economy timed paths consistent
+  - [x] 22.5 Make match, ranking and economy timed paths consistent
     - `domain/match.py`, `domain/ranking.py`, `domain/economy.py`, `domain/room.py`: `close_reason` (DEADLINE wins), full-time and DNF ranking keys, Winner rule, `dnf_correct_chars`, exact integer threshold and accuracy tests, racing grace 20 s, `begin_racing` with one signature
     - _Requirements: 43.10, 43.11, 43.12, 43.13, 43.14, 43.15, 43.16_
 

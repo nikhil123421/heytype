@@ -10,13 +10,27 @@ value next to the engine); ``errors.py`` is not touched.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+import zlib
+from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, Optional, Sequence
 
 from app.domain.errors import RejectionReason
 from app.domain.rate_limit import TokenBucketState, try_consume
 
 OutcomeName = Literal["APPLIED", "ARMED", "NO_OP"]
+
+
+def replace(obj, **changes):
+    """Fast copy-with-changes for the frozen state dataclasses (hot path).
+
+    `dataclasses.replace` costs ~15 getattr calls per call; the Keystroke pipeline
+    calls it several times per event. Skips `__post_init__` (the source is valid).
+    """
+    new = object.__new__(type(obj))
+    d = new.__dict__
+    d.update(obj.__dict__)
+    d.update(changes)
+    return new
 
 
 @dataclass(frozen=True)
@@ -63,10 +77,17 @@ class PlayerTypingState:
     # of the latest Keystroke that INCREASED the Correct_Prefix (None if never).
     last_progress_elapsed: Optional[float] = None
     last_progress_seq: Optional[int] = None
+    # CRC-32 after each buffer prefix (one entry per Typed_Buffer entry), kept lazily
+    # by ``ensure_crc`` so the compact ack digest is O(1) per Keystroke (Req 43.19).
+    # A cache only: excluded from equality.
+    crc_stack: Optional[tuple[int, ...]] = field(default=None, compare=False)
 
     def __post_init__(self) -> None:
-        if self.correct_prefix_len is None and not self.typed_buffer:
-            object.__setattr__(self, "correct_prefix_len", 0)
+        if not self.typed_buffer:
+            if self.correct_prefix_len is None:
+                object.__setattr__(self, "correct_prefix_len", 0)
+            if self.crc_stack is None:
+                object.__setattr__(self, "crc_stack", ())
 
 
 @dataclass(frozen=True)
@@ -95,6 +116,56 @@ def resolve_prefix(state: PlayerTypingState, passage: str) -> int:
     if state.correct_prefix_len is not None:
         return state.correct_prefix_len
     return correct_prefix_length(state.typed_buffer, passage)
+
+
+TAIL_LENGTH = 64
+
+
+def entry_byte(entry: TypedEntry) -> int:
+    """Digest byte of one entry: ASCII code, or 0x00 for a Phantom_Placeholder."""
+    return ord(entry.char) if entry.kind == "char" and entry.char else 0
+
+
+def buffer_digest(buffer: Sequence[TypedEntry]) -> str:
+    """CRC-32 (IEEE) over one byte per entry, 8 lowercase hex digits (Req 43.19)."""
+    return f"{zlib.crc32(bytes(entry_byte(e) for e in buffer)):08x}"
+
+
+def ensure_crc(state: PlayerTypingState) -> PlayerTypingState:
+    """Bring ``crc_stack`` in line with the buffer; O(1) when it changed by one entry."""
+    buf, stack = state.typed_buffer, state.crc_stack
+    n = len(buf)
+    if stack is not None and len(stack) == n:
+        return state
+    if stack is None:
+        stack = ()
+    if len(stack) > n:
+        stack = stack[:n]
+    else:
+        crc = stack[-1] if stack else 0
+        extra = []
+        for e in buf[len(stack):]:
+            crc = zlib.crc32(bytes((entry_byte(e),)), crc)
+            extra.append(crc)
+        stack = stack + tuple(extra)
+    return replace(state, crc_stack=stack)
+
+
+def digest_of_state(state: PlayerTypingState) -> str:
+    """Digest of an ``ensure_crc``-ed state."""
+    stack = state.crc_stack
+    return f"{(stack[-1] if stack else 0):08x}"
+
+
+def compact_buffer_fields(
+    buffer: Sequence[TypedEntry], digest: Optional[str]
+) -> dict[str, Any]:
+    """buffer_length, tail (last <= 64 entries) and buffer_digest (Req 43.19)."""
+    return {
+        "buffer_length": len(buffer),
+        "tail": encode_buffer(tuple(buffer[-TAIL_LENGTH:])),
+        "buffer_digest": digest if digest is not None else buffer_digest(buffer),
+    }
 
 
 def net_wpm_unrounded(correct_chars: int, duration_s: float) -> float:
@@ -265,8 +336,11 @@ class KeystrokeAck:
     correct_prefix_len: int
     armed_character: Optional[str]
     last_consumed_sequence: int
+    digest: Optional[str] = None
 
-    def to_payload(self, include_buffer: bool = True) -> dict[str, Any]:
+    def to_payload(
+        self, include_buffer: bool = True, compact: bool = False
+    ) -> dict[str, Any]:
         p: dict[str, Any] = {
             "event_id": self.event_id,
             "sequence_number": self.sequence_number,
@@ -275,7 +349,9 @@ class KeystrokeAck:
             "armed_character": self.armed_character,
             "last_consumed_sequence": self.last_consumed_sequence,
         }
-        if include_buffer:
+        if compact:
+            p.update(compact_buffer_fields(self.typed_buffer, self.digest))
+        elif include_buffer:
             p["typed_buffer"] = encode_buffer(self.typed_buffer)
         return p
 
@@ -289,16 +365,22 @@ class KeystrokeRejection:
     typed_buffer: Optional[tuple[TypedEntry, ...]] = None  # per Req 36.12
     expected_sequence: Optional[int] = None  # SEQUENCE_GAP only
     original_outcome: Optional[Mapping[str, Any]] = None  # DUPLICATE_EVENT only
+    digest: Optional[str] = None
 
-    def to_payload(self, include_buffer: bool = True) -> dict[str, Any]:
+    def to_payload(
+        self, include_buffer: bool = True, compact: bool = False
+    ) -> dict[str, Any]:
         p: dict[str, Any] = {
             "event_id": self.event_id,
             "sequence_number": self.sequence_number,
             "reason": self.reason.value,
             "last_consumed_sequence": self.last_consumed_sequence,
         }
-        if include_buffer and self.typed_buffer is not None:
-            p["typed_buffer"] = encode_buffer(self.typed_buffer)
+        if self.typed_buffer is not None:
+            if compact:
+                p.update(compact_buffer_fields(self.typed_buffer, self.digest))
+            elif include_buffer:
+                p["typed_buffer"] = encode_buffer(self.typed_buffer)
         if self.expected_sequence is not None:
             p["expected_sequence"] = self.expected_sequence
         if self.original_outcome is not None:
@@ -365,13 +447,16 @@ def process_keystroke(
     def reject(
         reason: RejectionReason, st: PlayerTypingState = state, **extra: Any
     ) -> PipelineResult:
-        buf = st.typed_buffer if reason in _BUFFER_REJECTIONS else None
+        with_buf = reason in _BUFFER_REJECTIONS
+        if with_buf:
+            st = ensure_crc(st)
         rej = KeystrokeRejection(
             event.event_id,
             event.sequence_number,
             reason,
             st.last_consumed_sequence,
-            typed_buffer=buf,
+            typed_buffer=st.typed_buffer if with_buf else None,
+            digest=digest_of_state(st) if with_buf else None,
             **extra,
         )
         return PipelineResult(rej, st, bucket)
@@ -427,10 +512,10 @@ def process_keystroke(
         finished: bool = False,
     ) -> PipelineResult:
         # Retain outcome per Event_Id until the Match closes (Req 36.18).
-        # In the timed path the retained record omits the Typed_Buffer (up to ~4,000
-        # entries; keeping one copy per Event_Id would be O(n^2)). Task 22.9 replaces
-        # the ack payload by (length, tail, digest) anyway.
-        payload = res.to_payload(include_buffer=not timed)
+        # The retained record omits the Typed_Buffer (up to ~4,000 entries; one copy
+        # per Event_Id would be O(n^2)) and carries only buffer_length.
+        payload = res.to_payload(include_buffer=False)
+        payload["buffer_length"] = len(st.typed_buffer)
         if timed:
             # The timed-path state owns this dict (single Room worker): extend it in
             # place to avoid an O(n) copy per Keystroke (up to ~4,000 per Match).
@@ -445,12 +530,15 @@ def process_keystroke(
         )
 
     def rejected_after_consume(reason: RejectionReason, nb: TokenBucketState):
+        nonlocal consumed
+        consumed = ensure_crc(consumed)
         rej = KeystrokeRejection(
             event.event_id,
             event.sequence_number,
             reason,
             consumed.last_consumed_sequence,
             typed_buffer=consumed.typed_buffer,
+            digest=digest_of_state(consumed),
         )
         return finalize(consumed, rej, nb)
 
@@ -503,6 +591,7 @@ def process_keystroke(
             new_state, finished_at=now_monotonic - match_status.start_time
         )
         just_finished = True
+    new_state = ensure_crc(new_state)
     ack = KeystrokeAck(
         event.event_id,
         event.sequence_number,
@@ -511,5 +600,6 @@ def process_keystroke(
         resolve_prefix(new_state, passage),
         new_state.armed_character,
         new_state.last_consumed_sequence,
+        digest_of_state(new_state),
     )
     return finalize(new_state, ack, new_bucket, just_finished)

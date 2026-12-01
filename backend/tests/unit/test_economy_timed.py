@@ -1,17 +1,11 @@
-import pytest
-
 from app.config import GameConfig
-
-try:
-    from app.domain.economy import (
-        TimedMatchResultView,
-        TimedPlayerResult,
-        apply_caps_in_order,
-        compute_timed_entitlements,
-        meets_min_score,
-    )
-except ImportError:  # Temporary skip (task 22.1): timed entitlements restored in 22.5.
-    pytest.skip("restored in task 22.5", allow_module_level=True)
+from app.domain.economy import (
+    TimedMatchResultView,
+    TimedPlayerResult,
+    apply_caps_in_order,
+    compute_timed_entitlements,
+    meets_min_score,
+)
 
 TABLE = GameConfig.defaults().reward_table
 
@@ -44,6 +38,7 @@ def test_accuracy_boundary_exact():
     assert ("a", "accuracy_bonus") in ents([T("a", cc=95, ct=100)])
     assert ("a", "accuracy_bonus") not in ents([T("a", cc=9499, ct=10000)])
     assert ("a", "accuracy_bonus") in ents([T("a", cc=19, ct=20)])
+    assert ("a", "accuracy_bonus") in ents([T("a", cc=0, ct=0)])
 
 
 def test_dnf_excluded_even_as_winner():
@@ -65,8 +60,8 @@ def test_winner_below_threshold_gets_no_win():
 
 
 def test_configurable_min_wpm_and_duration():
-    assert ents([T("a", 60)], match_duration_s=60, reward_min_wpm=10) != {}
-    assert ents([T("a", 59)], match_duration_s=60, reward_min_wpm=10) == {}
+    assert ents([T("a", 50)], match_duration_s=60, reward_min_wpm=10) != {}
+    assert ents([T("a", 49)], match_duration_s=60, reward_min_wpm=10) == {}
 
 
 def test_cap_ordering_unchanged():

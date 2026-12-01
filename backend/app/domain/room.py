@@ -284,7 +284,7 @@ class Room:
             raise CannotStartCountdown()
         passage_ids: list[str] = []
         if stream_min_length is not None:
-            passage_ids, text = text_stream.build_stream(passages, rng, stream_min_length)
+            passage_ids, text = text_stream.build_text_stream(passages, rng, stream_min_length)
             passage_id = passage_ids[0]
         else:
             passage_id, text = select_passage(passages, self.last_passage_id, rng)
@@ -338,7 +338,7 @@ class Room:
         if match.countdown_deadline is not None and now < match.countdown_deadline:
             raise InvalidRoomState("countdown has not elapsed")
         self._transition(RoomState.RACING)
-        start_racing(match, now, max_race_duration)
+        start_racing(match, now, max_race_duration, timed)
         self.last_active_at = now
         return match
 

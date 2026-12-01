@@ -47,6 +47,3 @@ def build_text_stream(
 
 
     return ids, text
-
-
-build_stream = build_text_stream  # still used by domain/room.py until task 22.5

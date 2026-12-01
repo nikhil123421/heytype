@@ -7,11 +7,12 @@ Requirements 15.2, 15.3, 15.6, 15.7, 16.x, 17.x.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Mapping, Optional, Sequence
 
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.typing_engine import (
+    replace,
     ActiveEffectsView,
     KeystrokeOutcome,
     PlayerTypingState,

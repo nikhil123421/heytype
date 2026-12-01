@@ -92,6 +92,60 @@ def compute_entitlements(
     return out
 
 
+@dataclass(frozen=True)
+class TimedPlayerResult:
+    """Per-player facts of a closed timed Match (Req 43.15)."""
+
+    player_id: str
+    correct_chars: int
+    correct_counted: int
+    total_counted: int
+    result: Literal["FINISHED", "DNF"]
+    present_at_start: bool = True
+
+
+@dataclass(frozen=True)
+class TimedMatchResultView:
+    players: Sequence[TimedPlayerResult]
+
+
+def meets_min_score(correct_chars: int, match_duration_s: float, reward_min_wpm: int) -> bool:
+    """Exact integer test: correct_chars * 60 >= reward_min_wpm * 5 * duration (Req 43.15)."""
+    return correct_chars * 60 >= reward_min_wpm * 5 * match_duration_s
+
+
+def compute_timed_entitlements(
+    match_result: TimedMatchResultView,
+    winner_id: Optional[str],
+    reward_table: Mapping[str, int] = DEFAULT_REWARD_TABLE,
+    match_duration_s: float = 120,
+    reward_min_wpm: int = 10,
+) -> list[RewardEntitlement]:
+    """Timed reward entitlements (Req 43.15, 43.16).
+
+    Only FINISHED players present at Start_Time who meet the minimum score
+    qualify (DNF is excluded). Qualifiers get participation; the Winner gets
+    win if qualified; qualifiers with exact Accuracy >= threshold get the
+    accuracy bonus. Nobody qualifying yields no entitlements.
+    """
+    acc_pct = reward_table["accuracy_threshold_pct"]
+    out: list[RewardEntitlement] = []
+    for p in match_result.players:
+        if p.result != "FINISHED" or not p.present_at_start:
+            continue
+        if not meets_min_score(p.correct_chars, match_duration_s, reward_min_wpm):
+            continue
+        types: list[RewardType] = ["participation"]
+        if p.player_id == winner_id:
+            types.append("win")
+        # Accuracy is 1 with no Counted_Keystrokes; exact integer comparison.
+        if p.total_counted == 0 or p.correct_counted * 100 >= acc_pct * p.total_counted:
+            types.append("accuracy_bonus")
+        for t in types:
+            out.append(RewardEntitlement(p.player_id, t, reward_table[t]))
+    return out
+
+
 def apply_reward_cap(
     requested: int,
     already_granted_in_window: int,
