@@ -588,7 +588,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `repositories/matches_repo.py`, `stats_repo.py`, `economy_service.py` (`close_and_pay`): store `duration_seconds`, `passage_ids`, `correct_chars`, `peak_progress` audit value; rewards through the unchanged payment transaction and Reward_Cap; best and average WPM from FINISHED rows only; legacy rows (null `passage_ids`) still readable
     - _Requirements: 43.15, 43.16, 43.17, 43.18, 43.24, 26.2_
 
-  - [ ] 22.9 Remove superseded first-to-finish code
+  - [x] 22.9 Remove superseded first-to-finish code
     - Delete the legacy branches (`self._timed` toggles, `post_finish_window`, `max_race_duration`, `player_finished`, Finish ranking, finisher-based entitlements) and their tests; keep one match path; update `app_config` readers so ignored seed keys do not fail validation
     - _Requirements: 43.1, 43.10, 43.23_
 

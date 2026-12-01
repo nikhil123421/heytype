@@ -93,29 +93,6 @@ class PurchaseOutcome:
 
 # --- Match result inputs ----------------------------------------------------
 
-@dataclass(frozen=True)
-class PlayerMatchResult:
-    player_id: UUID
-    rank: int
-    finished: bool
-    peak_progress: float  # unrounded ratio 0.0-1.0
-    accuracy: float  # unrounded ratio 0.0-1.0 (1.0 when no Counted_Keystrokes)
-    wpm: float | None = None
-    elapsed_typing_seconds: float | None = None
-    present_at_start: bool = True
-
-
-@dataclass(frozen=True)
-class ClosedMatchResult:
-    match_id: UUID
-    room_code: str
-    passage_id: str
-    winner_id: UUID | None
-    started_at: datetime
-    closed_at: datetime
-    players: Sequence[PlayerMatchResult]
-
-
 # --- Timed match inputs (Requirement 43, task 22.8) --------------------------
 
 @dataclass(frozen=True)
@@ -168,45 +145,6 @@ class ReprocessReport:
     ran: bool  # False when another pass was already running (Req 39.7)
     paid: list[UUID] = field(default_factory=list)
     failed: list[UUID] = field(default_factory=list)
-
-
-def build_match_rows(
-    result: ClosedMatchResult, reward_table: Mapping[str, int]
-) -> list[MatchPlayerRow]:
-    """Per-Player rows with entitlements decided from unrounded values (Req 25, 26.1)."""
-    view = economy.MatchResultView(
-        players=[
-            economy.PlayerResultView(
-                player_id=str(p.player_id),
-                peak_progress=p.peak_progress,
-                finished=p.finished,
-                accuracy=p.accuracy,
-                present_at_start=p.present_at_start,
-            )
-            for p in result.players
-        ]
-    )
-    winner = str(result.winner_id) if result.winner_id is not None else None
-    granted: dict[str, list[str]] = {}
-    for ent in economy.compute_entitlements(view, winner, reward_table):
-        granted.setdefault(ent.player_id, []).append(ent.reward_type)
-
-    rows: list[MatchPlayerRow] = []
-    for p in sorted(result.players, key=lambda x: x.rank):
-        rows.append(
-            MatchPlayerRow(
-                player_id=p.player_id,
-                rank=p.rank,
-                result="FINISHED" if p.finished else "DNF",
-                wpm=None if p.wpm is None else round(p.wpm, 1),
-                accuracy=round(p.accuracy * 100, 1),
-                peak_progress=round(p.peak_progress * 100, 2),
-                elapsed_typing_seconds=p.elapsed_typing_seconds,
-                is_winner=result.winner_id is not None and p.player_id == result.winner_id,
-                entitlements=tuple(granted.get(str(p.player_id), ())),
-            )
-        )
-    return rows
 
 
 def build_timed_match_rows(
@@ -276,7 +214,7 @@ class EconomyService:
         self._backoff = retry_backoff
         self._purchase_windows: dict[UUID, FixedWindowCounterState] = {}
         self._unpersisted: dict[
-            UUID, tuple[ClosedMatchResult | TimedClosedMatchResult, list[MatchPlayerRow]]
+            UUID, tuple[TimedClosedMatchResult, list[MatchPlayerRow]]
         ] = {}
         self._reprocess_lock = asyncio.Lock()
         self._retry_lock = asyncio.Lock()
@@ -364,22 +302,19 @@ class EconomyService:
             kw["backoff"] = self._backoff
         return kw
 
-    def _rows_for(self, result: ClosedMatchResult | TimedClosedMatchResult) -> list[MatchPlayerRow]:
-        if isinstance(result, TimedClosedMatchResult):
-            return build_timed_match_rows(
-                result, self._config.reward_table, self._config["reward_min_wpm"]
-            )
-        return build_match_rows(result, self._config.reward_table)
+    def _rows_for(self, result: TimedClosedMatchResult) -> list[MatchPlayerRow]:
+        return build_timed_match_rows(
+            result, self._config.reward_table, self._config["reward_min_wpm"]
+        )
 
     async def _persist(
-        self, result: ClosedMatchResult | TimedClosedMatchResult, rows: list[MatchPlayerRow]
+        self, result: TimedClosedMatchResult, rows: list[MatchPlayerRow]
     ) -> None:
         kw: dict[str, Any] = {"retries": self._config["payment_retries"]}
         if self._backoff is not None:
             kw["backoff"] = self._backoff
-        if isinstance(result, TimedClosedMatchResult):
-            kw["duration_seconds"] = result.duration_seconds
-            kw["passage_ids"] = list(result.passage_ids)
+        kw["duration_seconds"] = result.duration_seconds
+        kw["passage_ids"] = list(result.passage_ids)
         await matches_repo.persist_closed_match(
             self._pool,
             result.match_id,
@@ -400,7 +335,7 @@ class EconomyService:
             logger.error("payment of match %s failed (%s); left UNPAID", match_id, type(exc).__name__)
             return None
 
-    async def close_and_pay(self, result: ClosedMatchResult | TimedClosedMatchResult) -> CloseResult:
+    async def close_and_pay(self, result: TimedClosedMatchResult) -> CloseResult:
         """Persist a closed Match as UNPAID, then pay its rewards (Req 26.1, 26.2).
 
         Never raises for database failures. If persistence fails the result is

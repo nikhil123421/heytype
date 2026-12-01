@@ -3,7 +3,7 @@
 Requirements 2.5, 9.12, 25.9, 26.2-26.11, 30.3, 30.5, 30.7, 34.6.
 
 Entitlements are decided at closure from unrounded values
-(``economy.compute_entitlements``) and persisted in
+(``economy.compute_timed_entitlements``) and persisted in
 ``match_players.entitled_rewards``; payment pays exactly those, never
 re-deriving them from the rounded ``accuracy``/``peak_progress`` display columns.
 

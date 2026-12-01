@@ -32,64 +32,11 @@ class RewardEntitlement:
 
 
 @dataclass(frozen=True)
-class PlayerResultView:
-    """Per-player closed-match facts. Ratios are unrounded, 0.0 to 1.0."""
-
-    player_id: str
-    peak_progress: float
-    finished: bool
-    accuracy: float
-    present_at_start: bool = True
-
-
-@dataclass(frozen=True)
-class MatchResultView:
-    players: Sequence[PlayerResultView]
-
-
-@dataclass(frozen=True)
 class CappedReward:
     reward_type: RewardType
     requested: int
     granted: int
     capped: bool
-
-
-def compute_entitlements(
-    match_result: MatchResultView,
-    winner_id: Optional[str],
-    reward_table: Mapping[str, int] = DEFAULT_REWARD_TABLE,
-) -> list[RewardEntitlement]:
-    """Reward entitlements of a closed Match (Req 25).
-
-    Returns [] if nobody finished. Without a Winner, only Finished players get
-    participation. With a Winner: participation for present players at or above
-    the progress threshold, win for the Winner, accuracy bonus for Finished
-    players at or above the accuracy threshold.
-    """
-    players = list(match_result.players)
-    if not any(p.finished for p in players):
-        return []
-
-    part_min = reward_table["participation_progress_threshold_pct"] / 100
-    acc_min = reward_table["accuracy_threshold_pct"] / 100
-    has_winner = winner_id is not None
-
-    out: list[RewardEntitlement] = []
-    for p in players:
-        types: list[RewardType] = []
-        if has_winner:
-            if p.present_at_start and p.peak_progress >= part_min:
-                types.append("participation")
-            if p.player_id == winner_id:
-                types.append("win")
-            if p.finished and p.accuracy >= acc_min:
-                types.append("accuracy_bonus")
-        elif p.finished:
-            types.append("participation")
-        for t in types:
-            out.append(RewardEntitlement(p.player_id, t, reward_table[t]))
-    return out
 
 
 @dataclass(frozen=True)

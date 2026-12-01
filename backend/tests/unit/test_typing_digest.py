@@ -47,7 +47,7 @@ VIEW = MatchStatusView(True, True, False, "RACING", start_time=0.0)
 def step(passage, state, bucket, i, key, seq=None, now=1.0, rate=1e9, cap=1e9):
     return process_keystroke(
         passage, state, bucket, (), KeystrokeEvent("m", f"e{i}", i, key), VIEW,
-        now, rate, cap, room_queue_sequence=seq if seq is not None else i, timed=True,
+        now, rate, cap, room_queue_sequence=seq if seq is not None else i,
     )
 
 

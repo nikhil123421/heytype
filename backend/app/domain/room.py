@@ -326,7 +326,7 @@ class Room:
         return match
 
     def begin_racing(
-        self, now: float, max_race_duration: float = 120.0, timed: bool = True
+        self, now: float, duration: float = 120.0
     ) -> Match:
         """Countdown elapsed -> RACING with Start_Time (Req 7.3).
 
@@ -338,7 +338,7 @@ class Room:
         if match.countdown_deadline is not None and now < match.countdown_deadline:
             raise InvalidRoomState("countdown has not elapsed")
         self._transition(RoomState.RACING)
-        start_racing(match, now, max_race_duration, timed)
+        start_racing(match, now, duration)
         self.last_active_at = now
         return match
 

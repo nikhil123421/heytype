@@ -134,7 +134,6 @@ class PlayerTypingState:
     armed_character: Optional[str] = None
     last_consumed_sequence: int = 0
     seen_event_ids: frozenset[str] = field(default_factory=frozenset)
-    finished_at: Optional[float] = None  # elapsed seconds since Start_Time
     # Retained ack/rejection payload per processed Event_Id (Req 36.3, 36.18).
     # Treated as immutable: the pipeline copies on write, never mutates in place.
     event_outcomes: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
@@ -274,7 +273,7 @@ def wpm_unrounded(correct_prefix_len: int, elapsed_seconds: float) -> float:
 
 
 def wpm(correct_prefix_len: int, elapsed_seconds: float) -> float:
-    """WPM rounded to one decimal. For finished Players pass the finish elapsed."""
+    """WPM rounded to one decimal. """
     return round(wpm_unrounded(correct_prefix_len, elapsed_seconds), 1)
 
 
@@ -288,13 +287,6 @@ def accuracy_ratio(counted_correct: int, counted_total: int) -> float:
 def accuracy_percent(counted_correct: int, counted_total: int) -> float:
     """Accuracy percentage rounded to one decimal (display/results only)."""
     return round(accuracy_ratio(counted_correct, counted_total) * 100, 1)
-
-
-def is_finished(buffer: tuple[TypedEntry, ...], passage: str) -> bool:
-    """True only if the buffer exactly equals the passage (no mistake/placeholder)."""
-    return len(buffer) == len(passage) and correct_prefix_length(buffer, passage) == len(
-        passage
-    )
 
 
 def apply_normal_typing(
@@ -388,9 +380,8 @@ class MatchStatusView:
     is_current_match: bool  # event.match_id is the Room's Current_Match
     is_closed_match: bool  # event.match_id is a Closed_Match of the Room
     match_state: str  # state of the Current_Match: COUNTDOWN | RACING | ...
-    player_finished: bool = False
     player_dnf: bool = False
-    start_time: float = 0.0  # monotonic Start_Time (for elapsed at Finish)
+    start_time: float = 0.0  # monotonic Start_Time (for last-progress elapsed)
 
 
 @dataclass(frozen=True)
@@ -469,7 +460,6 @@ class PipelineResult:
     result: "KeystrokeAck | KeystrokeRejection"
     state: PlayerTypingState
     bucket: TokenBucketState
-    finished: bool = False  # True only on the Keystroke that completed the Passage
 
 
 def encode_buffer(buffer: tuple[TypedEntry, ...]) -> list[dict[str, Any]]:
@@ -508,14 +498,12 @@ def process_keystroke(
     rate_per_sec: float,
     capacity: float,
     room_queue_sequence: int = 0,
-    timed: bool = False,
 ) -> PipelineResult:
     """Pure keystroke pipeline S1-S11 (Req 36.1). No I/O, no clock reads.
 
     ``room_queue_sequence`` is the Room_Queue_Sequence of this event (22.7 passes the
-    real value). ``timed=True`` disables Finish detection (Req 43.8: a full buffer is
-    just NO_OP); ``timed=False`` keeps the superseded first-to-finish behaviour until
-    task 22.23 removes it. ``bucket`` is the Player's token bucket (Req 37); ``effects`` are the Effects on this Player (any objects\n    shaped like power_engine.Effect), evaluated at ``now_monotonic`` (S6).
+    real value). There is no Finish by completing the text (Req 43.8: a full buffer is
+    just NO_OP). ``bucket`` is the Player's token bucket (Req 37); ``effects`` are the Effects on this Player (any objects\n    shaped like power_engine.Effect), evaluated at ``now_monotonic`` (S6).
     """
 
     def reject(
@@ -549,8 +537,6 @@ def process_keystroke(
     if match_status.match_state != "RACING":
         # FINISHED / CANCELLED current match is closed for typing
         return reject(RejectionReason.MATCH_CLOSED)
-    if match_status.player_finished or state.finished_at is not None:
-        return reject(RejectionReason.PLAYER_FINISHED)
     if match_status.player_dnf:
         return reject(RejectionReason.PLAYER_DNF)
 
@@ -572,36 +558,26 @@ def process_keystroke(
     consumed = replace(
         state,
         last_consumed_sequence=event.sequence_number,
-        seen_event_ids=(
-            state.seen_event_ids
-            if timed
-            else state.seen_event_ids | {event.event_id}
-        ),
+        seen_event_ids=state.seen_event_ids,
     )
 
     def finalize(
         st: PlayerTypingState,
         res: "KeystrokeAck | KeystrokeRejection",
         new_bucket: TokenBucketState,
-        finished: bool = False,
     ) -> PipelineResult:
         # Retain outcome per Event_Id until the Match closes (Req 36.18).
         # The retained record omits the Typed_Buffer (up to ~4,000 entries; one copy
         # per Event_Id would be O(n^2)) and carries only buffer_length.
         payload = res.to_payload(include_buffer=False)
         payload["buffer_length"] = len(st.typed_buffer)
-        if timed:
-            # The timed-path state owns this dict (single Room worker): extend it in
-            # place to avoid an O(n) copy per Keystroke (up to ~4,000 per Match).
-            outcomes = st.event_outcomes
-            if not isinstance(outcomes, dict):
-                outcomes = dict(outcomes)
-            outcomes[event.event_id] = payload
-        else:
-            outcomes = {**st.event_outcomes, event.event_id: payload}
-        return PipelineResult(
-            res, replace(st, event_outcomes=outcomes), new_bucket, finished
-        )
+        # The state owns this dict (single Room worker): extend it in place to avoid
+        # an O(n) copy per Keystroke (up to ~4,000 per Match).
+        outcomes = st.event_outcomes
+        if not isinstance(outcomes, dict):
+            outcomes = dict(outcomes)
+        outcomes[event.event_id] = payload
+        return PipelineResult(res, replace(st, event_outcomes=outcomes), new_bucket)
 
     def rejected_after_consume(reason: RejectionReason, nb: TokenBucketState):
         nonlocal consumed
@@ -647,7 +623,7 @@ def process_keystroke(
         # S8 (DT pairing) / S9 (PF placeholder) / S10 (normal): exactly four
         # code paths, selected in power_engine.apply_printable.
         outcome = power_engine.apply_printable(consumed, passage, event.key, fx)
-    # S11: Finish detection and acknowledgement
+    # S11: acknowledgement
     new_state = outcome.new_state
     if (new_state.correct_prefix_len or 0) > prefix_before:
         new_state = replace(
@@ -655,16 +631,6 @@ def process_keystroke(
             last_progress_elapsed=now_monotonic - match_status.start_time,
             last_progress_seq=room_queue_sequence,
         )
-    just_finished = False
-    if (
-        not timed
-        and new_state.finished_at is None
-        and is_finished(new_state.typed_buffer, passage)
-    ):
-        new_state = replace(
-            new_state, finished_at=now_monotonic - match_status.start_time
-        )
-        just_finished = True
     new_state = ensure_crc(new_state)
     ack = KeystrokeAck(
         event.event_id,
@@ -676,4 +642,4 @@ def process_keystroke(
         new_state.last_consumed_sequence,
         digest_of_state(new_state),
     )
-    return finalize(new_state, ack, new_bucket, just_finished)
+    return finalize(new_state, ack, new_bucket)

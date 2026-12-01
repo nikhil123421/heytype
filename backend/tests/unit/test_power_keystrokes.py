@@ -25,7 +25,7 @@ from app.domain.typing_engine import (
 )
 
 PASSAGE = "abc"
-MV = MatchStatusView(True, True, False, "RACING", False, start_time=0.0)
+MV = MatchStatusView(True, True, False, "RACING", start_time=0.0)
 
 
 def fx(power, start=0.0, expiry=100.0):

@@ -171,10 +171,8 @@ class MatchService:
         queue_maxsize: int = 0,
         to_epoch_ms: Callable[[float], int] = _default_epoch_ms,
         sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
-        timed: bool = True,
     ) -> None:
         self._sleep = sleep
-        self._timed = timed  # new Matches are timed (Req 43); False = legacy first-to-finish
         self._deadline_timers: dict[str, "asyncio.Task[None]"] = {}
         self._to_ms = to_epoch_ms
         self._config = config
@@ -260,7 +258,7 @@ class MatchService:
         return await self.submit(room_code, BEGIN_RACING)
 
     async def check_closure(self, room_code: str) -> bool:
-        """For timers (Post_Finish_Window, Max_Race_Duration). True if closed."""
+        """For timers (Match_Deadline). True if closed."""
         return await self.submit(room_code, CHECK_CLOSURE)
 
     # ---------------------------------------------------------------- worker
@@ -419,7 +417,6 @@ class MatchService:
             is_current_match=cls == "CURRENT",
             is_closed_match=cls == "CLOSED",
             match_state=match.state.value if match is not None else "LOBBY",
-            player_finished=mp is not None and mp.status == "FINISHED",
             player_dnf=mp is not None and mp.status == "DNF",
             start_time=(match.start_time or 0.0) if match is not None else 0.0,
         )
@@ -434,7 +431,6 @@ class MatchService:
             rate,
             capacity,
             room_queue_sequence=ctx.sequence,
-            timed=True,  # Req 43: no Finish by completing the text
         )
         if mp is not None and is_member:
             mp.typing = res.state

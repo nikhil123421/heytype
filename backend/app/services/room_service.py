@@ -95,9 +95,7 @@ class RoomService:
         rng: Optional[random.Random] = None,
         countdown_seconds: float = 3.0,
         new_match_id: Optional[Callable[[], str]] = None,
-        timed: bool = True,
     ) -> None:
-        self._timed = timed  # new Matches are timed (Req 43); False = legacy first-to-finish
         self._ms = match_service
         self._config = config
         self._notify = notifier
@@ -455,8 +453,7 @@ class RoomService:
         kwargs: dict[str, Any] = {"countdown_seconds": self._countdown_seconds}
         if self._new_match_id is not None:
             kwargs["new_match_id"] = self._new_match_id
-        if self._timed:
-            kwargs["stream_min_length"] = self._config["min_stream_length"]  # Req 43.2
+        kwargs["stream_min_length"] = self._config["min_stream_length"]  # Req 43.2
         match = room.start_countdown(ctx.now, self._passages(), self._rng, **kwargs)
         logger.info(
             "room_state room=%s match=%s LOBBY->COUNTDOWN players=%s",
@@ -483,10 +480,7 @@ class RoomService:
         if deadline is not None and ctx.now < deadline:  # timer woke early
             self._schedule_timer(room.room_code, COUNTDOWN_END, match.match_id, deadline - ctx.now)
             return False
-        if self._timed:
-            room.begin_racing(ctx.now, self._config["match_duration_seconds"], timed=True)
-        else:
-            room.begin_racing(ctx.now, self._config["max_race_duration_seconds"])
+        room.begin_racing(ctx.now, self._config["match_duration_seconds"])
         prepare_racing(match, self._config, ctx.now)  # sequences 0, buckets full (7.3)
         self._ms.schedule_deadline(room, match)  # MATCH_DEADLINE timer (Req 43.7)
         logger.info(
