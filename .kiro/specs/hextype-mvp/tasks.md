@@ -551,7 +551,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
 - [x] 21. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 22. Repair the codebase and restore timed matches (backend, amendment A, Requirement 43)
+- [x] 22. Repair the codebase and restore timed matches (backend, amendment A, Requirement 43)
   - [x] 22.1 Restore a green hermetic suite
     - Fix the syntax error in `tests/integration/test_e2e_matchmaking.py` (line 20, literal `` `n `` inside the import from `test_e2e_socketio`) and every other collection error; run `pytest tests/unit` and `pytest --collect-only` until both are clean
     - Inventory half-reverted modules (`domain/match.py`, `ranking.py`, `typing_engine.py`, `room.py`, `realtime/broadcast.py`, `repositories/matches_repo.py`, `stats_repo.py`, `services/economy_service.py`, `power_service.py`, `match_service.py`, `room_service.py`, `main.py`, `config.py`) and record each missing symbol (for example `text_stream`, `min_stream_length`, `match_duration_seconds`) before fixing it
@@ -596,7 +596,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Config validation, `text_stream`, typing engine timed behaviour, ranking and Winner, economy thresholds, deadline rule in `match_service`, grace and DNF at the deadline, broadcast payloads, stats; update `test_match_timed.py`, `test_ranking_timed.py`, `test_economy_timed.py`
     - _Requirements: 43.1 to 43.23_
 
-  - [-] 22.11 Integration tests with the test-only config override
+  - [x] 22.11 Integration tests with the test-only config override
     - Socket.IO tests with `HEXTYPE_INTEGRATION_DB=1` and `HEXTYPE_TEST_CONFIG_OVERRIDES` for matches of a few seconds: deadline closure within tolerance, MATCH_CLOSED after the deadline, Winner and ranking, disconnect at the deadline, rewards and cap, compact acks and resync, reconnect with full state, matchmaking flow (fixed `test_e2e_matchmaking.py`); override ignored without `HEXTYPE_INTEGRATION_DB=1`
     - _Requirements: 43.5, 43.6, 43.12, 43.14, 43.15, 43.20, 43.25_
 

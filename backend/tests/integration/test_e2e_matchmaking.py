@@ -1,7 +1,8 @@
 """End-to-end public matchmaking integration tests (task 19.10, Requirement 42).
 
 Needs the real database (``HEXTYPE_INTEGRATION_DB=1``). Starts its own uvicorn
-process on a free port and drives it with real python-socketio clients. All
+process on a free port (matches shortened by the test-only config override) and drives it
+with real python-socketio clients. All
 players use the ``e2e_`` username prefix and are removed again at the end.
 
 Requirements: 42.1-42.22.
@@ -18,6 +19,7 @@ import httpx
 import pytest
 
 from .test_e2e_socketio import (
+    MATCH_DURATION,
     Client,
     Player,
     _free_port,
@@ -25,11 +27,6 @@ from .test_e2e_socketio import (
     start_server,
     wait_ready,
 )
-
-try:  # the timed integration helpers (short matches via the test override) return in 22.11
-    from .test_e2e_socketio import MATCH_DURATION
-except ImportError:  # Temporary skip (task 22.1)
-    pytest.skip("restored in task 22.11", allow_module_level=True)
 
 pytestmark = pytest.mark.integration
 
@@ -72,7 +69,7 @@ def base_url(tmp_path_factory):
         proc.wait(timeout=15)
     except subprocess.TimeoutExpired:
         proc.kill()
-    asyncio.run(purge_e2e_players())
+    assert asyncio.run(purge_e2e_players()) == 0, "e2e_ players remain after cleanup"
 
 
 async def connect(p: Player, base: str) -> Player:
@@ -461,4 +458,4 @@ async def test_restart_loses_queue_and_reports_not_searching(tmp_path):
                     p.wait(timeout=15)
                 except subprocess.TimeoutExpired:
                     p.kill()
-        await purge_e2e_players()
+        assert await purge_e2e_players() == 0, "e2e_ players remain after cleanup"
