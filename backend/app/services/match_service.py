@@ -18,7 +18,7 @@ Extension points
 * ``EventContext``: ``room``, ``now`` (monotonic), ``sequence``
   (Room_Queue_Sequence), ``runtime`` and ``service``.
 * ``Notifier``: async callable ``(room_code, event_name, payload, recipients)``.
-  Events emitted here: ``match_started``, ``player_finished``,
+  Events emitted here: ``match_started``,
   ``winner_declared`` and ``match_results`` (``coins_granted`` is None in it,
   payment happens afterwards in the background).
 * ``MatchService.close_match_if_due`` is available to handlers that change who
@@ -50,8 +50,6 @@ from app.domain.typing_engine import (
     correct_prefix_length,
 )
 from app.services.economy_service import (
-    ClosedMatchResult,
-    PlayerMatchResult,
     TimedClosedMatchResult,
     TimedPlayerMatchResult,
 )
@@ -144,7 +142,7 @@ Handler = Callable[[EventContext, RoomEvent], Awaitable[Any]]
 
 
 class _Economy(Protocol):
-    async def close_and_pay(self, result: ClosedMatchResult) -> Any: ...
+    async def close_and_pay(self, result: TimedClosedMatchResult) -> Any: ...
 
 
 def prepare_racing(match: Match, config: GameConfig, now: float) -> None:
@@ -339,6 +337,7 @@ class MatchService:
         room = ctx.room
         match = room.begin_racing(ctx.now, self._config["match_duration_seconds"])  # Req 43.1
         prepare_racing(match, self._config, ctx.now)
+        self.schedule_deadline(room, match)  # Req 43.7
         await self._emit(room.room_code, "match_started", {"match_id": match.match_id})
         return match
 
@@ -348,9 +347,20 @@ class MatchService:
     async def _handle_match_deadline(self, ctx: EventContext, event: RoomEvent) -> bool:
         """MATCH_DEADLINE (Req 43.7): close the Match if its deadline has passed.
 
-        The per-Match timer that submits this event is scheduled in task 22.6.
+        A timer that woke early re-arms for the remainder; a stale event (no RACING
+        Match) is ignored.
         """
-        return await self.close_match_if_due(ctx)
+        if await self.close_match_if_due(ctx):
+            return True
+        match = ctx.room.current_match
+        if (
+            match is not None
+            and match.state is MatchState.RACING
+            and match.max_duration_deadline is not None
+            and ctx.now < match.max_duration_deadline
+        ):
+            self.schedule_deadline(ctx.room, match)
+        return False
 
     async def enforce_deadline(self, ctx: EventContext) -> bool:
         """Deadline rule head check (Req 43.5): close a RACING Match that is due.
@@ -393,6 +403,7 @@ class MatchService:
     async def _handle_keystroke(self, ctx: EventContext, event: RoomEvent) -> dict[str, Any]:
         req: KeystrokeRequest = event.payload
         room = ctx.room
+        await self.enforce_deadline(ctx)  # Req 43.5: a due Match closes before S2
         match = room.current_match
         cls = room.classify_match_id(req.match_id)
         mp = match.players.get(req.player_id) if match is not None else None
@@ -428,7 +439,7 @@ class MatchService:
         if mp is not None and is_member:
             mp.typing = res.state
             mp.rate_bucket = res.bucket
-        payload = res.result.to_payload()
+        payload = res.result.to_payload(compact=True)  # Req 43.19
         if match is None or mp is None or not is_member:
             return payload
 
@@ -450,7 +461,9 @@ class MatchService:
         before = self.collect_effects(match)
         self.cancel_deadline(room.room_code)
         # Req 43.14: Players disconnected within grace become DNF at closure.
-        disconnected = [pid for pid, m in room.members.items() if m.sid is None]
+        disconnected = [
+            pid for pid, m in room.members.items() if m.disconnect_grace_deadline is not None
+        ]
         room.close_current_match(disconnected)  # freezes results (Req 9.12)
         await self.emit_ended_effects(room.room_code, before, match)
         ranked = rank_match(match)
@@ -463,6 +476,10 @@ class MatchService:
             ctx.now, self._wall_clock(),
         )
         payload = results_payload(match, ranked, ctx.runtime.last_accept_elapsed)
+        if match.winner_id is not None:  # Req 43.13: before match_results
+            await self._emit(
+                room.room_code, "winner_declared", broadcast.winner_declared_view(match.winner_id)
+            )
         await self._emit(room.room_code, "match_results", payload)
         for listener in self._closure_listeners:
             try:
@@ -481,7 +498,7 @@ class MatchService:
 
     async def _pay(
         self,
-        result: ClosedMatchResult,
+        result: TimedClosedMatchResult,
         room_code: str,
         frozen_payload: Optional[dict[str, Any]] = None,
     ) -> None:
@@ -524,15 +541,11 @@ def rank_match(match: Match) -> list[ranking.RankedPlayer]:
     return list(match.ranking)
 
 
-def _player_wpm(match: Match, pid: str, last_accept: dict[str, float]) -> Optional[float]:
+def _player_correct_chars(match: Match, pid: str) -> int:
     p = match.players[pid]
-    if p.typing.finished_at is not None:
-        return typing_engine.wpm(len(match.passage_text), p.typing.finished_at)
-    elapsed = last_accept.get(pid)
-    if elapsed is None:
-        return None
-    prefix = correct_prefix_length(p.typing.typed_buffer, match.passage_text)
-    return typing_engine.wpm(prefix, elapsed)
+    if p.status == "DNF" and p.dnf_correct_chars is not None:
+        return p.dnf_correct_chars  # frozen at the DNF instant (Req 43.11)
+    return typing_engine.resolve_prefix(p.typing, match.passage_text)
 
 
 def build_closed_result(
@@ -541,29 +554,31 @@ def build_closed_result(
     last_accept: dict[str, float],
     now: float,
     closed_at: datetime,
-) -> ClosedMatchResult:
-    """Map the domain Match to the economy dataclasses with UNROUNDED ratios."""
+) -> TimedClosedMatchResult:
+    """Map the closed timed Match to the economy dataclasses (exact integer counts)."""
     started_at = closed_at - timedelta(seconds=max(0.0, now - (match.start_time or now)))
     players = []
     for r in ranked:
         p = match.players[r.player_id]
-        players.append(PlayerMatchResult(
+        players.append(TimedPlayerMatchResult(
             player_id=UUID(r.player_id),
             rank=r.rank,
-            finished=r.result == "FINISHED",
-            peak_progress=p.typing.peak_progress,
-            accuracy=typing_engine.accuracy_ratio(p.typing.counted_correct, p.typing.counted_total),
-            wpm=_player_wpm(match, r.player_id, last_accept),
-            elapsed_typing_seconds=last_accept.get(r.player_id),
+            result=r.result,
+            correct_chars=_player_correct_chars(match, r.player_id),
+            counted_correct=p.typing.counted_correct,
+            counted_total=p.typing.counted_total,
             present_at_start=p.present_at_start,
+            elapsed_typing_seconds=last_accept.get(r.player_id),
         ))
-    return ClosedMatchResult(
+    return TimedClosedMatchResult(
         match_id=UUID(match.match_id),
         room_code=match.room_code,
-        passage_id=match.passage_id,
+        passage_ids=list(match.passage_ids) or [match.passage_id],
         winner_id=UUID(match.winner_id) if match.winner_id else None,
         started_at=started_at,
         closed_at=closed_at,
+        duration_seconds=int(match.duration_seconds or 0),
+        stream_length=len(match.passage_text),
         players=players,
     )
 
@@ -572,23 +587,27 @@ def results_payload(
     match: Match, ranked: Sequence[ranking.RankedPlayer], last_accept: dict[str, float]
 ) -> dict[str, Any]:
     n = len(match.passage_text)
+    duration = float(match.duration_seconds or 0)
     rows = []
     for r in ranked:
         p = match.players[r.player_id]
-        prefix = correct_prefix_length(p.typing.typed_buffer, match.passage_text)
+        chars = _player_correct_chars(match, r.player_id)
+        score = typing_engine.net_wpm(chars, duration)  # Req 43.9
         rows.append({
             "player_id": r.player_id,
             "rank": r.rank,
             "result": r.result,
-            "wpm": _player_wpm(match, r.player_id, last_accept),
+            "wpm": score,
+            "score": score,
+            "correct_chars": chars,
             "accuracy": typing_engine.accuracy_percent(p.typing.counted_correct, p.typing.counted_total),
-            "progress": typing_engine.progress_percent(prefix, n),
-            "finish_time_ms": (
-                int(round(p.typing.finished_at * 1000))
-                if r.result == "FINISHED" and p.typing.finished_at is not None
-                else None
-            ),
+            "progress": typing_engine.progress_percent(chars, n),
             "coins_granted": None,  # known only after background payment
             "coins_capped": None,  # likewise (Req 31.13)
         })
-    return {"match_id": match.match_id, "winner_id": match.winner_id, "players": rows}
+    return {
+        "match_id": match.match_id,
+        "winner_id": match.winner_id,
+        "match_duration_seconds": match.duration_seconds,
+        "players": rows,
+    }

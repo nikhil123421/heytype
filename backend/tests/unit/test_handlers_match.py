@@ -113,7 +113,8 @@ async def test_keystroke_ack_returned() -> None:
     s = await setup()
     res = await s.sio.handlers["keystroke"]("s1", ks(1, "a"))
     assert res["outcome"] == "APPLIED"
-    assert res["typed_buffer"] == [{"c": "a"}]
+    assert "typed_buffer" not in res  # compact ack (Req 43.19)
+    assert res["buffer_length"] == 1 and res["tail"] == [{"c": "a"}]
     assert res["last_consumed_sequence"] == 1
     await s.handlers.close()
     await s.svc.unregister_room(CODE)

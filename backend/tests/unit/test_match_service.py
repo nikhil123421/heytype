@@ -155,7 +155,6 @@ async def test_injected_clock_is_read_at_dequeue():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_keystroke_ack_and_rejections():
     clock = Clock(0.0)
     rec = Recorder()
@@ -189,7 +188,6 @@ async def test_begin_racing_resets_sequence_and_fills_bucket():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_completing_the_text_is_not_a_finish():
     clock = Clock(3.0)
     svc, room, rec, _ = await started(clock=clock)
@@ -225,7 +223,6 @@ async def test_equal_score_ordered_by_last_progress_mark():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_lone_remaining_player_wins_only_at_the_deadline():
     econ = FakeEconomy()
     svc, room, rec, clock = await started(econ)
@@ -244,7 +241,6 @@ async def test_lone_remaining_player_wins_only_at_the_deadline():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_closure_calls_economy_with_exact_counts():
     econ = FakeEconomy()
     svc, room, rec, clock = await started(econ)
@@ -272,7 +268,6 @@ async def test_closure_calls_economy_with_exact_counts():
     await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_timer_closure_ranks_by_correct_chars():
     econ = FakeEconomy()
     svc, room, rec, clock = await started(econ)
@@ -408,7 +403,6 @@ async def test_no_reemit_on_payment_failure_or_unpaid():
         await svc.unregister_room("ABCDEF")
 
 
-@pytest.mark.skip(reason="restored in task 22.6")
 async def test_results_rows_carry_score_and_no_finish_time():
     svc, room, rec, clock = await started(FakeEconomy())
     clock.t = 4.0

@@ -567,7 +567,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Verify read-only with `missing_migrations` that the runner reports nothing missing; add migration unit tests like those of 0001 to 0004; any new schema change uses 0007 or higher
     - _Requirements: 43.24_
 
-  - [-] 22.4 Complete the typing engine timed path
+  - [x] 22.4 Complete the typing engine timed path
     - `domain/typing_engine.py`: Correct_Chars against the Text_Stream, `net_wpm`, last-progress tracking (time and Room_Queue_Sequence), compact acknowledgement fields (`buffer_length`, tail of 64, CRC-32 `buffer_digest` with 0x00 for placeholders), no Finish by completing the text (buffer-full stays NO_OP)
     - _Requirements: 43.8, 43.9, 43.19, 10.5, 12.6_
 
@@ -575,16 +575,16 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `domain/match.py`, `domain/ranking.py`, `domain/economy.py`, `domain/room.py`: `close_reason` (DEADLINE wins), full-time and DNF ranking keys, Winner rule, `dnf_correct_chars`, exact integer threshold and accuracy tests, racing grace 20 s, `begin_racing` with one signature
     - _Requirements: 43.10, 43.11, 43.12, 43.13, 43.14, 43.15, 43.16_
 
-  - [ ] 22.6 Implement the deadline rule, timer and closure in the services
+  - [x] 22.6 Implement the deadline rule, timer and closure in the services
     - `match_service.py`: `_handle_begin_racing` uses `match_duration_seconds`, `schedule_deadline` timer submitting `MATCH_DEADLINE` (cancelled on closure and Room deletion), the deadline rule at the head of Keystroke and activation handlers (close then MATCH_CLOSED), `TimedClosedMatchResult` construction, `winner_declared` before `match_results`
     - `room_service.py`, `power_service.py`, `background_jobs.py`: stream built at Countdown, racing grace, deadline DNF for disconnected players, 250 ms sweep as backstop, Effects cleared at closure
     - _Requirements: 43.5, 43.6, 43.7, 43.13, 43.14, 43.30, 17.5_
 
-  - [ ] 22.7 Complete broadcast views and Socket.IO schemas
+  - [-] 22.7 Complete broadcast views and Socket.IO schemas
     - `realtime/broadcast.py`, `schemas/socketio_schemas.py`, handlers: `match_countdown` (stream, duration), `match_started` (`deadline_time`), compact acks and rejections, full buffer only in `resync` and `reconnected_state`, `progress_update` entries, `match_results` fields, no `player_finished`
     - _Requirements: 43.4, 43.19, 43.20, 43.21, 43.22, 43.23_
 
-  - [ ] 22.8 Complete persistence and statistics
+  - [x] 22.8 Complete persistence and statistics
     - `repositories/matches_repo.py`, `stats_repo.py`, `economy_service.py` (`close_and_pay`): store `duration_seconds`, `passage_ids`, `correct_chars`, `peak_progress` audit value; rewards through the unchanged payment transaction and Reward_Cap; best and average WPM from FINISHED rows only; legacy rows (null `passage_ids`) still readable
     - _Requirements: 43.15, 43.16, 43.17, 43.18, 43.24, 26.2_
 
