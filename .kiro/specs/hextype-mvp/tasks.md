@@ -619,7 +619,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `realtime/bufferDigest.ts`: CRC-32 IEEE step function and a prefix-state stack (O(1) append and Backspace), `digestOf(buffer)`, tail helper
     - _Requirements: 43.19, 43.29_
 
-  - [ ] 23.3 Implement compact reconciliation and the sequence tracker changes
+  - [x] 23.3 Implement compact reconciliation and the sequence tracker changes
     - `realtime/reconciliation.ts`: compare length, tail and digest with the predicted buffer as of the acknowledged sequence, request `resync` on any difference, rebuild the CRC stack from the resync answer; `sequenceTracker.ts` unchanged semantics
     - _Requirements: 43.29, 36.15, 36.16_
 

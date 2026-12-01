@@ -108,15 +108,30 @@ function build(
   replaced: boolean,
   needsResync: boolean,
 ): ReconcileResult {
+  OWNED.add(confirmed);
+  OWNED.add(crcs);
+  let cached: TypedBuffer | undefined;
   return {
     confirmed,
     crcs,
     pending,
-    displayed: predictBuffer(confirmed, pending, passage),
+    // Lazy: building the displayed buffer is O(n) and not needed per ack.
+    get displayed(): TypedBuffer {
+      return (cached ??= predictBuffer(confirmed, pending, passage));
+    },
     replaced,
     needsResync,
   };
 }
+
+/**
+ * Arrays created by this module. A state whose confirmed/crcs are in this set
+ * is advanced in place on the ack path (push on char, pop on Backspace), so
+ * per-ack work is O(pending + tail). Foreign arrays (e.g. the store's buffer)
+ * are copied once, then owned. Consequence: a ReconcileState must not be
+ * reused after it has been passed to reconcileAck/reconcileRejection.
+ */
+const OWNED = new WeakSet<object>();
 
 /** Displayed buffer for a state with no server message (local key press). */
 export function displayedBuffer(state: ReconcileState, passage: string): TypedBuffer {
@@ -140,8 +155,8 @@ function predictWithCrcs(
   pending: readonly PendingKeystroke[],
   passage: string,
 ): Predicted {
-  const buffer = confirmed.slice();
-  const c = crcs.slice();
+  const buffer = confirmed as TypedEntry[];
+  const c = crcs as number[];
   for (const p of pending) {
     if (p.key === BACKSPACE_KEY) {
       if (buffer.length > 0) {
@@ -193,8 +208,10 @@ function verifySummary(
 
   const k = length - tail.length;
   if (k > n) return null;
-  const buffer = pred.buffer.slice(0, k);
-  const crcs = pred.crcs.slice(0, k + 1);
+  const buffer = pred.buffer;
+  const crcs = pred.crcs;
+  buffer.length = k;
+  crcs.length = k + 1;
   for (const e of tail) {
     buffer.push(e);
     crcs.push(crcAppend(crcs[crcs.length - 1], entryByte(e)));
@@ -213,7 +230,14 @@ function settle(
 ): ReconcileResult {
   const upTo = keystrokes.filter((p) => p.sequenceNumber <= upToSeq);
   const remaining = keystrokes.filter((p) => p.sequenceNumber > upToSeq);
-  const pred = predictWithCrcs(state.confirmed, crcsOf(state), upTo, passage);
+  const crcs = crcsOf(state);
+  const own = OWNED.has(state.confirmed) && OWNED.has(crcs);
+  const pred = predictWithCrcs(
+    own ? state.confirmed : state.confirmed.slice(),
+    own ? crcs : crcs.slice(),
+    upTo,
+    passage,
+  );
   const v = verifySummary(pred, summary);
   if (v) return build(v.buffer, v.crcs, remaining, passage, v.replaced, false);
   // Divergence that cannot be patched safely: keep the best guess and resync.
