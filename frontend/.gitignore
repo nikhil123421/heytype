@@ -1,0 +1,10 @@
+node_modules
+dist
+.env
+.env.local
+*.tsbuildinfo
+
+tests/e2e/.logs
+tests/e2e/.results
+tests/perf/screenshots
+dist-e2e

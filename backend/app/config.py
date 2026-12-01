@@ -1,0 +1,228 @@
+"""Configuration: environment ``Settings`` and balance ``GameConfig``.
+
+``Settings`` holds secrets and topology read from the environment.
+``GameConfig`` holds game-balance values (Price_Table, Reward_Table, limits).
+Both validate eagerly; errors name the offending key only, never a value
+(Requirements 27.3, 34.8, 34.9).
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Mapping
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+POWERS: tuple[str, ...] = (
+    "FLIP_CURSE",
+    "DOUBLE_TAP_CURSE",
+    "FOG_OF_FEAR",
+    "PHANTOM_FINGERS",
+)
+
+
+_BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+
+def env_files() -> tuple[str, ...]:
+    """Dotenv files to read, lowest precedence first: repo-root ``.env``, then ``backend/.env``.
+
+    Real environment variables always win over both. Paths are resolved from the
+    package location, not the cwd. ``HEXTYPE_ENV_FILE`` overrides the search: an
+    empty value disables dotenv loading (the hermetic tests set it), a non-empty
+    value is the single file to read.
+    """
+    override = os.environ.get("HEXTYPE_ENV_FILE")
+    if override is not None:
+        return (override,) if override.strip() else ()
+    return (str(_BACKEND_DIR.parent / ".env"), str(_BACKEND_DIR / ".env"))
+
+
+REQUIRED_SETTINGS: tuple[str, ...] = ("DATABASE_URL", "TOKEN_HASH_KEY")
+
+
+class ConfigError(Exception):
+    """Raised when configuration is missing or invalid.
+
+    ``keys`` lists the offending key names. Values are never included.
+    """
+
+    def __init__(self, keys: list[str], reason: str) -> None:
+        self.keys = list(keys)
+        self.reason = reason
+        super().__init__(f"{reason}: {', '.join(self.keys)}")
+
+
+class Settings(BaseSettings):
+    """Secrets and topology from environment variables."""
+
+    model_config = SettingsConfigDict(extra="ignore", case_sensitive=True)
+
+    def __init__(self, **values: Any) -> None:
+        # Resolved per instantiation so HEXTYPE_ENV_FILE can change at runtime.
+        values.setdefault("_env_file", env_files())
+        super().__init__(**values)
+
+    DATABASE_URL: str = ""
+    TOKEN_HASH_KEY: str = ""
+    CORS_ORIGINS: str = ""  # comma-separated list of allowed origins
+    TRUSTED_FORWARDED_HEADER: str = ""  # empty means: use the socket peer address
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Allowed origins parsed from the comma-separated ``CORS_ORIGINS``."""
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+
+    @property
+    def trusted_forwarded_header(self) -> str | None:
+        """Configured trusted forwarded header, or ``None`` when unset."""
+        return self.TRUSTED_FORWARDED_HEADER.strip() or None
+
+    def missing_keys(self) -> list[str]:
+        """Names of required keys that are unset or blank."""
+        return [k for k in REQUIRED_SETTINGS if not getattr(self, k).strip()]
+
+    def validate_required(self) -> None:
+        """Raise ``ConfigError`` naming each missing required key (Req 34.8)."""
+        missing = self.missing_keys()
+        if missing:
+            raise ConfigError(missing, "missing required setting")
+
+    def secret_values(self) -> list[str]:
+        """Secret values that log redaction must remove."""
+        return [v for v in (self.DATABASE_URL, self.TOKEN_HASH_KEY) if v.strip()]
+
+
+# --- GameConfig -----------------------------------------------------------
+
+_POS, _NONNEG, _PCT = "positive_int", "non_negative_int", "percent_1_100"
+
+# flat key -> (default, kind). Dotted prefixes group the table-like values.
+_SPEC: dict[str, tuple[int, str]] = {
+    **{f"price.{p}": (50, _POS) for p in POWERS},
+    "reward.starting_balance": (100, _NONNEG),
+    "reward.participation": (10, _NONNEG),
+    "reward.win": (25, _NONNEG),
+    "reward.accuracy_bonus": (15, _NONNEG),
+    "reward.accuracy_threshold_pct": (95, _PCT),
+    "reward.participation_progress_threshold_pct": (25, _PCT),
+    "reward.cap": (100, _NONNEG),
+    "reward.cap_window_minutes": (60, _POS),
+    "duration.FLIP_CURSE": (5, _POS),
+    "duration.DOUBLE_TAP_CURSE": (7, _POS),
+    "duration.FOG_OF_FEAR": (5, _POS),
+    "duration.PHANTOM_FINGERS": (5, _POS),
+    "power_cooldown_seconds": (5, _POS),
+    "disconnect_grace_seconds": (30, _POS),
+    "heartbeat_drop_seconds": (10, _POS),
+    "max_race_duration_seconds": (300, _POS),
+    "post_finish_window_seconds": (30, _POS),
+    "results_to_lobby_seconds": (30, _POS),
+    "idle_room_minutes": (10, _POS),
+    "idle_room_sweep_interval_seconds": (60, _POS),
+    "closure_sweep_interval_ms": (250, _POS),
+    "effect_sweep_interval_ms": (100, _POS),
+    "heartbeat_sweep_interval_ms": (1000, _POS),
+    "bucket_rate_per_second": (30, _POS),
+    "bucket_capacity": (45, _POS),
+    "event_budget_per_second": (100, _POS),
+    "event_budget_consecutive_intervals": (5, _POS),
+    "rate_limited_log_intervals": (5, _POS),
+    "join_limit_per_player": (10, _POS),
+    "join_limit_per_address": (10, _POS),
+    "join_window_seconds": (60, _POS),
+    "resync_limit_per_second": (1, _POS),
+    "purchase_limit": (10, _POS),
+    "purchase_window_seconds": (10, _POS),
+    "activation_limit": (10, _POS),
+    "activation_window_seconds": (5, _POS),
+    "registration_limit": (10, _POS),
+    "registration_window_seconds": (60, _POS),
+    "invalid_token_limit": (20, _POS),
+    "invalid_token_window_seconds": (60, _POS),
+    "ops_endpoint_limit": (60, _POS),
+    "ops_endpoint_window_seconds": (60, _POS),
+    "purchase_quantity_min": (1, _POS),
+    "purchase_quantity_max": (10, _POS),
+    "inventory_cap": (99, _POS),
+    "unpaid_reprocessing_interval_seconds": (60, _POS),
+    "payment_retries": (3, _POS),
+    "fog_blur_radius_px": (4, _POS),
+    "match_found_delay_seconds": (2, _POS),
+    "matchmaking_event_limit": (10, _POS),
+    "matchmaking_event_window_seconds": (60, _POS),
+}
+
+
+def _is_valid(value: Any, kind: str) -> bool:
+    """Check one value against its kind. Booleans are not accepted as ints."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return False
+    if kind == _POS:
+        return value >= 1
+    if kind == _NONNEG:
+        return value >= 0
+    return 1 <= value <= 100  # _PCT
+
+
+@dataclass(frozen=True)
+class GameConfig:
+    """Game-balance configuration. Build with ``from_mapping`` or ``defaults``.
+
+    ``values`` maps flat keys (for example ``"price.FLIP_CURSE"``) to ints.
+    """
+
+    values: Mapping[str, int] = field(default_factory=lambda: {k: d for k, (d, _) in _SPEC.items()})
+
+    @classmethod
+    def defaults(cls) -> "GameConfig":
+        """The default configuration from the requirements."""
+        return cls.from_mapping({})
+
+    @classmethod
+    def from_mapping(cls, overrides: Mapping[str, Any]) -> "GameConfig":
+        """Build a config from defaults plus ``overrides``, validating every value.
+
+        Raises ``ConfigError`` listing every invalid or unknown key name
+        (Req 27.3). Values are never included in the error.
+        """
+        unknown = sorted(k for k in overrides if k not in _SPEC)
+        merged: dict[str, Any] = {k: d for k, (d, _) in _SPEC.items()}
+        merged.update({k: v for k, v in overrides.items() if k in _SPEC})
+        invalid = [k for k, (_, kind) in _SPEC.items() if not _is_valid(merged[k], kind)]
+        cfg = cls(values=dict(merged))
+        problems = invalid + unknown
+        if problems:
+            raise ConfigError(problems, "invalid configuration key")
+        errors = cfg._cross_check()
+        if errors:
+            raise ConfigError(errors, "invalid configuration key")
+        return cfg
+
+    def _cross_check(self) -> list[str]:
+        """Relations between keys (names of violating keys)."""
+        v = self.values
+        bad: list[str] = []
+        if v["purchase_quantity_min"] > v["purchase_quantity_max"]:
+            bad.append("purchase_quantity_min")
+        return bad
+
+    def __getitem__(self, key: str) -> int:
+        return self.values[key]
+
+    @property
+    def price_table(self) -> dict[str, int]:
+        """Coin price per Power."""
+        return {p: self.values[f"price.{p}"] for p in POWERS}
+
+    @property
+    def power_durations(self) -> dict[str, int]:
+        """Effect duration in seconds per Power."""
+        return {p: self.values[f"duration.{p}"] for p in POWERS}
+
+    @property
+    def reward_table(self) -> dict[str, int]:
+        """Reward_Table values keyed without the ``reward.`` prefix."""
+        return {k[len("reward."):]: v for k, v in self.values.items() if k.startswith("reward.")}

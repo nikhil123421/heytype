@@ -1,0 +1,578 @@
+"""Match service: per-Room ordered event queue, worker and keystroke handling.
+
+Requirements 9.1, 9.4, 9.11, 33.2, 33.6, 36.1.
+
+Each registered Room gets exactly one ``asyncio.Queue`` and one worker task.
+Every state-changing Room event is submitted with ``submit`` and processed
+strictly one at a time in dequeue order. The worker assigns the
+Room_Queue_Sequence at dequeue (stored in ``Room.next_room_queue_sequence``)
+and reads the monotonic Game_Server_Clock once per event; both are given to
+the pure engines (``typing_engine``, ``domain.match``, ``ranking``).
+
+Extension points
+----------------
+* ``register_handler(kind, handler)``: handlers are ``async def h(ctx, event)``
+  and run inside the worker, so they may mutate the Room freely. 10.3 registers
+  ``ACTIVATE_POWER``, 10.6 registers room actions, 10.9 timers submit
+  ``CHECK_CLOSURE`` (or call ``check_closure``).
+* ``EventContext``: ``room``, ``now`` (monotonic), ``sequence``
+  (Room_Queue_Sequence), ``runtime`` and ``service``.
+* ``Notifier``: async callable ``(room_code, event_name, payload, recipients)``.
+  Events emitted here: ``match_started``, ``player_finished``,
+  ``winner_declared`` and ``match_results`` (``coins_granted`` is None in it,
+  payment happens afterwards in the background).
+* ``MatchService.close_match_if_due`` is available to handlers that change who
+  is Active (for example a leave); it runs automatically after every event.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from typing import Any, Awaitable, Callable, Optional, Protocol, Sequence
+from uuid import UUID
+
+from app.config import GameConfig
+from app.domain import ranking, typing_engine
+from app.domain.errors import DomainError
+from app.domain.match import Match, MatchState, close_reason, record_finish
+from app.domain.power_engine import Effect
+from app.domain.rate_limit import TokenBucketState
+from app.realtime import broadcast
+from app.domain.room import Room
+from app.domain.typing_engine import (
+    KeystrokeEvent,
+    MatchStatusView,
+    PlayerTypingState,
+    correct_prefix_length,
+)
+from app.services.economy_service import (
+    ClosedMatchResult,
+    PlayerMatchResult,
+    TimedClosedMatchResult,
+    TimedPlayerMatchResult,
+)
+
+logger = logging.getLogger("hextype.match")
+
+KEYSTROKE = "KEYSTROKE"
+BEGIN_RACING = "BEGIN_RACING"
+CHECK_CLOSURE = "CHECK_CLOSURE"
+MATCH_DEADLINE = "MATCH_DEADLINE"
+
+
+class MatchServiceError(DomainError):
+    """Base class for match service errors."""
+
+
+class RoomNotRegistered(MatchServiceError):
+    """The Room has no worker (never registered or already removed)."""
+
+
+class RoomWorkerStopped(MatchServiceError):
+    """The event was discarded because the Room worker stopped."""
+
+
+class UnknownEventKind(MatchServiceError):
+    """No handler is registered for the event kind."""
+
+
+class Notifier(Protocol):
+    async def __call__(
+        self,
+        room_code: str,
+        event_name: str,
+        payload: dict[str, Any],
+        recipients: Optional[Sequence[str]] = None,
+    ) -> None: ...
+
+
+async def null_notifier(
+    room_code: str,
+    event_name: str,
+    payload: dict[str, Any],
+    recipients: Optional[Sequence[str]] = None,
+) -> None:
+    return None
+
+
+@dataclass(frozen=True)
+class KeystrokeRequest:
+    """Keystroke submitted by a channel. ``player_id`` comes from the channel
+    binding, never from the client payload (Req 35.3)."""
+
+    player_id: str
+    match_id: str
+    event_id: str
+    sequence_number: int
+    key: str
+
+
+@dataclass
+class RoomEvent:
+    kind: str
+    payload: Any = None
+    future: "asyncio.Future[Any]" = field(default=None)  # type: ignore[assignment]
+
+
+@dataclass
+class RoomRuntime:
+    room: Room
+    queue: "asyncio.Queue[RoomEvent]"
+    task: Optional["asyncio.Task[None]"] = None
+    # elapsed seconds (since Start_Time) of each player's last accepted keystroke
+    last_accept_elapsed: dict[str, float] = field(default_factory=dict)
+    stopped: bool = False
+
+
+@dataclass(frozen=True)
+class EventContext:
+    service: "MatchService"
+    runtime: RoomRuntime
+    now: float  # Game_Server_Clock (monotonic) at dequeue
+    sequence: int  # Room_Queue_Sequence
+
+    @property
+    def room(self) -> Room:
+        return self.runtime.room
+
+
+Handler = Callable[[EventContext, RoomEvent], Awaitable[Any]]
+
+
+class _Economy(Protocol):
+    async def close_and_pay(self, result: ClosedMatchResult) -> Any: ...
+
+
+def prepare_racing(match: Match, config: GameConfig, now: float) -> None:
+    """Reset sequences/Event_Ids and fill every token bucket (Req 7.3, 36.8, 37.1).
+
+    Call right after the Match enters RACING.
+    """
+    capacity = config["bucket_capacity"]
+    for p in match.players.values():
+        p.typing = typing_engine.reset_for_racing(p.typing)
+        p.rate_bucket = TokenBucketState.full(capacity, now)
+
+
+def _default_epoch_ms(t: float) -> int:
+    return int((time.time() + (t - time.monotonic())) * 1000)
+
+
+class MatchService:
+    def __init__(
+        self,
+        config: GameConfig,
+        economy: Optional[_Economy] = None,
+        notifier: Notifier = null_notifier,
+        clock: Callable[[], float] = time.monotonic,
+        wall_clock: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+        queue_maxsize: int = 0,
+        to_epoch_ms: Callable[[float], int] = _default_epoch_ms,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+        timed: bool = True,
+    ) -> None:
+        self._sleep = sleep
+        self._timed = timed  # new Matches are timed (Req 43); False = legacy first-to-finish
+        self._deadline_timers: dict[str, "asyncio.Task[None]"] = {}
+        self._to_ms = to_epoch_ms
+        self._config = config
+        self._economy = economy
+        self._notify = notifier
+        self._clock = clock
+        self._wall_clock = wall_clock
+        self._queue_maxsize = queue_maxsize
+        self._runtimes: dict[str, RoomRuntime] = {}
+        self._handlers: dict[str, Handler] = {
+            KEYSTROKE: self._handle_keystroke,
+            BEGIN_RACING: self._handle_begin_racing,
+            CHECK_CLOSURE: self._handle_check_closure,
+            MATCH_DEADLINE: self._handle_match_deadline,
+        }
+        self._background: set["asyncio.Task[Any]"] = set()
+        self._closure_listeners: list[Callable[[Room, Match], Awaitable[None]]] = []
+
+    # ------------------------------------------------------------ lifecycle
+
+    def add_closure_listener(self, listener: Callable[[Room, Match], Awaitable[None]]) -> None:
+        """Register ``async listener(room, match)``, awaited inside the Room worker
+        right after a Match closes (used by the room service for Req 6.5)."""
+        self._closure_listeners.append(listener)
+
+    def register_handler(self, kind: str, handler: Handler) -> None:
+        self._handlers[kind] = handler
+
+    def register_room(self, room: Room) -> RoomRuntime:
+        """Create the Room's queue and start its single worker task."""
+        if room.room_code in self._runtimes:
+            return self._runtimes[room.room_code]
+        rt = RoomRuntime(room, asyncio.Queue(self._queue_maxsize))
+        rt.task = asyncio.get_running_loop().create_task(
+            self._worker(rt), name=f"room-worker-{room.room_code}"
+        )
+        self._runtimes[room.room_code] = rt
+        return rt
+
+    async def unregister_room(self, room_code: str) -> None:
+        """Stop the worker and fail any events still queued."""
+        rt = self._runtimes.pop(room_code, None)
+        if rt is None:
+            return
+        rt.stopped = True
+        self.cancel_deadline(room_code)
+        if rt.task is not None:
+            rt.task.cancel()
+            try:
+                await rt.task
+            except asyncio.CancelledError:
+                pass
+        while not rt.queue.empty():
+            ev = rt.queue.get_nowait()
+            if ev.future is not None and not ev.future.done():
+                ev.future.set_exception(RoomWorkerStopped(room_code))
+
+    def has_room(self, room_code: str) -> bool:
+        return room_code in self._runtimes
+
+    async def drain(self) -> None:
+        """Wait for scheduled background work (payments)."""
+        while self._background:
+            await asyncio.gather(*list(self._background), return_exceptions=True)
+            await asyncio.sleep(0)  # let done-callbacks discard finished tasks
+
+    # ------------------------------------------------------------ submission
+
+    async def submit(self, room_code: str, kind: str, payload: Any = None) -> Any:
+        """Queue an event and await its result (raises if the handler failed)."""
+        rt = self._runtimes.get(room_code)
+        if rt is None or rt.stopped:
+            raise RoomNotRegistered(room_code)
+        fut: "asyncio.Future[Any]" = asyncio.get_running_loop().create_future()
+        await rt.queue.put(RoomEvent(kind, payload, fut))
+        return await fut
+
+    async def submit_keystroke(self, room_code: str, request: KeystrokeRequest) -> dict[str, Any]:
+        return await self.submit(room_code, KEYSTROKE, request)
+
+    async def begin_racing(self, room_code: str) -> Match:
+        """Countdown elapsed: enter RACING and reset sequences/buckets."""
+        return await self.submit(room_code, BEGIN_RACING)
+
+    async def check_closure(self, room_code: str) -> bool:
+        """For timers (Post_Finish_Window, Max_Race_Duration). True if closed."""
+        return await self.submit(room_code, CHECK_CLOSURE)
+
+    # ---------------------------------------------------------------- worker
+
+    async def _worker(self, rt: RoomRuntime) -> None:
+        room = rt.room
+        while True:
+            event = await rt.queue.get()
+            ctx: Optional[EventContext] = None
+            try:
+                room.next_room_queue_sequence += 1
+                ctx = EventContext(
+                    self, rt, self._clock(), room.next_room_queue_sequence
+                )
+                handler = self._handlers.get(event.kind)
+                if handler is None:
+                    raise UnknownEventKind(event.kind)
+                result = await handler(ctx, event)
+                if event.future is not None and not event.future.done():
+                    event.future.set_result(result)
+            except asyncio.CancelledError:
+                if event.future is not None and not event.future.done():
+                    event.future.set_exception(RoomWorkerStopped(room.room_code))
+                raise
+            except Exception as exc:
+                logger.exception("room %s event %s failed", room.room_code, event.kind)
+                if event.future is not None and not event.future.done():
+                    event.future.set_exception(exc)
+            finally:
+                rt.queue.task_done()
+            if ctx is None:
+                continue
+            try:
+                await self.close_match_if_due(ctx)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("room %s closure check failed", room.room_code)
+
+    @staticmethod
+    def collect_effects(match: Optional[Match]) -> list[Effect]:
+        """Snapshot of every Effect currently held by the Match's players."""
+        if match is None:
+            return []
+        return [e for p in match.players.values() for e in p.active_effects]
+
+    async def emit_ended_effects(
+        self, room_code: str, before: Sequence[Effect], match: Optional[Match]
+    ) -> list[Effect]:
+        """Broadcast ``effect_expired`` for each Effect in ``before`` that is gone now.
+
+        Used where the domain clears Effects early (Finish, DNF, closure; Req 17.5).
+        """
+        if not before:
+            return []
+        alive = {id(e) for e in self.collect_effects(match)}
+        ended = [e for e in before if id(e) not in alive]
+        for e in ended:
+            await self._emit(room_code, "effect_expired", broadcast.effect_event_view(e, self._to_ms))
+        return ended
+
+    async def _emit(self, room_code: str, name: str, payload: dict[str, Any],
+                    recipients: Optional[Sequence[str]] = None) -> None:
+        try:
+            await self._notify(room_code, name, payload, recipients)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("notifier failed for %s", name)
+
+    # -------------------------------------------------------------- handlers
+
+    async def _handle_begin_racing(self, ctx: EventContext, event: RoomEvent) -> Match:
+        room = ctx.room
+        match = room.begin_racing(ctx.now, self._config["max_race_duration_seconds"])
+        prepare_racing(match, self._config, ctx.now)
+        await self._emit(room.room_code, "match_started", {"match_id": match.match_id})
+        return match
+
+    async def _handle_check_closure(self, ctx: EventContext, event: RoomEvent) -> bool:
+        return await self.close_match_if_due(ctx)
+
+    async def _handle_keystroke(self, ctx: EventContext, event: RoomEvent) -> dict[str, Any]:
+        req: KeystrokeRequest = event.payload
+        room = ctx.room
+        match = room.current_match
+        cls = room.classify_match_id(req.match_id)
+        mp = match.players.get(req.player_id) if match is not None else None
+        is_member = req.player_id in room.members and not (cls == "CURRENT" and mp is None)
+
+        capacity = self._config["bucket_capacity"]
+        rate = self._config["bucket_rate_per_second"]
+        state = mp.typing if mp is not None else PlayerTypingState()
+        bucket = mp.rate_bucket if mp is not None else TokenBucketState.full(capacity, ctx.now)
+        passage = match.passage_text if match is not None else ""
+        status = MatchStatusView(
+            is_member=is_member,
+            is_current_match=cls == "CURRENT",
+            is_closed_match=cls == "CLOSED",
+            match_state=match.state.value if match is not None else "LOBBY",
+            player_finished=mp is not None and mp.status == "FINISHED",
+            player_dnf=mp is not None and mp.status == "DNF",
+            start_time=(match.start_time or 0.0) if match is not None else 0.0,
+        )
+        res = typing_engine.process_keystroke(
+            passage,
+            state,
+            bucket,
+            mp.active_effects if mp is not None else (),
+            KeystrokeEvent(req.match_id, req.event_id, req.sequence_number, req.key),
+            status,
+            ctx.now,
+            rate,
+            capacity,
+        )
+        if mp is not None and is_member:
+            mp.typing = res.state
+            mp.rate_bucket = res.bucket
+        payload = res.result.to_payload()
+        if match is None or mp is None or not is_member:
+            return payload
+
+        if isinstance(res.result, typing_engine.KeystrokeAck):
+            ctx.runtime.last_accept_elapsed[req.player_id] = ctx.now - (match.start_time or 0.0)
+        if res.finished:
+            await self._record_finish(ctx, match, req.player_id)
+        return payload
+
+    async def _record_finish(self, ctx: EventContext, match: Match, player_id: str) -> None:
+        room_code = ctx.room.room_code
+        before = self.collect_effects(match)
+        winner = record_finish(
+            match, player_id, ctx.now, ctx.sequence,
+            self._config["post_finish_window_seconds"],
+        )
+        await self.emit_ended_effects(room_code, before, match)
+        typing = match.players[player_id].typing
+        elapsed = typing.finished_at if typing.finished_at is not None else 0.0
+        await self._emit(room_code, "player_finished", {
+            "player_id": player_id,
+            "finish_order_key_rank": len(match.finish_events),
+            "wpm": typing_engine.wpm(len(match.passage_text), elapsed),
+            "accuracy": typing_engine.accuracy_percent(typing.counted_correct, typing.counted_total),
+        })
+        if winner:
+            await self._emit(room_code, "winner_declared", {"player_id": player_id})
+
+    # --------------------------------------------------------------- closure
+
+    async def close_match_if_due(self, ctx: EventContext) -> bool:
+        """Close the RACING Match if a closure condition holds at ``ctx.now``."""
+        room = ctx.room
+        match = room.current_match
+        if match is None or match.state is not MatchState.RACING:
+            return False
+        if close_reason(match, ctx.now) is None:
+            return False
+        before = self.collect_effects(match)
+        room.close_current_match()  # freezes results; unfinished -> DNF (9.7, 9.12)
+        await self.emit_ended_effects(room.room_code, before, match)
+        ranked = rank_match(match)
+        logger.info(
+            "match_state room=%s match=%s RACING->FINISHED winner=%s players=%s",
+            room.room_code, match.match_id, match.winner_id, ",".join(match.players),
+        )
+        result = build_closed_result(
+            match, ranked, ctx.runtime.last_accept_elapsed,
+            ctx.now, self._wall_clock(),
+        )
+        payload = results_payload(match, ranked, ctx.runtime.last_accept_elapsed)
+        await self._emit(room.room_code, "match_results", payload)
+        for listener in self._closure_listeners:
+            try:
+                await listener(room, match)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.exception("closure listener failed for %s", room.room_code)
+        if self._economy is not None:
+            task = asyncio.get_running_loop().create_task(
+                self._pay(result, room.room_code, payload)
+            )
+            self._background.add(task)
+            task.add_done_callback(self._background.discard)
+        return True
+
+    async def _pay(
+        self,
+        result: ClosedMatchResult,
+        room_code: str,
+        frozen_payload: Optional[dict[str, Any]] = None,
+    ) -> None:
+        try:
+            assert self._economy is not None
+            outcome = await self._economy.close_and_pay(result)
+        except Exception:
+            logger.exception("close_and_pay failed for match %s", result.match_id)
+            return
+        payment = getattr(outcome, "payment", None)
+        if payment is None or frozen_payload is None:
+            return  # unpaid or unpersisted: client keeps the pending state
+        if room_code not in self._runtimes:
+            return
+        totals: dict[str, int] = {}
+        capped: dict[str, bool] = {}
+        for r in payment.rewards:
+            totals[str(r.player_id)] = totals.get(str(r.player_id), 0) + int(r.granted)
+            capped[str(r.player_id)] = capped.get(str(r.player_id), False) or bool(r.capped)
+        # Same frozen ranks/results (Req 9.12); only coins_granted is filled in.
+        filled = {
+            **frozen_payload,
+            "players": [
+                {
+                    **row,
+                    "coins_granted": totals.get(row["player_id"], 0),
+                    "coins_capped": capped.get(row["player_id"], False),
+                }
+                for row in frozen_payload["players"]
+            ],
+        }
+        await self._emit(room_code, "match_results", filled)
+
+
+# ------------------------------------------------------------------ adapters
+
+
+def rank_match(match: Match) -> list[ranking.RankedPlayer]:
+    """Rank a closed Match: Finish_Order_Key first, then DNF by Progress (9.4, 9.10)."""
+    finished = [
+        ranking.FinishEntry(f.player_id, f.elapsed, f.room_queue_sequence)
+        for f in match.finish_events
+    ]
+    n = len(match.passage_text)
+    dnf = [
+        ranking.DnfEntry(
+            pid,
+            correct_prefix_length(p.typing.typed_buffer, match.passage_text) / n if n else 0.0,
+            p.joined_at,
+        )
+        for pid, p in match.players.items()
+        if p.status != "FINISHED"
+    ]
+    return ranking.rank_players(finished, dnf)
+
+
+def _player_wpm(match: Match, pid: str, last_accept: dict[str, float]) -> Optional[float]:
+    p = match.players[pid]
+    if p.typing.finished_at is not None:
+        return typing_engine.wpm(len(match.passage_text), p.typing.finished_at)
+    elapsed = last_accept.get(pid)
+    if elapsed is None:
+        return None
+    prefix = correct_prefix_length(p.typing.typed_buffer, match.passage_text)
+    return typing_engine.wpm(prefix, elapsed)
+
+
+def build_closed_result(
+    match: Match,
+    ranked: Sequence[ranking.RankedPlayer],
+    last_accept: dict[str, float],
+    now: float,
+    closed_at: datetime,
+) -> ClosedMatchResult:
+    """Map the domain Match to the economy dataclasses with UNROUNDED ratios."""
+    started_at = closed_at - timedelta(seconds=max(0.0, now - (match.start_time or now)))
+    players = []
+    for r in ranked:
+        p = match.players[r.player_id]
+        players.append(PlayerMatchResult(
+            player_id=UUID(r.player_id),
+            rank=r.rank,
+            finished=r.result == "FINISHED",
+            peak_progress=p.typing.peak_progress,
+            accuracy=typing_engine.accuracy_ratio(p.typing.counted_correct, p.typing.counted_total),
+            wpm=_player_wpm(match, r.player_id, last_accept),
+            elapsed_typing_seconds=last_accept.get(r.player_id),
+            present_at_start=p.present_at_start,
+        ))
+    return ClosedMatchResult(
+        match_id=UUID(match.match_id),
+        room_code=match.room_code,
+        passage_id=match.passage_id,
+        winner_id=UUID(match.winner_id) if match.winner_id else None,
+        started_at=started_at,
+        closed_at=closed_at,
+        players=players,
+    )
+
+
+def results_payload(
+    match: Match, ranked: Sequence[ranking.RankedPlayer], last_accept: dict[str, float]
+) -> dict[str, Any]:
+    n = len(match.passage_text)
+    rows = []
+    for r in ranked:
+        p = match.players[r.player_id]
+        prefix = correct_prefix_length(p.typing.typed_buffer, match.passage_text)
+        rows.append({
+            "player_id": r.player_id,
+            "rank": r.rank,
+            "result": r.result,
+            "wpm": _player_wpm(match, r.player_id, last_accept),
+            "accuracy": typing_engine.accuracy_percent(p.typing.counted_correct, p.typing.counted_total),
+            "progress": typing_engine.progress_percent(prefix, n),
+            "finish_time_ms": (
+                int(round(p.typing.finished_at * 1000))
+                if r.result == "FINISHED" and p.typing.finished_at is not None
+                else None
+            ),
+            "coins_granted": None,  # known only after background payment
+            "coins_capped": None,  # likewise (Req 31.13)
+        })
+    return {"match_id": match.match_id, "winner_id": match.winner_id, "players": rows}
