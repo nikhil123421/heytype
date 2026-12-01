@@ -645,11 +645,11 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `theme/palette.ts`, `tailwind.config.ts`, `index.css`: the colors of Requirement 44.1 and font families; unit test that every text/surface pair is at least 4.5:1 and blood is never used as text color
     - _Requirements: 44.1, 44.2, 44.3, 44.4, 44.5, 44.6_
 
-  - [ ] 24.3 Implement the SVG filter kit
+  - [x] 24.3 Implement the SVG filter kit
     - `components/kit/`: `SvgDefs`, `BrushButton`, `TornPanel`, `TornEdge`, `PhotoCard`, `Stamp`, `Grain`, `Vignette`, `Splatter` (3 original variants), `CinematicHero`, `InkRing`, `RedThread`; no raster grunge; component tests
     - _Requirements: 44.7, 44.8_
 
-  - [ ] 24.4 Implement motion presets and reduced-motion handling
+  - [x] 24.4 Implement motion presets and reduced-motion handling
     - `theme/motion.ts`, `useReducedMotion`, `MotionConfig reducedMotion="user"`: page transitions, reveal, stamp, ink spread, parallax, fog drift; reduced motion removes parallax, drift and spread and limits fades to 200 ms; flash-rate unit check for every preset
     - _Requirements: 44.11, 44.12, 44.13_
 

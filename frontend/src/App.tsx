@@ -25,6 +25,7 @@ import { getSocketClient } from './realtime/socket';
 import { isSecondaryView, resetNav, useNavStore } from './state/nav';
 import { currentScreen, useAppStore } from './state/store';
 import ConnectionNotice from './components/common/ConnectionNotice';
+import SvgDefs from './components/kit/SvgDefs';
 import Texture from './components/common/Texture';
 import AppShell, { type ShellVariant } from './components/shell/AppShell';
 import ProfilePage from './pages/ProfilePage';
@@ -33,6 +34,7 @@ import ReconnectingBanner from './components/common/ReconnectingBanner';
 export default function App() {
   return (
     <>
+      <SvgDefs />
       <Texture />
       <ReconnectingBanner />
       <AppScreens />
