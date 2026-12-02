@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { getErrorCopy } from '../components/common/errorCopy';
+import { BrushButton } from '../components/kit';
 import Loadout from '../components/lobby/Loadout';
 import MemberList from '../components/lobby/MemberList';
 import ReadyToggle from '../components/lobby/ReadyToggle';
@@ -71,14 +72,14 @@ export default function LobbyPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 p-8">
+    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 bg-gradient-to-b from-ink to-maroon/40 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
-        <p className="font-mono text-xs uppercase tracking-widest text-ash">Private transmission channel</p>
-        <h1 className="text-4xl font-semibold tracking-wide text-bone">THE FREQUENCY ROOM</h1>
+        <p className="font-serif text-base italic text-ash">Private transmission channel</p>
+        <h1 className="font-display text-5xl tracking-wide text-bone">THE FREQUENCY ROOM</h1>
       </header>
 
       {locked && (
-        <p role="status" className="rounded border border-warn px-4 py-2 font-mono text-warn">
+        <p role="status" className="border border-amber px-4 py-2 font-mono text-amber">
           FREQUENCY LOCKED. Countdown starting.
         </p>
       )}
@@ -116,20 +117,15 @@ export default function LobbyPage() {
 
       <div className="flex flex-wrap items-center justify-center gap-4">
         {matchmade && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void findNew()}
-            className="rounded border border-accent bg-surface px-4 py-2 text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60"
-          >
+          <BrushButton disabled={busy} onClick={() => void findNew()}>
             Find new match
-          </button>
+          </BrushButton>
         )}
         <button
           type="button"
           disabled={busy}
           onClick={() => run(() => getSocketClient().leaveRoom())}
-          className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         >
           Leave room
         </button>

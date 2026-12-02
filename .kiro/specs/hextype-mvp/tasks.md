@@ -665,7 +665,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `frontend/tests/e2e/`: a server launcher that starts backend and frontend with the test database and `HEXTYPE_INTEGRATION_DB=1` overrides, a screenshot helper (1280x800 and 1024x768), a contrast checker on computed colors, a flash-rate checker, a third-party request log, and cleanup of test players
     - _Requirements: 44.28_
 
-- [ ] 25. Arena in RED ROOM style (first screen)
+- [x] 25. Arena in RED ROOM style (first screen)
   - [x] 25.1 Timed HUD, windowed passage and lanes
     - `TypingArenaPage.tsx`, `components/arena/*`: 120 to 0 timer from `deadline_time` and the clock offset (amber in the last 10 s), windowed Passage_Area (about 3 lines, constant per-keystroke DOM work, bone caret, Mistakes in blood-text with tint and underline), thin red trail lanes scaled to the leader, local WPM, accuracy and correct chars next to the Passage_Area, no overlays over the Passage_Area, chrome hidden
     - _Requirements: 43.26, 43.27, 43.28, 44.6, 44.7, 44.14, 44.15, 44.16, 44.20_
@@ -674,37 +674,37 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `components/powers/*`, `EffectOverlay`: cursed-item cards with Alt+1 to Alt+4, Flip rotates only the Passage_Area, Double Tap armed marker "press again", Fog blurs text and not the caret, Phantom placeholder glyph as a Mistake; restrained state cues
     - _Requirements: 44.16, 44.20, 44.21_
 
-  - [-] 25.3 Real-browser check of the Arena
+  - [x] 25.3 Real-browser check of the Arena
     - Playwright: screenshots in each state (countdown, racing, last 10 s, each Effect, results hand-off), contrast and flash checks, DOM check that no overlay intersects the Passage_Area
     - _Requirements: 44.7, 44.13, 44.28_
 
 - [ ] 26. Landing and Username entry
-  - [ ] 26.1 Implement the landing "house" and the guest book
+  - [-] 26.1 Implement the landing "house" and the guest book
     - `LandingPage.tsx` with `CinematicHero`, serif headline, `BrushButton` FIND MATCH, Create room and Join with code, side rail with Coin balance and owned charges (real data only); `UsernameEntryPage.tsx` as a guest book; Playwright screenshots
     - _Requirements: 44.17, 44.18, 44.24_
 
 - [ ] 27. Searching and Match found
-  - [ ] 27.1 Implement the searching and match-found screens
+  - [-] 27.1 Implement the searching and match-found screens
     - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
     - _Requirements: 44.18_
 
 - [ ] 28. Lobby
-  - [ ] 28.1 Implement the lobby
+  - [-] 28.1 Implement the lobby
     - `LobbyPage.tsx`, `components/lobby/*`: Room_Code on a torn tag, 4 photo slots with "awaiting a soul", Ready as a `Stamp`, loadout, Find new match in a matchmade Room; Playwright screenshots
     - _Requirements: 44.19_
 
 - [ ] 29. Results
-  - [ ] 29.1 Implement "case closed"
+  - [-] 29.1 Implement "case closed"
     - `MatchResultsPage.tsx`, `components/results/*`: Winner `PhotoCard` with SURVIVOR `Stamp`, evidence-report table (rank, name, net WPM, accuracy, Correct_Chars, DNF, Coins with CAPPED marker), duration, rematch, Find new match, return; no Winner notice; Playwright screenshots
     - _Requirements: 43.23, 44.22_
 
-- [ ] 30. Armory
-  - [ ] 30.1 Implement "cursed relics"
+- [x] 30. Armory
+  - [x] 30.1 Implement "cursed relics"
     - `ShopPage.tsx`, `components/shop/*`: original SVG illustration per Power, torn price tag, purchase feedback, balance; Playwright screenshots
     - _Requirements: 44.23_
 
 - [ ] 31. Archive and Profile
-  - [ ] 31.1 Implement "case files" and the profile poster
+  - [-] 31.1 Implement "case files" and the profile poster
     - `StatisticsPage.tsx`, `components/stats/*` (pinned stats, file entries, WPM trend `RedThread` from FINISHED rows, themed empty state); `ProfilePage.tsx` as a "missing person" poster with sign-out confirmation; real data only; Playwright screenshots
     - _Requirements: 43.18, 44.23, 44.24_
 

@@ -47,15 +47,17 @@ export default function ShopPage() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-6 p-8">
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-maroon pb-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ash">Equipment cabinet</p>
-          <h1 className="text-4xl font-semibold tracking-wide text-bone">
-            ARMORY
-          </h1>
+          <p className="font-sans text-xs uppercase tracking-widest text-ash">Armory</p>
+          <h1 className="font-display text-5xl tracking-wide text-bone">CURSED RELICS<span className="sr-only"> — Armory</span></h1>
         </div>
         {shop && (
-          <p className="font-mono text-lg tabular-nums text-accent" data-testid="coin-balance">
+          <p
+            className="bg-surface-2 px-4 py-2 font-mono text-lg tabular-nums text-bone"
+            data-testid="coin-balance"
+            aria-live="polite"
+          >
             Coins: {shop.coin_balance}
           </p>
         )}
@@ -76,7 +78,7 @@ export default function ShopPage() {
       )}
 
       {shop && (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-6 sm:grid-cols-2">
           {shop.items.map((item) => (
             <ShopItem
               key={item.power}

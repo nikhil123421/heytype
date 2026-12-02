@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BrushButton } from '../kit';
 
 export interface RoomCodeDisplayProps {
   code: string;
@@ -6,6 +7,7 @@ export interface RoomCodeDisplayProps {
   shareable?: boolean;
 }
 
+/** The Room_Code on a torn tag hung from a string (Req 44.19). */
 export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisplayProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
 
@@ -20,22 +22,27 @@ export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisp
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-2">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Frequency</p>
-      <p
-        aria-label="Room code"
-        className="break-all font-mono text-5xl font-semibold tracking-widest text-accent tabular-nums"
-      >
-        {code}
-      </p>
+      <div data-testid="room-code-tag" className="flex flex-col items-center" style={{ transform: 'rotate(-2deg)' }}>
+        <span aria-hidden="true" className="block h-6 w-px bg-ash" />
+        <div className="relative min-w-0 border border-maroon bg-surface-3 px-8 pb-5 pt-6 text-center">
+          <span
+            aria-hidden="true"
+            className="absolute left-1/2 top-2 block h-3 w-3 -translate-x-1/2 rounded-full bg-ink ring-1 ring-ash"
+          />
+          <p className="font-mono text-xs uppercase tracking-widest text-ash">Frequency</p>
+          <p
+            aria-label="Room code"
+            className="break-all font-mono text-5xl font-semibold tracking-widest text-bone tabular-nums"
+          >
+            {code}
+          </p>
+        </div>
+      </div>
       {shareable && (
         <>
-          <button
-            type="button"
-            onClick={copy}
-            className="rounded border border-line bg-surface px-3 py-1 text-sm text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
+          <BrushButton variant="ghost" onClick={copy}>
             Copy code
-          </button>
+          </BrushButton>
           <p role="status" className="min-h-5 text-sm text-ash">
             {status === 'copied' && 'Code copied to the clipboard.'}
             {status === 'failed' && 'Could not copy. Select the code and copy it by hand.'}

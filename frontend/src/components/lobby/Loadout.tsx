@@ -11,11 +11,11 @@ export default function Loadout({ inventory, onOpenArmory }: LoadoutProps) {
   return (
     <section aria-label="Loadout" className="flex w-full max-w-md flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-mono text-xs uppercase tracking-widest text-ash">Loadout</h2>
+        <h2 className="font-serif text-lg italic text-bone">Loadout</h2>
         <button
           type="button"
           onClick={onOpenArmory}
-          className="text-sm text-accent underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="text-sm text-blood-text underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         >
           Open ARMORY
         </button>
@@ -24,10 +24,10 @@ export default function Loadout({ inventory, onOpenArmory }: LoadoutProps) {
         {POWERS.map((power) => (
           <li
             key={power}
-            className="flex items-center justify-between gap-2 rounded border border-line bg-surface px-3 py-2"
+            className="flex items-center justify-between gap-2 border border-maroon bg-surface-2 px-3 py-2"
           >
             <span className="flex min-w-0 items-center gap-2 text-sm text-bone">
-              <PowerIcon power={power} className="h-5 w-5 shrink-0 text-accent" />
+              <PowerIcon power={power} className="h-5 w-5 shrink-0 text-blood-text" />
               <span className="truncate">{POWER_NAMES[power]}</span>
             </span>
             <span className="font-mono tabular-nums text-bone" data-testid={`loadout-${power}`}>

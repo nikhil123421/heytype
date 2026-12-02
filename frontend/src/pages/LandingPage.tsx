@@ -1,10 +1,15 @@
 /**
- * THE BROADCAST STATION (Req 31.1, 31.3, 42.6).
- * Player: FIND MATCH is the dominant action; private rooms are secondary.
- * Guest: the same station feel with a TUNE IN path to username entry.
+ * THE HOUSE (Req 44.17, 44.24).
+ * Player: a cinematic hallway, a serif headline, one red brush-stroke FIND MATCH,
+ * Create room and Join with code as secondary actions, and a side rail with the
+ * Coin balance and owned Power_Charges (Game_Server data only).
+ * Guest: the same house with a TUNE IN path to the guest book.
  */
 import { useId, useState, type FormEvent } from 'react';
 import { getErrorCopy } from '../components/common/errorCopy';
+import BrushButton from '../components/kit/BrushButton';
+import TornPanel from '../components/kit/TornPanel';
+import HouseBackdrop from '../components/landing/HouseBackdrop';
 import { signalLabel } from '../components/shell/AppShell';
 import { findMatch } from '../realtime/matchmaking';
 import { getSocketClient } from '../realtime/socket';
@@ -22,7 +27,7 @@ export interface LandingPageProps {
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/;
 const CODE_CHARS = /[^ABCDEFGHJKMNPQRSTUVWXYZ23456789]/g;
 
-const toneText = { ok: 'text-accent', warn: 'text-warn', danger: 'text-danger' } as const;
+const toneText = { ok: 'text-ash', warn: 'text-amber', danger: 'text-blood-text' } as const;
 
 function copyText(code: string): string {
   const c = getErrorCopy(code);
@@ -32,40 +37,36 @@ function copyText(code: string): string {
 function Headline() {
   return (
     <header className="flex flex-col gap-4">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">
-        The Midnight Frequency / Broadcast station
-      </p>
-      <h1 className="font-sans text-5xl font-bold leading-[1.02] tracking-tight text-bone sm:text-6xl lg:text-7xl">
-        THE NIGHT
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">RED ROOM / The house</p>
+      <h1 className="font-serif text-5xl font-bold leading-[1.05] tracking-tight text-bone lg:text-7xl">
+        Someone is already
         <br />
-        IS STILL <span className="text-accent">YOUNG.</span>
+        inside the house.
       </h1>
       <p className="max-w-lg text-ash">
-        Another typist is out there, listening. Tune in, lock the frequency and race the same passage.
+        Another typist is waiting in the dark. Open the door, take your seat and race the same passage.
       </p>
     </header>
   );
 }
 
-function GuestStation() {
+function GuestHouse() {
   const go = useNavStore((s) => s.go);
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-5xl flex-col justify-center gap-10 px-4 py-10 sm:px-8">
-      <Headline />
-      <div>
-        <button
-          type="button"
-          onClick={() => go('username')}
-          className="t-fast rounded border border-accent bg-accent px-10 py-4 font-sans text-lg font-bold tracking-widest text-bg hover:bg-bone focus-visible:bg-bone"
-        >
-          TUNE IN
-        </button>
-      </div>
-    </main>
+    <HouseBackdrop>
+      <main className="mx-auto flex min-h-[70vh] w-full max-w-6xl flex-col justify-center gap-10 px-4 py-10 sm:px-8">
+        <Headline />
+        <div>
+          <BrushButton onClick={() => go('username')} className="px-12 py-4 text-lg">
+            TUNE IN
+          </BrushButton>
+        </div>
+      </main>
+    </HouseBackdrop>
   );
 }
 
-function PlayerStation({ username, coinBalance, onSignOut }: { username: string; coinBalance: number; onSignOut?: () => void }) {
+function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; coinBalance: number; onSignOut?: () => void }) {
   const status = useAppStore((s) => s.connection.status);
   const inventory = useAppStore((s) => s.session.inventory);
   const charges = Object.values(inventory).reduce<number>((a, n) => a + (n ?? 0), 0);
@@ -126,107 +127,105 @@ function PlayerStation({ username, coinBalance, onSignOut }: { username: string;
     }
   }
 
-  const secondary =
-    't-fast rounded border border-line bg-surface px-6 py-3 font-sans text-sm font-medium tracking-widest text-bone hover:bg-raised focus-visible:bg-raised disabled:opacity-60';
-
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-10 px-4 py-10 sm:px-8">
-      <Headline />
+    <HouseBackdrop>
+      <main className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-10">
+          <Headline />
 
-      <section aria-label="Find a match" className="flex flex-col items-start gap-2">
-        <button
-          type="button"
-          onClick={find}
-          disabled={busy}
-          className="t-fast w-full rounded border border-accent bg-accent px-10 py-5 font-sans text-xl font-bold tracking-widest text-bg hover:bg-bone focus-visible:bg-bone disabled:opacity-60 sm:w-auto"
-        >
-          FIND MATCH
-        </button>
-        <p className="text-sm text-ash">Public 1 vs 1. You are paired with the next searching typist.</p>
-        {matchError && (
-          <p role="alert" className="text-sm text-danger">
-            {matchError}
-          </p>
-        )}
-      </section>
-
-      <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section aria-label="Private room" className="flex flex-col gap-4 rounded border border-line bg-surface p-5">
-          <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">
-            Private room
-          </h2>
-          <div className="flex flex-col items-start gap-2">
-            <button type="button" onClick={create} disabled={busy} className={secondary}>
-              CREATE PRIVATE ROOM
-            </button>
-            {createError && (
-              <p role="alert" className="text-sm text-danger">
-                {createError}
+          <section aria-label="Find a match" className="flex flex-col items-start gap-2">
+            <BrushButton onClick={find} disabled={busy} className="px-14 py-5 text-xl">
+              FIND MATCH
+            </BrushButton>
+            <p className="text-sm text-ash">Public 1 vs 1. You are paired with the next searching typist.</p>
+            {matchError && (
+              <p role="alert" className="text-sm text-blood-text">
+                {matchError}
               </p>
             )}
-          </div>
-          <form onSubmit={join} noValidate className="flex flex-col gap-2">
-            <label htmlFor={inputId} className="text-sm text-ash">
-              Room code
-            </label>
-            <div className="flex flex-wrap gap-2">
-              <input
-                id={inputId}
-                name="room_code"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={6}
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(CODE_CHARS, ''))}
-                aria-invalid={joinError !== null}
-                aria-describedby={joinError ? joinErrId : undefined}
-                placeholder="ABC234"
-                className="w-40 rounded border border-line bg-bg px-3 py-3 font-mono text-lg uppercase tracking-widest text-bone placeholder:text-ash"
-              />
-              <button type="submit" disabled={busy} className={secondary}>
-                JOIN ROOM
-              </button>
+          </section>
+
+          <section aria-label="Private room" className="flex max-w-xl flex-col gap-4 bg-surface-1/90 p-5">
+            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Private room</h2>
+            <div className="flex flex-col items-start gap-2">
+              <BrushButton variant="ghost" onClick={create} disabled={busy} className="text-sm">
+                CREATE PRIVATE ROOM
+              </BrushButton>
+              {createError && (
+                <p role="alert" className="text-sm text-blood-text">
+                  {createError}
+                </p>
+              )}
             </div>
-            {joinError && (
-              <p id={joinErrId} role="alert" className="text-sm text-danger">
-                {joinError}
-              </p>
-            )}
-          </form>
-        </section>
+            <form onSubmit={join} noValidate className="flex flex-col gap-2">
+              <label htmlFor={inputId} className="text-sm text-ash">
+                Room code
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  id={inputId}
+                  name="room_code"
+                  type="text"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={6}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase().replace(CODE_CHARS, ''))}
+                  aria-invalid={joinError !== null}
+                  aria-describedby={joinError ? joinErrId : undefined}
+                  placeholder="ABC234"
+                  className="w-40 border border-maroon bg-surface-3 px-3 py-3 font-mono text-lg uppercase tracking-widest text-bone placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
+                />
+                <BrushButton type="submit" variant="ghost" disabled={busy} className="text-sm">
+                  JOIN ROOM
+                </BrushButton>
+              </div>
+              {joinError && (
+                <p id={joinErrId} role="alert" className="text-sm text-blood-text">
+                  {joinError}
+                </p>
+              )}
+            </form>
+          </section>
+        </div>
 
-        <section aria-label="Station status" className="flex flex-col gap-3 rounded border border-line bg-surface p-5">
-          <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Station</h2>
-          <p className="text-bone">
-            Operator <span className="font-semibold text-accent">{username}</span>
-          </p>
-          <dl className="grid grid-cols-2 gap-2 text-sm">
-            <dt className="text-ash">Coins</dt>
-            <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-coins">
-              {coinBalance}
-            </dd>
-            <dt className="text-ash">Charges</dt>
-            <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-charges">
-              {charges}
-            </dd>
-          </dl>
-          <p data-testid="landing-signal" className={`font-mono text-xs tracking-widest ${toneText[signal.tone]}`}>
-            {signal.text}
-          </p>
-          {onSignOut && (
-            <button type="button" className="self-start text-sm text-ash underline" onClick={onSignOut}>
-              Forget me
-            </button>
-          )}
-        </section>
-      </div>
-    </main>
+        <aside aria-label="Side rail" className="lg:pt-24">
+          <TornPanel edges={['top', 'bottom']} className="flex flex-col gap-3 px-5 py-8">
+            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Resident</h2>
+            <p className="break-words text-bone">
+              <span className="font-semibold">{username}</span>
+            </p>
+            <dl className="grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-ash">Coins</dt>
+              <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-coins">
+                {coinBalance}
+              </dd>
+              <dt className="text-ash">Charges</dt>
+              <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-charges">
+                {charges}
+              </dd>
+            </dl>
+            <p data-testid="landing-signal" className={`font-mono text-xs tracking-widest ${toneText[signal.tone]}`}>
+              {signal.text}
+            </p>
+            {onSignOut && (
+              <button
+                type="button"
+                className="self-start text-sm text-ash underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
+                onClick={onSignOut}
+              >
+                Forget me
+              </button>
+            )}
+          </TornPanel>
+        </aside>
+      </main>
+    </HouseBackdrop>
   );
 }
 
 export default function LandingPage({ username, coinBalance = 0, onSignOut }: LandingPageProps) {
-  if (username === null) return <GuestStation />;
-  return <PlayerStation username={username} coinBalance={coinBalance} onSignOut={onSignOut} />;
+  if (username === null) return <GuestHouse />;
+  return <PlayerHouse username={username} coinBalance={coinBalance} onSignOut={onSignOut} />;
 }

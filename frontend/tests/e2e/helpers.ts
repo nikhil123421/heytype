@@ -127,6 +127,8 @@ export async function checkContrast(page: Page, scope?: string): Promise<Contras
       const el = n.parentElement;
       if (!text || !el || seen.has(el)) continue;
       if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) continue;
+      // WCAG 1.4.3 exempts text in inactive (disabled) user interface components.
+      if (el.closest('button:disabled, input:disabled, select:disabled, textarea:disabled, fieldset:disabled')) continue;
       const cs = getComputedStyle(el);
       const rect = el.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1 || cs.display === 'none' || cs.visibility === 'hidden') continue;

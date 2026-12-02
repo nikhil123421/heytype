@@ -1,5 +1,8 @@
+import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { RedThread } from '../components/kit';
 import OpponentCard from '../components/matchmaking/OpponentCard';
+import { useMotionPresets } from '../hooks/useMotionPresets';
 import { useAppStore } from '../state/store';
 
 /**
@@ -22,6 +25,7 @@ export default function MatchFoundPage() {
   const found = useAppStore((s) => s.matchmaking.found);
   const username = useAppStore((s) => s.session.username);
   const offset = useAppStore((s) => s.connection.clockOffsetMs);
+  const { presets } = useMotionPresets();
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -33,22 +37,40 @@ export default function MatchFoundPage() {
   const remaining = secondsToStart(found, offset, now);
 
   return (
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
+    <main className="mx-auto flex min-h-[70vh] w-full max-w-4xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
       <p className="font-mono text-xs uppercase tracking-widest text-ash">Match found</p>
-      <h1 className="font-sans text-4xl font-bold tracking-wide text-accent sm:text-5xl">FREQUENCY LOCKED</h1>
+      <h1 className="font-display text-4xl tracking-wide text-bone sm:text-5xl">THE ROOM IS FULL</h1>
 
-      <div className="flex w-full flex-col items-stretch gap-4 sm:flex-row">
+      <motion.div
+        className="flex w-full items-center gap-2"
+        variants={presets.reveal.variants}
+        initial="hidden"
+        animate="visible"
+      >
         <OpponentCard role="you" username={username ?? 'You'} />
+        <div className="relative flex w-24 shrink-0 items-center justify-center" data-testid="vs-slash">
+          <RedThread
+            points={[
+              { x: 70, y: 10 },
+              { x: 30, y: 90 },
+            ]}
+            width={100}
+            height={100}
+            pins={false}
+            className="absolute inset-0 h-full"
+          />
+          <span className="relative bg-ink px-2 font-display text-4xl text-bone">VS</span>
+        </div>
         <OpponentCard role="opponent" username={found.opponentUsername} />
-      </div>
+      </motion.div>
 
       <p role="status" data-testid="start-indicator" className="font-mono text-lg text-bone">
         {remaining > 0 ? (
           <>
-            Race begins in <span className="tabular-nums text-warn">{remaining}</span>
+            Race begins in <span className="tabular-nums">{remaining}</span>
           </>
         ) : (
-          'Opening the transmission'
+          'Opening the door'
         )}
       </p>
       <p className="text-xs text-ash">No Ready step. The countdown starts on its own.</p>

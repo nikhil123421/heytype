@@ -1,3 +1,5 @@
+import { Stamp } from '../kit';
+
 export interface ReadyToggleProps {
   /** Server-confirmed value from the store. */
   ready: boolean;
@@ -6,6 +8,7 @@ export interface ReadyToggleProps {
   onToggle: (next: boolean) => void;
 }
 
+/** Ready as a red stamp. The state is always carried by the visible text label too (Req 44.3). */
 export default function ReadyToggle({ ready, busy = false, disabled = false, onToggle }: ReadyToggleProps) {
   return (
     <button
@@ -14,11 +17,20 @@ export default function ReadyToggle({ ready, busy = false, disabled = false, onT
       aria-checked={ready}
       disabled={busy || disabled}
       onClick={() => onToggle(!ready)}
-      className={`rounded border px-6 py-3 text-bone hover:bg-raised focus:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60 ${
-        ready ? 'border-accent bg-raised' : 'border-line bg-surface'
-      }`}
+      className="flex min-h-[44px] flex-col items-center gap-3 border border-dashed border-maroon bg-surface-2 px-8 py-4 text-bone hover:bg-surface-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-bone disabled:opacity-60"
     >
-      {ready ? 'Ready. Click to wait' : 'Click when ready'}
+      <span aria-hidden="true" className="flex h-14 items-center">
+        {ready ? (
+          <Stamp rotate={-6}>Ready</Stamp>
+        ) : (
+          <span className="border-4 border-dashed border-ash px-4 py-1 font-sans text-2xl font-extrabold uppercase tracking-widest text-ash">
+            Ready
+          </span>
+        )}
+      </span>
+      <span className="font-sans text-sm font-semibold uppercase tracking-wider">
+        {ready ? 'Ready. Click to wait' : 'Click when ready'}
+      </span>
     </button>
   );
 }

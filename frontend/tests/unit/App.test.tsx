@@ -130,7 +130,7 @@ describe('App', () => {
 
     it('FIND MATCH shows the searching screen with elapsed time, and Cancel returns to the landing', async () => {
       fireEvent.click(await ready());
-      expect(await screen.findByRole('heading', { name: 'SEARCHING FOR ANOTHER SIGNAL' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'SUMMONING AN OPPONENT' })).toBeInTheDocument();
       expect(socketMock.emitAck).toHaveBeenCalledWith('find_match', {});
       expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:03');
 
@@ -150,13 +150,13 @@ describe('App', () => {
           server_time_ms: Date.now(),
         });
       });
-      expect(screen.getByRole('heading', { name: 'FREQUENCY LOCKED' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
       expect(screen.getByTestId('opponent-username')).toHaveTextContent('Bob_2');
 
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('button', { name: 'ARMORY' }));
       expect(screen.getByRole('heading', { name: /armory/i })).toBeInTheDocument();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('button', { name: 'PLAY' }));
-      expect(screen.getByRole('heading', { name: 'FREQUENCY LOCKED' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
 
       act(() => {
         useAppStore.getState().applyRoomState({
@@ -166,7 +166,7 @@ describe('App', () => {
           current_match_id: null,
         });
       });
-      expect(screen.getByRole('heading', { name: 'FREQUENCY LOCKED' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
       act(() => {
         useAppStore.getState().applyMatchCountdown({
           match_id: 'm1',

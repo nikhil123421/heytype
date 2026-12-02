@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { logout, me } from '../api/auth';
 import { ApiError } from '../api/client';
 import { getInventory } from '../api/shop';
+import MissingPoster from '../components/profile/MissingPoster';
 import InventoryList from '../components/profile/InventoryList';
 import SignOutPanel from '../components/profile/SignOutPanel';
 import { useNavStore } from '../state/nav';
@@ -47,36 +48,22 @@ export default function ProfilePage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-3xl flex-col gap-6 p-8">
-      <header className="border-b border-line pb-4">
-        <p className="font-mono text-xs uppercase tracking-widest text-ash">Operator credentials</p>
-        <h1 className="text-4xl font-semibold tracking-wide text-bone">
+    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-3xl flex-col gap-8 p-8">
+      <header className="border-b border-maroon pb-4">
+        <p className="font-sans text-xs uppercase tracking-widest text-ash">Operator credentials</p>
+        <h1 className="font-display text-5xl tracking-wide text-bone">
           PROFILE<span className="sr-only"> - Operator</span>
         </h1>
       </header>
 
-      <section aria-label="Operator" className="flex flex-col gap-4 rounded border border-line bg-surface p-6">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ash">Operator</p>
-          <p className="text-3xl font-semibold text-accent" data-testid="profile-username">
-            {username}
-          </p>
-        </div>
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest text-ash">Coins</p>
-          <p className="font-mono text-2xl tabular-nums text-bone" data-testid="profile-balance">
-            {coinBalance}
-          </p>
-        </div>
-      </section>
-
+      <MissingPoster username={username} coinBalance={coinBalance} />
       {loading && (
         <p role="status" className="text-ash">
           Tuning in...
         </p>
       )}
       {loadError && (
-        <div role="alert" className="flex flex-col items-start gap-2 text-danger">
+        <div role="alert" className="flex flex-col items-start gap-2 text-blood-text">
           <p>{loadError}</p>
           <button type="button" className="underline hover:text-bone focus-visible:text-bone" onClick={() => void load()}>
             Try again
@@ -85,7 +72,7 @@ export default function ProfilePage() {
       )}
 
       <section aria-label="Inventory" className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold text-bone">Inventory</h2>
+        <h2 className="font-serif text-2xl font-semibold text-bone">Inventory</h2>
         <InventoryList inventory={inventory} />
       </section>
 

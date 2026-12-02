@@ -1,15 +1,12 @@
 import { useCallback, useState } from 'react';
 import { getMatches } from '../api/stats';
-import FinishAnnouncement from '../components/results/FinishAnnouncement';
 import ResultsTable, { CappedMarker } from '../components/results/ResultsTable';
 import { formatDuration } from '../components/results/format';
-import WinnerAnnouncement from '../components/results/WinnerAnnouncement';
+import WinnerCard from '../components/results/WinnerCard';
+import { BrushButton, TornPanel } from '../components/kit';
 import { findMatch } from '../realtime/matchmaking';
 import { getSocketClient } from '../realtime/socket';
 import { useAppStore } from '../state/store';
-
-const btn =
-  'rounded border px-4 py-2 font-mono text-sm uppercase tracking-widest focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50';
 
 /** Results / Transmission Archived (Req 31.5, 31.13, 32.3, 9.2, 9.8, 6.5, 42.17). */
 export default function MatchResultsPage() {
@@ -83,10 +80,8 @@ export default function MatchResultsPage() {
 
   if (!results) {
     return (
-      <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-4xl flex-col items-center justify-center gap-4 p-8">
-        <h1 className="text-4xl font-semibold text-bone">
-          Transmission Archived
-        </h1>
+      <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-4 p-8">
+        <h1 className="font-display text-5xl text-bone">Transmission Archived</h1>
         <p role="status" className="text-ash">Tallying the dead…</p>
       </main>
     );
@@ -100,31 +95,42 @@ export default function MatchResultsPage() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-4xl flex-col gap-6 p-8">
-      <header className="border-b border-line pb-4">
+    <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-6 p-8 text-bone">
+      <header className="border-b border-maroon pb-4">
         <p className="font-mono text-xs uppercase tracking-widest text-ash">
-          Race complete
-          <span data-testid="match-duration" className="ml-3 tabular-nums">
+          Case closed
+          <span className="mx-2" aria-hidden="true">/</span>
+          Duration
+          <span data-testid="match-duration" className="ml-2 tabular-nums">
             {formatDuration(results.match_duration_seconds)}
           </span>
         </p>
-        <h1 className="text-4xl font-semibold tracking-wide text-bone">
-          Transmission Archived
-        </h1>
+        <h1 className="font-display text-5xl tracking-wide text-bone">Transmission Archived</h1>
+        {own && (
+          <p data-testid="own-verdict" className="mt-2 font-serif text-xl text-bone">
+            {own.result === 'FINISHED'
+              ? 'You held the line until the clock ran out.'
+              : 'You left the broadcast early. Your spirit lingers.'}
+          </p>
+        )}
       </header>
-      <WinnerAnnouncement winnerName={winnerName} />
-      {own && <FinishAnnouncement finished={own.result === 'FINISHED'} />}
-      <ResultsTable
-        rows={results.players}
-        winnerId={results.winner_id}
-        usernames={usernames}
-        coinOverrides={coinOverrides}
-        ownPlayerId={ownId}
-      />
+      <div className="grid grid-cols-[18rem_minmax(0,1fr)] items-start gap-8">
+        <WinnerCard winnerName={winnerName} />
+        <TornPanel edges={['top', 'bottom']} className="px-4 py-6">
+          <p className="mb-2 font-mono text-xs uppercase tracking-widest text-ash">Evidence report</p>
+          <ResultsTable
+            rows={results.players}
+            winnerId={results.winner_id}
+            usernames={usernames}
+            coinOverrides={coinOverrides}
+            ownPlayerId={ownId}
+          />
+        </TornPanel>
+      </div>
       {own && (
         <section
           aria-label="Your reward"
-          className="flex items-baseline gap-3 rounded border border-line bg-surface p-4"
+          className="flex items-baseline gap-3 bg-surface-2 p-4"
         >
           <span className="font-mono text-xs uppercase tracking-widest text-ash">
             Coins received
@@ -143,40 +149,25 @@ export default function MatchResultsPage() {
           </button>
         </div>
       )}
-      {refreshError && <p role="alert" className="text-danger">{refreshError}</p>}
+      {refreshError && <p role="alert" className="text-blood-text">{refreshError}</p>}
       <p className="text-ash">
         The room returns to the lobby automatically after 30 seconds, or as soon as someone
         requests a rematch.
       </p>
       <div className="flex flex-wrap gap-4">
-        <button
-          type="button"
-          className={`${btn} border-accent text-accent`}
-          onClick={rematch}
-          disabled={rematchSent || busy}
-        >
+        <BrushButton onClick={rematch} disabled={rematchSent || busy}>
           {rematchSent ? 'Rematch requested' : 'Rematch'}
-        </button>
+        </BrushButton>
         {matchmade && (
-          <button
-            type="button"
-            className={`${btn} border-line text-bone`}
-            onClick={findNewMatch}
-            disabled={busy}
-          >
+          <BrushButton variant="ghost" onClick={findNewMatch} disabled={busy}>
             Find new match
-          </button>
+          </BrushButton>
         )}
-        <button
-          type="button"
-          className={`${btn} border-line text-ash`}
-          onClick={returnToStation}
-          disabled={busy}
-        >
+        <BrushButton variant="ghost" onClick={returnToStation} disabled={busy}>
           Return to station
-        </button>
+        </BrushButton>
       </div>
-      {actionError && <p role="alert" className="text-danger">{actionError}</p>}
+      {actionError && <p role="alert" className="text-blood-text">{actionError}</p>}
     </main>
   );
 }

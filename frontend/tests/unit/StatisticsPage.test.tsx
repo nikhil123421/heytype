@@ -85,12 +85,27 @@ describe('StatisticsPage', () => {
       matches: [row(), row({ match_id: 'm2', date: '2024-05-02T12:00:00Z', wpm: 80 })],
     });
     render(<StatisticsPage />);
-    const svg = await screen.findByRole('img', { name: 'WPM trend' });
-    expect(svg.querySelector('desc')?.textContent).toMatch(/last 2 races/);
-    expect(screen.getByTestId('wpm-sparkline-line').getAttribute('points')?.split(' ')).toHaveLength(2);
+    await screen.findByRole('img', { name: 'WPM trend' });
+    expect(screen.getByTestId('wpm-trend-desc').textContent).toMatch(/last 2 finished races/);
+    expect(screen.getAllByTestId('red-thread')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-testid="red-thread"] circle')).toHaveLength(2);
   });
 
-  it('hides the sparkline with fewer than 2 WPM points', async () => {
+  it('builds the trend from FINISHED rows only, never DNF rows (Req 43.18)', async () => {
+    statsMock.mockResolvedValue(stats);
+    matchesMock.mockResolvedValue({
+      matches: [
+        row({ match_id: 'a', date: '2024-05-01T12:00:00Z', wpm: 50 }),
+        row({ match_id: 'b', date: '2024-05-02T12:00:00Z', wpm: 99, result: 'DNF' }),
+        row({ match_id: 'c', date: '2024-05-03T12:00:00Z', wpm: 70 }),
+      ],
+    });
+    render(<StatisticsPage />);
+    await screen.findByRole('img', { name: 'WPM trend' });
+    expect(document.querySelectorAll('[data-testid="red-thread"] circle')).toHaveLength(2);
+    expect(screen.getByTestId('wpm-trend-desc').textContent).toMatch(/from 50\.0 to 70\.0, low 50\.0, high 70\.0/);
+  });
+  it('hides the trend with fewer than 2 WPM points', async () => {
     statsMock.mockResolvedValue(stats);
     matchesMock.mockResolvedValue({ matches: [row(), row({ match_id: 'm2', wpm: null })] });
     render(<StatisticsPage />);

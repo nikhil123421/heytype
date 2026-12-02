@@ -49,10 +49,27 @@ describe('LobbyPage', () => {
     expect(screen.getByText(/2 to 4 members are all ready/i)).toBeInTheDocument();
   });
 
-  it('shows AWAITING SIGNAL for empty slots', () => {
+  it('shows "awaiting a soul" for empty slots', () => {
     render(<LobbyPage />);
     expect(screen.getAllByTestId('empty-slot')).toHaveLength(2);
-    expect(screen.getAllByText('AWAITING SIGNAL')).toHaveLength(2);
+    expect(screen.getAllByText('awaiting a soul')).toHaveLength(2);
+  });
+
+  it('puts the Room_Code on a tag and shows the Ready stamp with a text label only when ready', () => {
+    render(<LobbyPage />);
+    expect(screen.getByTestId('room-code-tag')).toHaveTextContent('ABC234');
+    expect(screen.queryByTestId('stamp')).toBeNull();
+    expect(screen.getByRole('switch')).toHaveTextContent('Click when ready');
+    act(() => {
+      useAppStore.getState().applyRoomState({
+        room_code: 'ABC234',
+        room_state: 'LOBBY',
+        members: members(true),
+        current_match_id: null,
+      });
+    });
+    expect(screen.getByTestId('stamp')).toHaveTextContent('Ready');
+    expect(screen.getByRole('switch')).toHaveTextContent('Ready. Click to wait');
   });
 
   it('shows READY text for a ready member', () => {

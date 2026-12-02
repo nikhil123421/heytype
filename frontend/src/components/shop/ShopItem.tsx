@@ -1,8 +1,13 @@
+import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
+import { useMotionPresets } from '../../hooks/useMotionPresets';
 import type { PurchaseBody, PurchaseRequestBody, ShopItemBody } from '../../types/domain';
-import { POWER_NAMES, PowerIcon } from './powerInfo';
+import { BrushButton, Stamp, TornPanel } from '../kit';
+import { POWER_NAMES } from './powerInfo';
+import PriceTag from './PriceTag';
 import QuantityPicker, { clampQuantity } from './QuantityPicker';
+import RelicArt from './RelicArt';
 
 /** Themed copy per error code (Req 32.7). */
 export const PURCHASE_ERROR_MESSAGES: Record<string, string> = {
@@ -26,6 +31,7 @@ export function newPurchaseId(): string {
   return crypto.randomUUID().replace(/[{}]/g, '');
 }
 
+/** One cursed relic: illustration, torn price tag, quantity, purchase and feedback (Req 44.23). */
 export default function ShopItem({
   item,
   owned,
@@ -44,6 +50,7 @@ export default function ShopItem({
   const [error, setError] = useState<string | null>(null);
   const [acquired, setAcquired] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const { presets } = useMotionPresets();
   // One Purchase_Id per purchase intent; reused only when retrying after a network error.
   const intent = useRef<{ id: string; quantity: number } | null>(null);
 
@@ -73,74 +80,78 @@ export default function ShopItem({
   }
 
   return (
-    <li
-      className="flex min-w-0 flex-col gap-4 rounded-sm border border-line bg-surface p-5 transition-colors hover:bg-raised focus-within:bg-raised"
-      data-testid={`shop-item-${item.power}`}
-    >
-      <div className="flex items-center gap-3 text-accent">
-        <PowerIcon power={item.power} />
-        <h2 className="text-xl font-semibold text-bone">{name}</h2>
-      </div>
-      <p className="text-sm leading-relaxed text-bone">{item.description}</p>
-      <dl className="grid grid-cols-3 gap-2 border-y border-line py-3 text-xs uppercase tracking-widest text-ash">
-        <div>
-          <dt>Duration</dt>
-          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
-            {item.duration_seconds} s
-          </dd>
+    <li className="min-w-0 pb-3" data-testid={`shop-item-${item.power}`}>
+      <TornPanel className="flex h-full flex-col" edges={['bottom']}>
+        <RelicArt power={item.power} />
+        <div className="flex flex-1 flex-col gap-4 p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-serif text-2xl font-semibold text-bone">{name}</h2>
+            <PriceTag price={item.price} />
+          </div>
+          <p className="font-sans text-sm leading-relaxed text-bone">{item.description}</p>
+          <dl className="grid grid-cols-2 gap-2 border-y border-maroon py-3 font-sans text-xs uppercase tracking-widest text-ash">
+            <div>
+              <dt>Duration</dt>
+              <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
+                {item.duration_seconds} s
+              </dd>
+            </div>
+            <div>
+              <dt>Owned</dt>
+              <dd className="mt-1 font-mono text-sm tracking-normal tabular-nums text-bone">
+                <span aria-hidden="true" className="sr-only">
+                  OWNED{' '}
+                </span>
+                <span data-testid={`owned-${item.power}`}>{owned}</span>
+              </dd>
+            </div>
+          </dl>
+          <QuantityPicker
+            label={name}
+            value={quantity}
+            onChange={(n) => {
+              setQuantity(clampQuantity(n));
+              setAcquired(false);
+            }}
+            disabled={busy || disabled}
+          />
+          <BrushButton
+            className="w-full font-mono tabular-nums normal-case"
+            disabled={busy || disabled || !affordable}
+            onClick={() => void buy()}
+          >
+            {busy ? 'Bargaining...' : `Buy for ${total} Coins`}
+          </BrushButton>
+          <p className="font-sans text-xs uppercase tracking-widest text-ash">
+            Balance <span className="font-mono tabular-nums text-bone">{balance}</span>
+          </p>
+          {!affordable && <p className="text-sm text-ash">Not enough Coins.</p>}
+          {acquired && (
+            <motion.div
+              role="status"
+              data-testid={`acquired-${item.power}`}
+              variants={presets.stamp.variants}
+              initial="hidden"
+              animate="visible"
+            >
+              <Stamp className="!border-2 !px-3 !text-base" rotate={-4}>
+                ACQUIRED
+              </Stamp>
+              <span className="sr-only"> {name} added to your satchel.</span>
+            </motion.div>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-blood-text">
+              {error}
+            </p>
+          )}
+          {blocked && (
+            <p className="text-xs uppercase tracking-widest text-amber">
+              Armory sealed during a race. Return after the match.
+            </p>
+          )}
         </div>
-        <div>
-          <dt>Price</dt>
-          <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
-            {item.price} Coins
-          </dd>
-        </div>
-        <div>
-          <dt>Owned</dt>
-          <dd className="mt-1 font-mono text-sm tracking-normal tabular-nums text-accent">
-            <span aria-hidden="true" className="sr-only">
-              OWNED{' '}
-            </span>
-            <span data-testid={`owned-${item.power}`}>{owned}</span>
-          </dd>
-        </div>
-      </dl>
-      <QuantityPicker
-        label={name}
-        value={quantity}
-        onChange={(n) => {
-          setQuantity(clampQuantity(n));
-          setAcquired(false);
-        }}
-        disabled={busy || disabled}
-      />
-      <button
-        type="button"
-        className="rounded-sm border border-accent bg-transparent px-4 py-2 font-mono text-sm tabular-nums text-accent hover:bg-raised focus-visible:bg-raised disabled:cursor-not-allowed disabled:border-line disabled:text-ash"
-        disabled={busy || disabled || !affordable}
-        onClick={() => void buy()}
-      >
-        {busy ? 'Bargaining...' : `Buy for ${total} Coins`}
-      </button>
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">
-        Balance <span className="tabular-nums text-bone">{balance}</span>
-      </p>
-      {!affordable && <p className="text-sm text-ash">Not enough Coins.</p>}
-      {acquired && (
-        <p role="status" className="font-mono text-sm uppercase tracking-widest text-accent">
-          Acquired
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      {blocked && (
-        <p className="text-xs uppercase tracking-widest text-warn">
-          Armory sealed during a race. Return after the match.
-        </p>
-      )}
+      </TornPanel>
     </li>
   );
 }

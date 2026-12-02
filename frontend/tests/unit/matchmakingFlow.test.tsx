@@ -123,7 +123,7 @@ async function boot() {
 
 async function startSearch() {
   await click(screen.getByRole('button', { name: 'FIND MATCH' }));
-  expect(screen.getByRole('heading', { name: 'SEARCHING FOR ANOTHER SIGNAL' })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'SUMMONING AN OPPONENT' })).toBeInTheDocument();
 }
 
 function matchFound() {
@@ -165,16 +165,16 @@ describe('matchmaking flow (real App, fake socket)', () => {
     await click(screen.getByRole('button', { name: 'CANCEL SEARCH' }));
     expect(emittedEvents()).toContain('cancel_match_search');
     expect(screen.getByRole('button', { name: 'FIND MATCH' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'SEARCHING FOR ANOTHER SIGNAL' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'SUMMONING AN OPPONENT' })).not.toBeInTheDocument();
   });
 
-  it('match_found shows FREQUENCY LOCKED with the opponent, then the arena countdown with no Ready step', async () => {
+  it('match_found shows THE ROOM IS FULL with the opponent, then the arena countdown with no Ready step', async () => {
     await boot();
     await startSearch();
 
     await push('match_found', matchFound());
     await push('room_state', roomState('LOBBY'));
-    expect(screen.getByRole('heading', { name: 'FREQUENCY LOCKED' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
     expect(screen.getByTestId('opponent-username')).toHaveTextContent('Bob_2');
     expect(screen.getByTestId('start-indicator')).toHaveTextContent(/Race begins in/);
     expect(screen.queryByRole('button', { name: /ready/i })).not.toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('matchmaking flow (real App, fake socket)', () => {
     await push('room_state', roomState('COUNTDOWN', 'm1'));
     expect(screen.getByRole('heading', { name: /arena/i })).toBeInTheDocument();
     expect(screen.getByTestId('countdown-digit')).toHaveTextContent('3');
-    expect(screen.queryByRole('heading', { name: 'FREQUENCY LOCKED' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'THE ROOM IS FULL' })).not.toBeInTheDocument();
     // The player never sent a Ready action.
     expect(emittedEvents()).not.toContain('toggle_ready');
   });
@@ -203,7 +203,7 @@ describe('matchmaking flow (real App, fake socket)', () => {
     await push('match_found', matchFound());
     await push('room_state', roomState('LOBBY'));
     await settle(4000);
-    expect(screen.getByRole('heading', { name: 'FREQUENCY LOCKED' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
 
     // Server deletes the Matchmade_Room and re-queues the remaining Player (Req 42.14).
     await push('match_search_status', {
@@ -212,8 +212,8 @@ describe('matchmaking flow (real App, fake socket)', () => {
       server_time_ms: Date.now(),
       reason: 'opponent_left',
     });
-    expect(screen.getByRole('heading', { name: 'SEARCHING FOR ANOTHER SIGNAL' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'FREQUENCY LOCKED' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'SUMMONING AN OPPONENT' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'THE ROOM IS FULL' })).not.toBeInTheDocument();
     expect(screen.getByTestId('opponent-left')).toBeInTheDocument();
     // 5 s before the first search began plus 4 s since: the place in line is kept.
     expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:09');
@@ -259,7 +259,7 @@ describe('matchmaking flow (real App, fake socket)', () => {
     await click(screen.getByRole('button', { name: /find new match/i }));
 
     expect(emittedEvents()).toEqual(['leave_room', 'find_match']);
-    expect(screen.getByRole('heading', { name: 'SEARCHING FOR ANOTHER SIGNAL' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'SUMMONING AN OPPONENT' })).toBeInTheDocument();
     expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:05');
   });
 });

@@ -2241,6 +2241,11 @@
         "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796174921329
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175947395
       }
     ],
     "26.1 Implement the landing \"house\" and the guest book": [
@@ -2248,6 +2253,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104505458
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175964232
       }
     ],
     "27.1 Implement the searching and match-found screens": [
@@ -2255,6 +2265,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104505957
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175964852
       }
     ],
     "28.1 Implement the lobby": [
@@ -2262,6 +2277,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104506627
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175966247
       }
     ],
     "29.1 Implement \"case closed\"": [
@@ -2269,6 +2289,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104507125
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175967162
       }
     ],
     "30.1 Implement \"cursed relics\"": [
@@ -2276,6 +2301,16 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104507542
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175967577
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796186619787
       }
     ],
     "31.1 Implement \"case files\" and the profile poster": [
@@ -2283,6 +2318,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104508158
+      },
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796177796333
       }
     ],
     "32.1 Re-theme connectivity and errors": [
@@ -2339,6 +2379,20 @@
         "executionId": "61aa256b-3193-4fd1-a9bf-33899f731bab",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796148062144
+      }
+    ],
+    "25. Arena in RED ROOM style (first screen)": [
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796175948743
+      }
+    ],
+    "30. Armory": [
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796186621116
       }
     ]
   }

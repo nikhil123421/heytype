@@ -11,20 +11,23 @@ const fmtNum = (n: number | null): string => (n === null || n === undefined ? 'â
 const cell =
   'max-md:flex max-md:justify-between max-md:gap-4 max-md:py-0.5 max-md:before:font-sans max-md:before:text-xs ' +
   'max-md:before:uppercase max-md:before:tracking-wider max-md:before:text-ash ' +
-  'max-md:before:content-[attr(data-label)] md:px-3 md:py-2';
+  'max-md:before:content-[attr(data-label)] md:px-3 md:py-3';
 
-/** The most recent matches as a compact transmission log (Req 30.2). */
+/** The most recent matches as file entries in a case-file drawer (Req 30.2, 44.23). */
 export default function MatchHistoryTable({ matches }: { matches: MatchHistoryEntry[] }) {
   return (
     <section className="w-full" aria-labelledby="tx-log-label">
-      <h2 id="tx-log-label" className="mb-3 font-mono text-xs tracking-widest text-ash">
-        TRANSMISSION LOG
+      <h2 id="tx-log-label" className="mb-3 font-sans text-xs uppercase tracking-widest text-ash">
+        Case files
       </h2>
-      <table className="w-full border-collapse text-left font-mono text-sm tabular-nums" aria-label="Match history">
+      <table
+        className="w-full border-separate border-spacing-y-2 text-left font-mono text-sm tabular-nums"
+        aria-label="Match history"
+      >
         <thead className="max-md:sr-only">
-          <tr className="border-b border-line font-sans text-xs uppercase tracking-wider text-ash">
+          <tr className="font-sans text-xs uppercase tracking-wider text-ash">
             {['Date', 'Placement', 'Net WPM', 'Accuracy', 'Players', 'Coins', 'Result'].map((h) => (
-              <th key={h} scope="col" className="px-3 py-2 font-normal">
+              <th key={h} scope="col" className="px-3 py-1 font-normal">
                 {h}
               </th>
             ))}
@@ -34,15 +37,25 @@ export default function MatchHistoryTable({ matches }: { matches: MatchHistoryEn
           {matches.map((m) => {
             const dnf = m.result === 'DNF';
             return (
-              <tr key={m.match_id} className="border-b border-line max-md:block max-md:py-2">
-                <td data-label="Date" className={cell}>{fmtDate(m.date)}</td>
+              <tr
+                key={m.match_id}
+                data-testid="case-file"
+                className="bg-surface-2 text-bone max-md:block max-md:border-l-4 max-md:border-maroon max-md:px-3 max-md:py-2"
+              >
+                <td data-label="Date" className={`${cell} md:border-l-4 md:border-maroon`}>{fmtDate(m.date)}</td>
                 <td data-label="Placement" className={cell}>{m.placement}</td>
                 <td data-label="Net WPM" className={cell}>{fmtNum(m.wpm)}</td>
                 <td data-label="Accuracy" className={cell}>{m.accuracy === null ? 'â€”' : `${fmtNum(m.accuracy)}%`}</td>
                 <td data-label="Players" className={cell}>{m.player_count}</td>
                 <td data-label="Coins" className={cell}>{m.coins_granted}</td>
-                <td data-label="Result" className={`${cell} ${dnf ? 'text-danger' : 'text-accent'}`}>
-                  {dnf ? 'DNF' : 'FINISHED'}
+                <td data-label="Result" className={`${cell} ${dnf ? 'text-blood-text' : 'text-bone'}`}>
+                  <span
+                    className={`font-sans text-xs font-bold uppercase tracking-widest ${
+                      dnf ? 'border border-blood-text px-2 py-0.5' : ''
+                    }`}
+                  >
+                    {dnf ? 'DNF' : 'FINISHED'}
+                  </span>
                 </td>
               </tr>
             );

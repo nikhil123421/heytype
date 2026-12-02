@@ -1,4 +1,6 @@
-/** One side of the "FREQUENCY LOCKED" pairing (Req 42.12). */
+/** One side of the match-found pairing as a torn-edge photo card (Req 42.12, 44.18). */
+import { PhotoCard } from '../kit';
+
 export interface OpponentCardProps {
   username: string;
   role: 'you' | 'opponent';
@@ -10,19 +12,25 @@ export default function OpponentCard({ username, role }: OpponentCardProps) {
     <section
       aria-label={you ? 'You' : 'Opponent'}
       data-testid={you ? 'self-card' : 'opponent-card'}
-      className={`flex min-w-0 flex-1 flex-col gap-1 rounded border bg-surface p-5 ${
-        you ? 'border-line' : 'border-accent'
-      }`}
+      className="flex min-w-0 flex-1 justify-center"
     >
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">
-        {you ? 'You' : 'Opponent'}
-      </p>
-      <p
-        className={`break-all font-sans text-2xl font-semibold ${you ? 'text-bone' : 'text-accent'}`}
-        data-testid={you ? 'self-username' : 'opponent-username'}
-      >
-        {username}
-      </p>
+      <PhotoCard
+        image={you ? 'silhouette' : 'door'}
+        tilt={you ? -2 : 2}
+        sizes="(min-width: 1024px) 280px, 40vw"
+        className="w-full max-w-[18rem]"
+        caption={
+          <>
+            <span className="block text-xs font-semibold uppercase tracking-widest">{you ? 'YOU' : 'OPPONENT'}</span>
+            <span
+              className="block break-all text-lg font-bold"
+              data-testid={you ? 'self-username' : 'opponent-username'}
+            >
+              {username}
+            </span>
+          </>
+        }
+      />
     </section>
   );
 }

@@ -195,13 +195,21 @@ describe('MatchResultsPage', () => {
     expect(order).toEqual(['leave', 'find']);
   });
 
-  it('renders static announcements under reduced motion', () => {
+  it('renders the winner card with a SURVIVOR stamp, static under reduced motion', () => {
     reducedMock.mockReturnValue(true);
     seed(base);
     render(<MatchResultsPage />);
-    expect(screen.getByTestId('winner-announcement')).toHaveAttribute('data-motion', 'static');
-    expect(screen.getByTestId('finish-announcement')).toHaveAttribute('data-motion', 'static');
-    expect(screen.getByTestId('winner-announcement').style.animation).not.toContain('hex-shake');
-    expect(screen.getByTestId('finish-announcement').style.animation).toContain('hex-fade');
+    const card = screen.getByTestId('winner-announcement');
+    expect(card).toHaveAttribute('data-motion', 'static');
+    expect(within(card).getByTestId('photo-card')).toBeInTheDocument();
+    expect(within(card).getByTestId('stamp')).toHaveTextContent('SURVIVOR');
+    expect(screen.getByTestId('own-verdict')).toHaveTextContent(/held the line/);
+  });
+
+  it('shows no SURVIVOR stamp when there is no winner', () => {
+    seed({ ...base, winner_id: null });
+    render(<MatchResultsPage />);
+    expect(screen.queryByTestId('stamp')).toBeNull();
+    expect(screen.getByTestId('no-winner')).toHaveTextContent(/no survivor/i);
   });
 });

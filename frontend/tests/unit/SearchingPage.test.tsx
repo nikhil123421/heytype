@@ -33,7 +33,7 @@ describe('SearchingPage', () => {
   it('shows the heading and elapsed time from server timestamps, updating every second', () => {
     searching(10_000, 17_000); // already 7 s on the server
     render(<SearchingPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('SEARCHING FOR ANOTHER SIGNAL');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('SUMMONING AN OPPONENT');
     expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:07');
     act(() => {
       vi.advanceTimersByTime(3000);
@@ -86,7 +86,7 @@ describe('SearchingPage', () => {
     }));
     searching(10_000, 12_000);
     render(<SearchingPage />);
-    expect(screen.getByTestId('frequency-scan')).toHaveAttribute('data-animated', 'false');
+    expect(screen.getByTestId('summon-ring')).toHaveAttribute('data-animated', 'false');
     vi.unstubAllGlobals();
   });
 });

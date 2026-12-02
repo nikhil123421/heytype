@@ -1,52 +1,15 @@
+import { motion } from 'motion/react';
 import { useState } from 'react';
 import { getErrorCopy } from '../components/common/errorCopy';
+import { BrushButton, InkRing } from '../components/kit';
 import SearchTimer from '../components/matchmaking/SearchTimer';
-import { useReducedMotion } from '../hooks/useReducedMotion';
+import { useMotionPresets } from '../hooks/useMotionPresets';
 import { cancelMatchSearch } from '../realtime/matchmaking';
 import { useAppStore } from '../state/store';
-import { getMotion } from '../theme/motion';
-
-/** Frequency dial: static tick marks plus a steady pulsing marker (static under reduced motion). */
-function FrequencyScan({ animated }: { animated: boolean }) {
-  const pulse = getMotion('pulse', !animated);
-  const ticks = Array.from({ length: 41 }, (_, i) => i);
-  return (
-    <svg
-      viewBox="0 0 400 70"
-      role="img"
-      aria-label="Frequency scan"
-      data-testid="frequency-scan"
-      data-animated={animated ? 'true' : 'false'}
-      className="h-auto w-full max-w-md"
-    >
-      <line x1="0" y1="50" x2="400" y2="50" stroke="#2A352D" strokeWidth="1" />
-      {ticks.map((i) => (
-        <line
-          key={i}
-          x1={i * 10}
-          x2={i * 10}
-          y1={i % 5 === 0 ? 30 : 40}
-          y2="50"
-          stroke={i % 5 === 0 ? '#8D968B' : '#2A352D'}
-          strokeWidth="1"
-        />
-      ))}
-      <g
-        style={{
-          transformOrigin: '260px 50px',
-          animation: animated ? `${pulse.animation} 2000ms ease-in-out infinite` : 'none',
-        }}
-      >
-        <line x1="260" x2="260" y1="12" y2="50" stroke="#C4D59C" strokeWidth="2" />
-        <circle cx="260" cy="12" r="4" fill="#C4D59C" />
-      </g>
-    </svg>
-  );
-}
 
 export default function SearchingPage() {
   const reason = useAppStore((s) => s.matchmaking.lastReason);
-  const reduced = useReducedMotion();
+  const { reduced, presets } = useMotionPresets();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,32 +35,37 @@ export default function SearchingPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Public frequency 1 vs 1</p>
-      <h1 className="font-sans text-3xl font-bold tracking-wide text-bone sm:text-4xl">
-        SEARCHING FOR ANOTHER SIGNAL
-      </h1>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Public room, 1 vs 1</p>
+      <h1 className="font-display text-4xl tracking-wide text-bone sm:text-5xl">SUMMONING AN OPPONENT</h1>
 
-      <FrequencyScan animated={!reduced} />
+      <motion.div
+        data-testid="summon-ring"
+        data-animated={reduced ? 'false' : 'true'}
+        variants={presets.inkSpread.variants}
+        initial="hidden"
+        animate="visible"
+      >
+        <InkRing size={220}>
+          <SearchTimer />
+        </InkRing>
+      </motion.div>
 
       {left && (
-        <p role="status" data-testid="opponent-left" className="max-w-md rounded border border-warn bg-surface px-4 py-3 text-sm text-bone">
-          <span className="font-semibold text-warn">{left.title}</span> {left.action}
+        <p
+          role="status"
+          data-testid="opponent-left"
+          className="max-w-md border border-amber bg-surface-1 px-4 py-3 text-sm text-bone"
+        >
+          <span className="font-semibold text-amber">{left.title}</span> {left.action}
         </p>
       )}
 
-      <SearchTimer />
-
       <div className="flex flex-col items-center gap-2">
-        <button
-          type="button"
-          onClick={cancel}
-          disabled={busy}
-          className="t-fast rounded border border-line bg-surface px-8 py-3 font-sans text-sm font-medium tracking-widest text-bone hover:bg-raised focus-visible:bg-raised disabled:opacity-60"
-        >
+        <BrushButton variant="ghost" onClick={cancel} disabled={busy}>
           CANCEL SEARCH
-        </button>
+        </BrushButton>
         {error && (
-          <p role="alert" className="max-w-md text-sm text-danger">
+          <p role="alert" className="max-w-md text-sm text-blood-text">
             {error}
           </p>
         )}

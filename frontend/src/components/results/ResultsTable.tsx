@@ -8,7 +8,7 @@ export function CappedMarker() {
       title="hourly reward cap reached"
       aria-label="hourly reward cap reached"
       data-testid="capped-marker"
-      className="ml-2 cursor-help font-mono text-xs uppercase tracking-widest text-warn no-underline"
+      className="ml-2 cursor-help font-mono text-xs uppercase tracking-widest text-amber no-underline"
     >
       CAPPED
     </abbr>
@@ -36,14 +36,14 @@ export default function ResultsTable({
   const head = 'p-2 font-mono text-xs font-normal uppercase tracking-widest';
   return (
     <table
-      className="w-full border-collapse text-left tabular-nums"
+      className="w-full border-collapse text-left font-mono tabular-nums"
       aria-label="Match results"
     >
       <thead>
-        <tr className="border-b border-line text-ash">
+        <tr className="border-b border-maroon text-ash">
           <th scope="col" className={head}>Rank</th>
           <th scope="col" className={head}>Player</th>
-          <th scope="col" className={head}>WPM</th>
+          <th scope="col" className={head} title="Net WPM">WPM</th>
           <th scope="col" className={head}>Accuracy</th>
           <th scope="col" className={head}>Chars</th>
           <th scope="col" className={head}>Coins</th>
@@ -63,19 +63,20 @@ export default function ResultsTable({
               data-winner={isWinner ? 'true' : 'false'}
               data-own={isOwn ? 'true' : 'false'}
               className={[
-                'border-b border-line text-bone',
-                isOwn ? 'bg-raised' : '',
-                isWinner ? 'font-semibold text-accent' : '',
+                'border-b border-maroon text-bone',
+                isOwn ? 'bg-surface-3' : '',
+                isWinner ? 'border-l-4 border-l-blood font-semibold' : '',
               ].join(' ')}
             >
               <td className="p-2 font-mono">{r.rank}</td>
-              <td className="p-2">
+              <td className="p-2 font-sans">
                 {name}
+                {isWinner && <span className="sr-only"> (survivor)</span>}
                 {dnf && (
                   <span
                     data-testid="dnf-marker"
                     title="Did not finish: left or lost connection"
-                    className="ml-2 font-mono text-xs uppercase tracking-widest text-danger"
+                    className="ml-2 font-mono text-xs uppercase tracking-widest text-blood-text"
                   >
                     DNF
                   </span>
@@ -86,7 +87,7 @@ export default function ResultsTable({
               <td className="p-2 font-mono">{formatChars(r.correct_chars)}</td>
               <td className="p-2 font-mono">
                 {coins === null ? (
-                  <span className="uppercase tracking-wide text-warn">counting coins…</span>
+                  <span className="uppercase tracking-wide text-amber">counting coins…</span>
                 ) : (
                   <>
                     {coins}

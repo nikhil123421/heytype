@@ -1,5 +1,5 @@
 /**
- * Elapsed search time (Req 42.6).
+ * Elapsed search time (Req 42.6, 44.18).
  *
  * Derived from the Game_Server timestamps of the latest match_search_status
  * (`searchElapsedMs`: server_time - searching_since + local time since receipt).
@@ -34,10 +34,10 @@ export default function SearchTimer() {
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Time on air</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">Waiting</p>
       <p
         data-testid="search-elapsed"
-        className="font-mono text-5xl font-medium tabular-nums text-accent"
+        className="font-mono text-4xl font-medium tabular-nums text-bone"
         aria-label={`Searching for ${formatElapsed(elapsed)}`}
       >
         {formatElapsed(elapsed)}

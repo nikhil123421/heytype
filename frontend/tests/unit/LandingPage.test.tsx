@@ -90,7 +90,7 @@ describe('LandingPage (player)', () => {
 describe('LandingPage (guest)', () => {
   it('shows the headline and TUNE IN leads to username entry', () => {
     render(<LandingPage username={null} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/the night/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/inside the house/i);
     expect(screen.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'TUNE IN' }));
     expect(useNavStore.getState().view).toBe('username');

@@ -1,18 +1,15 @@
 import { useState } from 'react';
+import { BrushButton } from '../kit';
 
-/** Sign-out with an explicit confirmation: the guest identity cannot be recovered (Req 31.12). */
+/** Sign-out with an explicit confirmation: the guest identity cannot be recovered (Req 31.12, 44.23). */
 export default function SignOutPanel({ onConfirm }: { onConfirm: () => void }) {
   const [confirming, setConfirming] = useState(false);
 
   if (!confirming) {
     return (
-      <button
-        type="button"
-        className="self-start rounded border border-line px-4 py-2 text-ash hover:text-bone focus-visible:text-bone"
-        onClick={() => setConfirming(true)}
-      >
+      <BrushButton variant="ghost" className="self-start" onClick={() => setConfirming(true)}>
         Sign out
-      </button>
+      </BrushButton>
     );
   }
   return (
@@ -20,30 +17,20 @@ export default function SignOutPanel({ onConfirm }: { onConfirm: () => void }) {
       role="alertdialog"
       aria-labelledby="signout-title"
       aria-describedby="signout-warning"
-      className="flex flex-col gap-3 rounded border border-danger bg-surface p-4"
+      className="flex flex-col gap-3 border-2 border-blood-text bg-surface-2 p-5"
     >
-      <h2 id="signout-title" className="text-lg font-semibold text-danger">
+      <h2 id="signout-title" className="font-serif text-2xl font-semibold text-blood-text">
         Abandon this identity?
       </h2>
-      <p id="signout-warning" className="text-bone">
+      <p id="signout-warning" className="font-sans text-bone">
         Signing out forgets your guest identity on this browser. Your username, coins and powers
         cannot be recovered afterward.
       </p>
-      <div className="flex gap-3">
-        <button
-          type="button"
-          className="rounded border border-danger px-4 py-2 text-danger hover:text-bone focus-visible:text-bone"
-          onClick={onConfirm}
-        >
-          Sign out and forget me
-        </button>
-        <button
-          type="button"
-          className="rounded border border-line px-4 py-2 text-ash hover:text-bone focus-visible:text-bone"
-          onClick={() => setConfirming(false)}
-        >
+      <div className="flex flex-wrap gap-3">
+        <BrushButton onClick={onConfirm}>Sign out and forget me</BrushButton>
+        <BrushButton variant="ghost" autoFocus onClick={() => setConfirming(false)}>
           Stay
-        </button>
+        </BrushButton>
       </div>
     </div>
   );

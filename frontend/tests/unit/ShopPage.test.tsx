@@ -51,7 +51,8 @@ describe('ShopPage', () => {
     expect(flip.getByText('50 Coins')).toBeInTheDocument();
     expect(flip.getByTestId('owned-FLIP_CURSE')).toHaveTextContent('2');
     expect(item('Double Tap Curse').getByText('7 s')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^icon-/)).toHaveLength(4);
+    expect(screen.getAllByTestId(/^art-/)).toHaveLength(4);
+    expect(screen.getByRole('heading', { name: /cursed relics/i })).toBeInTheDocument();
   });
 
   it('limits quantity to 1-10 and shows the total', async () => {
