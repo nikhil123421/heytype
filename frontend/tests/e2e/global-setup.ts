@@ -29,13 +29,32 @@ export function cleanupTestPlayers(): void {
   console.log(`[e2e] ${out}`);
 }
 
+/**
+ * Test-only GameConfig overrides (honoured only with HEXTYPE_INTEGRATION_DB=1; the user's
+ * app_config rows are never touched). They make a full two-player Match with every Power
+ * reachable through real flows: a 90 s Match (min_stream_length 3700 > 30*90+45), cheap Powers
+ * and a starting balance that buys one charge of each, and Effects long enough to inspect.
+ */
+export const E2E_CONFIG_OVERRIDES = {
+  match_duration_seconds: 90,
+  'reward.starting_balance': 400,
+  'price.FLIP_CURSE': 10,
+  'price.DOUBLE_TAP_CURSE': 10,
+  'price.FOG_OF_FEAR': 10,
+  'price.PHANTOM_FINGERS': 10,
+  'duration.FLIP_CURSE': 10,
+  'duration.DOUBLE_TAP_CURSE': 10,
+  'duration.FOG_OF_FEAR': 10,
+  'duration.PHANTOM_FINGERS': 10,
+} as const;
+
 export default async function globalSetup(): Promise<() => Promise<void>> {
   if (process.env.E2E_APP_URL && process.env.E2E_API_URL) {
     console.log('[e2e] reusing servers from E2E_APP_URL / E2E_API_URL');
     return async () => cleanupTestPlayers();
   }
   const mode = process.env.E2E_MODE === 'preview' ? 'preview' : 'dev';
-  const stack = await startStack({ mode });
+  const stack = await startStack({ mode, configOverrides: { ...E2E_CONFIG_OVERRIDES } });
   process.env.E2E_APP_URL = stack.appUrl;
   process.env.E2E_API_URL = stack.apiUrl;
   console.log(`[e2e] backend ${stack.apiUrl}, frontend ${stack.appUrl} (${mode})`);

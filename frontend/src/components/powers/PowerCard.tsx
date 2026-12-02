@@ -39,7 +39,7 @@ export default function PowerCard({ power, slot, charges, reason, cooldownSec, o
       onClick={onActivate}
       className={`flex w-full flex-col items-center gap-1 rounded-md border px-2 py-3 text-center text-bone transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bone ${
         disabled
-          ? 'cursor-not-allowed border-dashed border-maroon bg-surface-1 opacity-70'
+          ? 'cursor-not-allowed border-dashed border-maroon bg-surface-1'
           : 'border-maroon bg-surface-2 hover:border-bone'
       }`}
     >

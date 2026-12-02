@@ -670,11 +670,11 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `TypingArenaPage.tsx`, `components/arena/*`: 120 to 0 timer from `deadline_time` and the clock offset (amber in the last 10 s), windowed Passage_Area (about 3 lines, constant per-keystroke DOM work, bone caret, Mistakes in blood-text with tint and underline), thin red trail lanes scaled to the leader, local WPM, accuracy and correct chars next to the Passage_Area, no overlays over the Passage_Area, chrome hidden
     - _Requirements: 43.26, 43.27, 43.28, 44.6, 44.7, 44.14, 44.15, 44.16, 44.20_
 
-  - [-] 25.2 Power cards and effect visuals
+  - [x] 25.2 Power cards and effect visuals
     - `components/powers/*`, `EffectOverlay`: cursed-item cards with Alt+1 to Alt+4, Flip rotates only the Passage_Area, Double Tap armed marker "press again", Fog blurs text and not the caret, Phantom placeholder glyph as a Mistake; restrained state cues
     - _Requirements: 44.16, 44.20, 44.21_
 
-  - [ ] 25.3 Real-browser check of the Arena
+  - [-] 25.3 Real-browser check of the Arena
     - Playwright: screenshots in each state (countdown, racing, last 10 s, each Effect, results hand-off), contrast and flash checks, DOM check that no overlay intersects the Passage_Area
     - _Requirements: 44.7, 44.13, 44.28_
 

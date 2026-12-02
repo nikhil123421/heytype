@@ -339,3 +339,94 @@ export class ThirdPartyLog {
     if (!['localhost', '127.0.0.1', '[::1]'].includes(u.hostname) && u.hostname !== '::1') this.external.push(rawUrl);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Passage_Area overlay check (Req 44.7)
+
+export interface OverlayHit {
+  selector: string;
+  position: string;
+  zIndex: string;
+  rect: { x: number; y: number; w: number; h: number };
+}
+
+export interface PassageOverlayReport {
+  found: boolean;
+  passage: { x: number; y: number; w: number; h: number } | null;
+  /** Positioned elements that paint ABOVE the Passage_Area at a sampled point inside the overlap. */
+  over: OverlayHit[];
+  /** Positioned elements whose box intersects the Passage_Area but is painted beneath it (informational). */
+  beneath: OverlayHit[];
+}
+
+/**
+ * Finds every visible fixed/absolute/sticky element whose box intersects the Passage_Area and decides
+ * whether it paints over it: each candidate is temporarily made hit-testable (pointer-events auto, so
+ * the pointer-events:none grain and vignette are included) and `elementsFromPoint` is compared with
+ * the stacking position of the Passage_Area at sample points inside the intersection.
+ */
+export async function checkPassageOverlay(page: Page, passageSelector = '[data-testid="passage"]'): Promise<PassageOverlayReport> {
+  return page.evaluate((sel) => {
+    const passage = document.querySelector(sel);
+    const out: PassageOverlayReport = { found: false, passage: null, over: [], beneath: [] };
+    if (!passage) return out;
+    out.found = true;
+    const pr = passage.getBoundingClientRect();
+    out.passage = { x: pr.x, y: pr.y, w: pr.width, h: pr.height };
+    const describe = (el: Element): string => {
+      const id = el.getAttribute('data-testid');
+      if (id) return `[data-testid="${id}"]`;
+      return el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? `.${el.className.split(/\s+/)[0]}` : '');
+    };
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      if (el === passage || passage.contains(el) || el.contains(passage)) continue;
+      const cs = getComputedStyle(el);
+      if (!['fixed', 'absolute', 'sticky'].includes(cs.position)) continue;
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      let opacity = 1;
+      for (let a: Element | null = el; a; a = a.parentElement) opacity *= parseFloat(getComputedStyle(a).opacity);
+      if (opacity === 0) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width <= 1 && r.height <= 1) continue; // sr-only
+      const x1 = Math.max(r.left, pr.left, 0);
+      const y1 = Math.max(r.top, pr.top, 0);
+      const x2 = Math.min(r.right, pr.right, vw);
+      const y2 = Math.min(r.bottom, pr.bottom, vh);
+      if (x2 - x1 < 1 || y2 - y1 < 1) continue;
+      const hit: OverlayHit = {
+        selector: describe(el),
+        position: cs.position,
+        zIndex: cs.zIndex,
+        rect: { x: r.x, y: r.y, w: r.width, h: r.height },
+      };
+      const el2 = el as HTMLElement;
+      const prev = el2.style.pointerEvents;
+      el2.style.pointerEvents = 'auto';
+      // Inset by 12 px so rounded corners (hit-testing follows border-radius) are not sampled.
+      const m = Math.min(12, (x2 - x1) / 2, (y2 - y1) / 2);
+      const pts: [number, number][] = [
+        [(x1 + x2) / 2, (y1 + y2) / 2],
+        [x1 + m, y1 + m],
+        [x2 - m, y1 + m],
+        [x1 + m, y2 - m],
+        [x2 - m, y2 - m],
+      ];
+      let over = false;
+      for (const [px, py] of pts) {
+        const stack = document.elementsFromPoint(px, py);
+        const ic = stack.findIndex((e) => el.contains(e));
+        const ip = stack.findIndex((e) => passage.contains(e));
+        // ip < 0 means the point is not on painted Passage_Area at all (inconclusive), not an overlay.
+        if (ic >= 0 && ip >= 0 && ic < ip) {
+          over = true;
+          break;
+        }
+      }
+      el2.style.pointerEvents = prev;
+      (over ? out.over : out.beneath).push(hit);
+    }
+    return out;
+  }, passageSelector);
+}
