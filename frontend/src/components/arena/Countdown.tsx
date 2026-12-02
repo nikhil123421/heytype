@@ -12,8 +12,9 @@ export function countdownDigit(deadlineServerMs: number | null, clientNowMs: num
 }
 
 /**
- * Amber countdown laid over the (muted) passage. Each digit change is a short
- * fade-in; under reduced motion the digit simply changes.
+ * Countdown in a fixed-height in-flow row above the Passage_Area, so it never
+ * covers the text (Req 44.7). Each digit change is a short fade-in; under
+ * reduced motion the digit simply changes.
  */
 export default function Countdown({
   deadline,
@@ -32,18 +33,17 @@ export default function Countdown({
       aria-live="polite"
       aria-label="Race starts in"
       data-testid="countdown"
-      className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 rounded-lg bg-bg/80"
+      className="flex h-10 items-center justify-center gap-4"
     >
-      <p className="font-sans text-sm uppercase tracking-[0.3em] text-warn">Signal locks in</p>
+      <p className="font-sans text-sm uppercase tracking-[0.3em] text-ash">Signal locks in</p>
       <span
         key={digit ?? 'none'}
         data-testid="countdown-digit"
         style={token.animation !== 'none' ? { animation: `${token.animation} ${token.durationMs}ms ease-out` } : undefined}
-        className="font-mono text-9xl font-bold tabular-nums leading-none text-warn"
+        className="font-mono text-4xl font-bold tabular-nums leading-none text-bone"
       >
         {digit ?? '…'}
       </span>
-      <p className="font-sans text-sm text-ash">Hands on the keys. Typing opens at zero.</p>
     </div>
   );
 }

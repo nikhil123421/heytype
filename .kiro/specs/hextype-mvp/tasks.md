@@ -666,7 +666,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - _Requirements: 44.28_
 
 - [ ] 25. Arena in RED ROOM style (first screen)
-  - [ ] 25.1 Timed HUD, windowed passage and lanes
+  - [x] 25.1 Timed HUD, windowed passage and lanes
     - `TypingArenaPage.tsx`, `components/arena/*`: 120 to 0 timer from `deadline_time` and the clock offset (amber in the last 10 s), windowed Passage_Area (about 3 lines, constant per-keystroke DOM work, bone caret, Mistakes in blood-text with tint and underline), thin red trail lanes scaled to the leader, local WPM, accuracy and correct chars next to the Passage_Area, no overlays over the Passage_Area, chrome hidden
     - _Requirements: 43.26, 43.27, 43.28, 44.6, 44.7, 44.14, 44.15, 44.16, 44.20_
 

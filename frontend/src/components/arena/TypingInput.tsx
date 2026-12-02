@@ -58,15 +58,14 @@ export default function TypingInput({ disabled, onKey, children }: TypingInputPr
       className="relative cursor-text"
       onClick={() => ref.current?.focus()}
     >
-      {!disabled && !focused && (
-        <p
-          role="status"
-          data-testid="focus-hint"
-          className="absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-accent bg-raised px-4 py-1 font-sans text-sm text-accent"
-        >
-          Click to focus and keep typing
-        </p>
-      )}
+      {/* In-flow row above the Passage_Area (fixed height, so nothing shifts and nothing covers the text). */}
+      <div className="flex h-7 items-center justify-center">
+        {!disabled && !focused && (
+          <p role="status" data-testid="focus-hint" className="font-sans text-sm text-ash">
+            Click to focus and keep typing
+          </p>
+        )}
+      </div>
       <input
         ref={ref}
         data-testid="typing-input"

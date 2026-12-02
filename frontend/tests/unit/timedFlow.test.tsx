@@ -230,8 +230,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Skipped: depends on the unmigrated timed arena UI (race timer from deadline_time, lane bars); restored in task 25.1.
-describe.skip('timed match flow (real App, fake socket)', () => {
+describe('timed match flow (real App, fake socket)', () => {
   it('runs a timed match: timer, compact acks, resync on digest mismatch, lanes, results, coins', async () => {
     await bootIntoCountdown();
 

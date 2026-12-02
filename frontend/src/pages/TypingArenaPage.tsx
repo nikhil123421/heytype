@@ -1,16 +1,23 @@
 /**
- * Typing arena (task 15.3, restyled in 20.6). Thin: the keystroke orchestration
+ * Typing arena (task 15.3, timed HUD in 25.1). Thin: the keystroke orchestration
  * lives in useKeystrokeSession; this page only lays out server-driven state.
  *
- * Layout, top to bottom: HUD, game area, race lanes, active effects, powers.
- * Only the game area (countdown, typing surface, Passage) is wrapped by
- * EffectOverlay, so Flip Curse rotates just that area while the HUD, lanes and
- * power controls stay readable and usable.
+ * Layout (Req 44.14, 44.15, 44.20), top to bottom, one calm column:
+ *  - thin red trail lanes (left) and the large timer (right);
+ *  - the windowed Passage_Area, wrapped by EffectOverlay so Flip Curse rotates
+ *    only this area;
+ *  - local WPM, Accuracy and correct characters right under the Passage_Area,
+ *    inside its width;
+ *  - active effects and the power cards.
+ * While RACING the shell hides all chrome. Nothing is layered over the
+ * Passage_Area: the grain and vignette are not rendered in the arena shell and
+ * the countdown, cue and focus-hint slots are in-flow rows above it.
  */
 import ArenaHud from '../components/arena/ArenaHud';
 import Countdown from '../components/arena/Countdown';
 import EffectsList from '../components/arena/EffectsList';
-import OpponentProgressLane from '../components/arena/OpponentProgressLane';
+import LocalStats from '../components/arena/LocalStats';
+import OpponentProgressLane, { leaderCharsOf } from '../components/arena/OpponentProgressLane';
 import PassageDisplay from '../components/arena/PassageDisplay';
 import EffectOverlay, { useLocalEffects } from '../components/powers/EffectOverlay';
 import PowerBar from '../components/powers/PowerBar';
@@ -37,17 +44,40 @@ export default function TypingArenaPage() {
   }
 
   const counting = matchState === 'COUNTDOWN';
+  const racing = matchState === 'RACING';
+
+  // Lanes are scaled to the highest correct_chars of the Match (Req 43.27).
+  const leaderChars = leaderCharsOf(members.map((m) => players[m.player_id]));
+  const charsOf = (id: string) => players[id]?.correctChars ?? 0;
+  const strictLeaderId =
+    leaderChars > 0 ? (members.filter((m) => charsOf(m.player_id) === leaderChars).length === 1 ? members.find((m) => charsOf(m.player_id) === leaderChars)?.player_id : undefined) : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen min-w-app max-w-5xl flex-col gap-5 px-8 py-6">
-      <ArenaHud onLeave={leave} />
+    <main className="mx-auto flex min-h-screen min-w-app max-w-5xl flex-col gap-4 px-8 py-6">
+      <div className={racing ? 'grid grid-cols-[1fr_auto] items-start gap-6' : 'flex flex-col gap-4'}>
+        <ArenaHud onLeave={leave} />
+        <section aria-label="Race progress" className={racing ? 'col-start-1 row-start-1' : undefined}>
+          <ul className="space-y-1">
+            {members.map((m) => (
+              <OpponentProgressLane
+                key={m.player_id}
+                username={m.username}
+                player={players[m.player_id]}
+                isLocal={m.player_id === myId}
+                connected={players[m.player_id]?.connected ?? m.connected}
+                leaderChars={leaderChars}
+                isLeader={m.player_id === strictLeaderId}
+              />
+            ))}
+          </ul>
+        </section>
+      </div>
 
-      <PowerCue />
+      {/* One fixed-height row above the Passage_Area: the countdown, then power cues. */}
+      {counting ? <Countdown deadline={countdownDeadline} offsetMs={offset} /> : <PowerCue />}
 
       {/* Flip rotates this container only; Fog/Armed marks are applied inside PassageDisplay. */}
       <EffectOverlay>
-        {counting && <Countdown deadline={countdownDeadline} offsetMs={offset} />}
-
         <TypingInput disabled={!session.enabled} onKey={session.press}>
           <PassageDisplay
             passage={session.passage}
@@ -58,19 +88,9 @@ export default function TypingArenaPage() {
         </TypingInput>
       </EffectOverlay>
 
-      <section aria-label="Race progress">
-        <ul className="space-y-2">
-          {members.map((m) => (
-            <OpponentProgressLane
-              key={m.player_id}
-              username={m.username}
-              player={players[m.player_id]}
-              isLocal={m.player_id === myId}
-              connected={players[m.player_id]?.connected ?? m.connected}
-            />
-          ))}
-        </ul>
-      </section>
+      <div className="mx-auto w-full max-w-5xl px-1">
+        <LocalStats />
+      </div>
 
       <EffectsList />
 

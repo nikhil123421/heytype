@@ -41,7 +41,7 @@ function seed(match: Partial<MatchSliceState> = {}, offset = 0, roomState: 'RACI
 
 const input = () => screen.getByTestId('typing-input');
 const states = () =>
-  Array.from(document.querySelectorAll('[data-layer="text"] > span[data-state]')).map((e) =>
+  Array.from(document.querySelectorAll('[data-layer="text"] [data-state]')).map((e) =>
     e.getAttribute('data-state'),
   );
 
@@ -105,11 +105,11 @@ describe('TypingArenaPage', () => {
     expect(digit()).toBe('1');
   });
 
-  it('shows remaining race time from the server start time', () => {
-    // client now 1_000_000 + offset 3000 = server now 1_003_000; started 57 s earlier => 243 s left
-    seed({ startTime: 946_000 }, 3000);
+  it('shows remaining match time from the server deadline and the clock offset', () => {
+    // client now 1_000_000 + offset 3000 = server now 1_003_000; deadline 63 s ahead => 1:03 left
+    seed({ startTime: 946_000, deadlineTime: 1_066_000, durationSeconds: 120 }, 3000);
     render(<TypingArenaPage />);
-    expect(screen.getByTestId('race-timer').textContent).toBe('4:03');
+    expect(screen.getByTestId('race-timer').textContent).toBe('1:03');
   });
 
   it('replaces the displayed buffer when the ack differs from the prediction', async () => {
@@ -139,10 +139,10 @@ describe('TypingArenaPage', () => {
     useAppStore.setState({ session: { ...initialSession(), playerId: 'p1', username: 'me' } });
     seed({
       players: {
-        p1: { player_id: 'p1', progress: 50, wpm: 40, accuracy: 98, status: 'ACTIVE' },
-        p2: { player_id: 'p2', progress: 30, wpm: 20, accuracy: 90, status: 'ACTIVE', connected: false },
-        p3: { player_id: 'p3', progress: 10, wpm: 5, accuracy: 80, status: 'DNF' },
-        p4: { player_id: 'p4', progress: 100, wpm: 60, accuracy: 99, status: 'FINISHED' },
+        p1: { player_id: 'p1', progress: 50, wpm: 40, accuracy: 98, status: 'ACTIVE', correctChars: 50 },
+        p2: { player_id: 'p2', progress: 30, wpm: 20, accuracy: 90, status: 'ACTIVE', connected: false, correctChars: 30 },
+        p3: { player_id: 'p3', progress: 10, wpm: 5, accuracy: 80, status: 'DNF', correctChars: 10 },
+        p4: { player_id: 'p4', progress: 100, wpm: 60, accuracy: 99, status: 'FINISHED', correctChars: 100 },
       },
     });
     useAppStore.setState((s) => ({
@@ -160,8 +160,10 @@ describe('TypingArenaPage', () => {
     expect(lanes).toHaveLength(4);
     expect(lanes[0]).toHaveAttribute('data-local', 'true');
     const statuses = screen.getAllByTestId('lane-status').map((e) => e.textContent);
-    expect(statuses).toEqual(['Racing', 'Disconnected (last known 30%)', 'DNF', 'Finished']);
+    expect(statuses).toEqual(['Racing', 'Disconnected (last known 30 ch)', 'DNF', 'Finished']);
+    // fill = correct_chars / leader (100)
     expect(screen.getAllByRole('progressbar')[1]).toHaveAttribute('aria-valuenow', '30');
+    expect(screen.getAllByTestId('lane-chars').map((e) => e.textContent)).toEqual(['50 ch', '30 ch', '10 ch', '100 ch']);
   });
 
   it('re-renders local stats every second even without new data', () => {

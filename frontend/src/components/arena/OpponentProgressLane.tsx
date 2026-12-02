@@ -1,4 +1,13 @@
-/** One compact horizontal progress lane per player (Req 31.6, 23.3). Server values only. */
+/**
+ * One thin red trail lane per player (Req 43.27, 44.20). The fill is the
+ * player's correct_chars scaled to the highest correct_chars of the Match, so
+ * the leader's lane is full. Server values only.
+ *
+ * The trail uses blood-text (a thin 6 px shape, 5:1 against the panel) and not
+ * the blood token, which is reserved for fills of at least 24 px (Req 44.3).
+ * State is always text: the correct_chars count, the status words (Racing,
+ * Finished, DNF, Disconnected) and a bone "LEAD" marker on the leader's lane.
+ */
 import type { PlayerView } from '../../state/store';
 
 export interface LaneProps {
@@ -7,57 +16,77 @@ export interface LaneProps {
   isLocal: boolean;
   /** Room membership connection flag; false shows the last known progress. */
   connected: boolean;
+  /** Highest correct_chars of the Match, the 100% reference. */
+  leaderChars: number;
+  /** True on the lane that is strictly ahead of every other lane. */
+  isLeader?: boolean;
+}
+
+/** Highest correct_chars over the given players (0 when nobody typed). */
+export function leaderCharsOf(players: ReadonlyArray<Pick<PlayerView, 'correctChars'> | undefined>): number {
+  let max = 0;
+  for (const p of players) if (p && (p.correctChars ?? 0) > max) max = p.correctChars ?? 0;
+  return max;
+}
+
+/** Lane fill 0..100 for `chars` against the leader's correct_chars. */
+export function laneFillPercent(chars: number, leaderChars: number): number {
+  if (!(leaderChars > 0) || !(chars > 0)) return 0;
+  return Math.min(100, (chars / leaderChars) * 100);
 }
 
 export function laneStatus(player: PlayerView | undefined, connected: boolean): string {
   const status = player?.status ?? 'ACTIVE';
   if (status === 'DNF') return 'DNF';
   if (status === 'FINISHED') return 'Finished';
-  if (!connected) return `Disconnected (last known ${Math.round(player?.progress ?? 0)}%)`;
+  if (!connected) return `Disconnected (last known ${player?.correctChars ?? 0} ch)`;
   return 'Racing';
 }
 
-function barTone(player: PlayerView | undefined, connected: boolean, isLocal: boolean): string {
+export default function OpponentProgressLane({ username, player, isLocal, connected, leaderChars, isLeader = false }: LaneProps) {
+  const chars = player?.correctChars ?? 0;
+  const fill = laneFillPercent(chars, leaderChars);
   const status = player?.status ?? 'ACTIVE';
-  if (status === 'DNF') return 'bg-danger';
-  if (!connected) return 'bg-ash';
-  return isLocal ? 'bg-accent' : 'bg-bone';
-}
-
-export default function OpponentProgressLane({ username, player, isLocal, connected }: LaneProps) {
-  const progress = Math.max(0, Math.min(100, player?.progress ?? 0));
-  const status = player?.status ?? 'ACTIVE';
+  const dim = status === 'DNF' || !connected;
   return (
     <li
       data-testid="progress-lane"
       data-local={isLocal ? 'true' : 'false'}
-      className={`grid grid-cols-[11rem_1fr_6rem_14rem] items-center gap-4 rounded-md border px-3 py-2 ${
-        isLocal ? 'border-accent bg-raised' : 'border-line bg-surface'
-      }`}
+      data-leader={isLeader ? 'true' : undefined}
+      className="grid grid-cols-[9rem_1fr_3rem_4.5rem_6rem_14rem] items-center gap-3 px-1 py-1 font-mono text-sm"
     >
-      <span className="truncate font-mono text-sm text-bone">
+      <span className={`truncate ${isLocal ? 'text-bone' : 'text-ash'}`}>
         {username}
         {isLocal ? ' (you)' : ''}
       </span>
       <div
         role="progressbar"
-        aria-label={`${username} progress`}
+        aria-label={`${username} correct characters`}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(progress)}
-        className="h-2 overflow-hidden rounded-full bg-bg"
+        aria-valuenow={Math.round(fill)}
+        className="h-1.5 overflow-hidden rounded-full bg-surface-3"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-300 ease-out motion-reduce:transition-none ${barTone(player, connected, isLocal)}`}
-          style={{ width: `${progress}%` }}
+          data-testid="lane-bar"
+          className={`h-full rounded-full bg-blood-text transition-[width] duration-300 ease-out motion-reduce:transition-none ${dim ? 'opacity-50' : ''}`}
+          style={{ width: `${fill}%` }}
         />
       </div>
-      <span className="text-right font-mono text-sm tabular-nums text-bone">{(player?.wpm ?? 0).toFixed(1)} WPM</span>
+      <span data-testid="lane-lead" className="text-xs uppercase tracking-widest text-bone">
+        {isLeader ? 'Lead' : ''}
+      </span>
+      <span data-testid="lane-chars" className="text-right tabular-nums text-bone">
+        {chars} ch
+      </span>
+      <span className="text-right tabular-nums text-ash" data-testid="lane-wpm">
+        {(player?.wpm ?? 0).toFixed(1)} WPM
+      </span>
       <span
         data-testid="lane-status"
         data-status={!connected && status === 'ACTIVE' ? 'DISCONNECTED' : status}
-        className={`truncate text-xs uppercase tracking-wider ${
-          status === 'DNF' ? 'text-danger' : !connected ? 'text-warn' : status === 'FINISHED' ? 'text-accent' : 'text-ash'
+        className={`truncate text-xs ${
+          !connected && status === 'ACTIVE' ? 'text-amber' : status === 'DNF' ? 'text-blood-text' : 'text-ash'
         }`}
       >
         {laneStatus(player, connected)}

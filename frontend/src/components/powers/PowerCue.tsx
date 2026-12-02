@@ -1,7 +1,8 @@
 /**
  * Distinct start / expiry cues per Power (Req 32.2) for the Target's arena and
  * the Caster's interface. Cues are display-only notices; they never end an
- * Effect. Rendered outside the (possibly rotated) arena so they stay readable.
+ * Effect. Rendered outside the (possibly rotated) arena so they stay readable, in a
+ * fixed-height in-flow slot above the Passage_Area so no cue ever overlaps it (Req 44.7).
  * Reduced motion swaps flash/shake/pulse for a static or fading cue (Req 32.4).
  */
 import { useEffect, useRef, useState } from 'react';
@@ -90,7 +91,7 @@ export default function PowerCue() {
   );
 
   return (
-    <div role="status" aria-live="polite" data-testid="power-cues" className="pointer-events-none fixed inset-x-0 top-24 z-[60] flex flex-col items-center gap-2">
+    <div role="status" aria-live="polite" data-testid="power-cues" className="flex h-10 items-center justify-center gap-2 overflow-hidden">
       {cues.map((c) => {
         const token = getMotion(c.kind === 'start' ? START_MOTION[c.power] : 'fade', reduced);
         const animated = token.animation !== 'none';

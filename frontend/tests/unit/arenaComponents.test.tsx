@@ -70,15 +70,15 @@ describe('TypingInput', () => {
 describe('PassageDisplay', () => {
   it('marks correct, mistake and phantom entries and places the cursor', () => {
     render(<PassageDisplay passage="abcde" buffer={[{ c: 'a' }, { c: 'x' }, { c: null, phantom: true }]} />);
-    const states = Array.from(document.querySelectorAll('[data-layer="text"] > span[data-state]')).map(
+    const states = Array.from(document.querySelectorAll('[data-layer="text"] [data-state]')).map(
       (el) => el.getAttribute('data-state'),
     );
     expect(states).toEqual(['correct', 'mistake', 'phantom', 'pending', 'pending']);
     // phantom glyph never reveals a character
     expect(document.querySelectorAll('[data-state="phantom"]')[0].textContent).toBe('▒');
-    // cursor sits before the 4th character
-    const text = document.querySelector('[data-layer="text"]')!;
-    expect(text.children[3]).toBe(screen.getByTestId('cursor'));
+    // cursor sits before the 4th character (inside the one rendered line)
+    const line = document.querySelector('[data-line="0"]')!;
+    expect(line.children[3]).toBe(screen.getByTestId('cursor'));
     expect(screen.getByRole('group')).toHaveAccessibleName(/1 of 5 characters correct, 2 mistakes/);
   });
 
@@ -86,27 +86,29 @@ describe('PassageDisplay', () => {
     render(<PassageDisplay passage="abcde" buffer={[{ c: 'a' }, { c: 'x' }, { c: null, phantom: true }]} />);
     const el = (state: string) => document.querySelector(`[data-state="${state}"]`) as HTMLElement;
     expect(el('correct')).toHaveClass('text-bone');
-    expect(el('mistake')).toHaveClass('text-danger', 'underline', 'bg-danger/15');
-    expect(el('phantom')).toHaveClass('text-danger', 'outline-dashed');
+    // Mistakes: blood-text on a blood tint with an underline (Req 44.20)
+    expect(el('mistake')).toHaveClass('text-blood-text', 'underline', 'bg-blood/[0.28]');
+    expect(el('phantom')).toHaveClass('text-blood-text', 'underline', 'outline-dashed');
     expect(el('phantom')).toHaveAttribute('title', expect.stringMatching(/mistake/i));
-    // untyped text uses the secondary text colour; the current character is underlined
+    // untyped text uses the secondary text colour; the current character sits at the bone caret
     const pending = Array.from(document.querySelectorAll<HTMLElement>('[data-state="pending"]'));
     expect(pending[0]).toHaveAttribute('data-current', 'true');
-    expect(pending[0]).toHaveClass('underline');
+    expect(screen.getByTestId('cursor')).toHaveClass('border-bone');
     expect(pending[1]).toHaveClass('text-ash');
     expect(pending[1]).not.toHaveAttribute('data-current');
     // no legacy token names remain
     expect(document.querySelector('[data-layer="text"]')!.innerHTML).not.toMatch(/text-correct|bg-mistake|ink-muted/);
   });
 
-  it('labels the armed character with a "press again" hint outside the character span', () => {
+  it('labels the armed character with a "press again" hint in a reserved row, never over the text', () => {
     render(<PassageDisplay passage="abc" buffer={[]} armedCharacter="a" />);
     const armed = document.querySelector('[data-armed="true"]')!;
     expect(armed.textContent).toBe('a');
     const hint = screen.getByTestId('armed-hint');
     expect(hint.textContent).toBe('press again');
     expect(armed).not.toContainElement(hint);
-    expect(screen.getByTestId('cursor')).toContainElement(hint);
+    expect(document.querySelector('[data-layer="text"]')).not.toContainElement(hint);
+    expect(hint).not.toHaveClass('absolute');
   });
 
   it('shows no cursor when the buffer fills the passage', () => {

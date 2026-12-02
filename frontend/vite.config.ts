@@ -12,9 +12,6 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}", "src/**/*.test.{ts,tsx}"],
     css: false,
     // Playwright specs run with `npm run e2e` / `npm run perf`, never under vitest.
-    exclude: [...configDefaults.exclude, "tests/e2e/**", "tests/perf/**", "dist-e2e/**",
-      // Skipped: needs layoutStream/lane/RaceTimer helpers from the timed HUD; restored in task 25.1.
-      "tests/unit/timedHud.test.tsx",
-    ],
+    exclude: [...configDefaults.exclude, "tests/e2e/**", "tests/perf/**", "dist-e2e/**"],
   },
 });

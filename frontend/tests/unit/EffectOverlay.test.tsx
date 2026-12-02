@@ -60,7 +60,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const root = () => screen.getByTestId('arena-root');
-const textSpans = () => Array.from(document.querySelectorAll<HTMLElement>('[data-layer="text"] > span[data-state]'));
+const textSpans = () => Array.from(document.querySelectorAll<HTMLElement>('[data-layer="text"] [data-state]'));
 
 describe('Flip Curse', () => {
   it('rotates exactly 180deg while active and restores 0deg only on the expiry message', () => {
