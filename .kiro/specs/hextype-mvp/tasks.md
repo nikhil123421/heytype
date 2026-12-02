@@ -679,22 +679,22 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - _Requirements: 44.7, 44.13, 44.28_
 
 - [ ] 26. Landing and Username entry
-  - [-] 26.1 Implement the landing "house" and the guest book
+  - [ ] 26.1 Implement the landing "house" and the guest book
     - `LandingPage.tsx` with `CinematicHero`, serif headline, `BrushButton` FIND MATCH, Create room and Join with code, side rail with Coin balance and owned charges (real data only); `UsernameEntryPage.tsx` as a guest book; Playwright screenshots
     - _Requirements: 44.17, 44.18, 44.24_
 
 - [ ] 27. Searching and Match found
-  - [-] 27.1 Implement the searching and match-found screens
+  - [ ] 27.1 Implement the searching and match-found screens
     - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
     - _Requirements: 44.18_
 
 - [ ] 28. Lobby
-  - [-] 28.1 Implement the lobby
+  - [ ] 28.1 Implement the lobby
     - `LobbyPage.tsx`, `components/lobby/*`: Room_Code on a torn tag, 4 photo slots with "awaiting a soul", Ready as a `Stamp`, loadout, Find new match in a matchmade Room; Playwright screenshots
     - _Requirements: 44.19_
 
 - [ ] 29. Results
-  - [-] 29.1 Implement "case closed"
+  - [ ] 29.1 Implement "case closed"
     - `MatchResultsPage.tsx`, `components/results/*`: Winner `PhotoCard` with SURVIVOR `Stamp`, evidence-report table (rank, name, net WPM, accuracy, Correct_Chars, DNF, Coins with CAPPED marker), duration, rematch, Find new match, return; no Winner notice; Playwright screenshots
     - _Requirements: 43.23, 44.22_
 
@@ -708,27 +708,189 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `StatisticsPage.tsx`, `components/stats/*` (pinned stats, file entries, WPM trend `RedThread` from FINISHED rows, themed empty state); `ProfilePage.tsx` as a "missing person" poster with sign-out confirmation; real data only; Playwright screenshots
     - _Requirements: 43.18, 44.23, 44.24_
 
+- [ ] 35. Backend power roster foundation (Requirement 45, amendment)
+  - [ ] 35.1 Update configuration and migration 0007 for the ten-Power roster
+    - `app/config.py`: `POWERS` 10-tuple, `SELF_POWERS`/`OFFENSIVE_POWERS`, `POWER_CATEGORY`, new `price.*`/`duration.*` `_SPEC` entries (roster defaults, `DOUBLE_TAP_CURSE` at 75/6), remove `price.FLIP_CURSE`/`price.FOG_OF_FEAR`/`duration.FLIP_CURSE`/`duration.FOG_OF_FEAR`; write `migrations/0007_power_roster.sql` (charge conversion with merge-and-cap, inventory/purchases CHECK replacement keeping legacy purchase values, app_config upsert/delete), idempotent and within the migration runner's per-file transaction
+    - _Requirements: 45.1, 45.2, 45.3, 45.42, 45.43, 45.44_
+
+  - [ ]* 35.2 Write unit tests for configuration and migration 0007
+    - Cover the new `_SPEC` defaults, removed legacy keys ignored not rejected, and (against a disposable schema) the charge-merge-and-cap, CHECK replacement and idempotent re-run of 0007
+    - _Requirements: 45.1, 45.3, 45.42, 45.43, 45.44_
+
+  - [ ] 35.3 Back up and apply migration 0007 to the user's database
+    - Export `inventory` rows for FLIP_CURSE/FOG_OF_FEAR, `purchases` counts by power, and `price.*`/`duration.*` `app_config` rows to a timestamped file under a git-ignored `backend/.backups/`; tell the user migration 0007 is about to run; apply it with the existing migration runner; re-run the three export queries and verify the post-migration row counts match the documented conversion; never print `DATABASE_URL`
+    - _Requirements: 45.42, 45.44, 45.45_
+
+- [ ] 36. Backend power engine for the ten Powers (Requirement 45, amendment)
+  - [ ] 36.1 Implement the Effect/Ward model and the amended activation validation
+    - `app/domain/power_engine.py`: `Effect`, `Ward`, `ShiftedPositions`, `select_shifted_positions` (seeded by Match_Seed), amended `validate_activation` with the (e2) NOT_IN_LOADOUT and (l) NO_ACTIVE_CURSE checks and the Self_Power skip of check (h); `Room.start_countdown` draws and stores `match_seed`
+    - _Requirements: 45.1, 45.2, 45.13, 45.14, 45.17, 45.22, 45.31_
+
+  - [ ]* 36.2 Write property test for Self_Power targeting
+    - **Property 63: Self_Power activation always targets the Caster**
+    - **Validates: Requirements 45.13**
+
+  - [ ]* 36.3 Write property test for Loadout gating
+    - **Property 64: Loadout gating is exact**
+    - **Validates: Requirements 45.10**
+
+  - [ ]* 36.4 Write property test for Sudden Shift position selection
+    - **Property 68: Sudden Shift expectation is a pure function of the seed and position**
+    - **Validates: Requirements 45.17, 45.31**
+
+  - [ ] 36.5 Implement Iron Will, Exorcism and the Ward lifecycle
+    - `apply_ward_block`, EXORCISM's Curse-only clear keeping Wards and ADRENALINE_RUSH, cooldown/charge handling for a Ward-blocked activation
+    - _Requirements: 45.22, 45.23, 45.26, 45.34_
+
+  - [ ]* 36.6 Write property test for Iron Will blocking
+    - **Property 65: Iron Will blocks exactly the first offensive activation**
+    - **Validates: Requirements 45.23, 45.34**
+
+  - [ ]* 36.7 Write property test for Exorcism scope
+    - **Property 69: Exorcism clears Curses only**
+    - **Validates: Requirements 45.22, 45.26**
+
+- [ ] 37. Backend typing engine changes for the ten Powers (Requirement 45, amendment)
+  - [ ] 37.1 Implement Sudden Shift expectation and QWERTY adjacency
+    - `app/domain/typing_engine.py`: `expected_char(passage, pos, shifted)` used by `apply_normal_typing`, the Double Tap paths and `correct_prefix_length`/ranking instead of direct `passage[i]` indexing; `QWERTY_ADJACENT` table and `qwerty_adjacent(a, b)`
+    - _Requirements: 45.17, 45.29, 45.37_
+
+  - [ ] 37.2 Implement Backspace Ban, Adrenaline Rush correction and Blood Tax truncation
+    - New S7 guard for `BACKSPACE_BAN` (full NO_OP); `apply_adrenaline_correction` applied at S10 before DT/PF dispatch; `apply_blood_tax_truncation` applied at S11 after a Typo, recomputing `correct_prefix_len`/`crc_stack` and recording `removed_count`
+    - _Requirements: 45.19, 45.20, 45.21, 45.28, 45.35, 45.36, 45.46_
+
+  - [ ]* 37.3 Write property test for Adrenaline Rush correction
+    - **Property 67: Adrenaline Rush correction is exactly case-mismatch-or-adjacent**
+    - **Validates: Requirements 45.21, 45.36**
+
+  - [ ]* 37.4 Write property test for Blood Tax truncation
+    - **Property 66: Blood Tax truncation never increases the buffer and never goes below zero**
+    - **Validates: Requirements 45.20, 45.35**
+
+  - [ ]* 37.5 Write unit tests for Backspace Ban and the digest after Blood Tax
+    - A banned Backspace leaves state unchanged and consumes its sequence number; a Blood Tax truncation yields a `buffer_digest` matching the shortened buffer
+    - _Requirements: 45.19, 45.46_
+
+- [ ] 38. Backend Loadout, services and socket payloads (Requirement 45, amendment)
+  - [ ] 38.1 Implement the Loadout store and `set_loadout` handler
+    - `RoomMember.loadout`, `room_service.set_loadout` (validation: size, duplicates, membership in `POWERS`, owned charge), `handlers_room.py: set_loadout` event; `Match.loadout_snapshots` fixed and auto-filled at `start_countdown`, sent only to each Player's own session
+    - _Requirements: 45.6, 45.7, 45.8, 45.9_
+
+  - [ ] 38.2 Wire the power service and shop catalog to the ten-Power roster
+    - `power_service.activate` enforces the amended validation order and Ward blocking; `economy_service.catalog`/`POWER_DESCRIPTIONS` return the Power_Category, duration (0 for EXORCISM) and price for the ten Powers from `GameConfig`; `handlers_power.py` payload changes (optional `target_player_id`, new rejection reasons, `removed_count`, blocked/cleansed notifications)
+    - _Requirements: 45.4, 45.5, 45.10, 45.13, 45.14, 45.32, 45.33, 45.34_
+
+  - [ ]* 38.3 Write unit tests for the shop catalog and socket payload shapes
+    - Catalog entries for all ten Powers with category/duration/price; a Self_Power activation ack omits target; resync/reconnect answers include active Effects, Shifted_Positions, Ward state and the Loadout_Snapshot
+    - _Requirements: 45.4, 45.32_
+
+- [ ] 39. Backend integration tests for the power roster
+  - [ ]* 39.1 Write backend integration tests for the power roster on the real database
+    - With `HEXTYPE_INTEGRATION_DB=1`: a full purchase-to-activation flow for each of the ten Powers, migration 0007 applied to a disposable schema (conversion, CHECK replacement, idempotent re-run), and cleanup of every `e2e_` test row
+    - _Requirements: 45.1, 45.42, 45.43, 45.44_
+
+- [ ] 40. Checkpoint - Ensure backend power roster tests pass
+  - Run the backend hermetic suite and the integration suite of task 39.1; ensure all tests pass, ask the user if questions arise.
+
+- [ ] 41. Frontend data layer for the ten Powers and Loadout (Requirement 45, amendment)
+  - [ ] 41.1 Update types, store and event handlers
+    - `types/domain.ts`: `POWERS` 10-tuple, `ActivatePowerPayload.target_player_id` optional, new ack field for Blood Tax removal count, new rejection reasons `NOT_IN_LOADOUT`/`NO_ACTIVE_CURSE`/`LOADOUT_INVALID`/`NOT_IN_LOBBY`; store fields for the Loadout_Snapshot, Ward state and Shifted_Positions; event handlers for `set_loadout` ack, blocked/cleansed notifications and Blood Tax removal
+    - _Requirements: 45.4, 45.6, 45.9, 45.32, 45.33, 45.39, 45.41_
+
+  - [ ]* 41.2 Write property test for reconciliation under Sudden Shift and Blood Tax
+    - For any predicted buffer with active Shifted_Positions or a pending Blood Tax removal, the client's rendered comparison matches the server's `expected_char`/truncated buffer after reconciliation
+    - **Validates: Requirements 45.29, 45.37, 45.46**
+
+  - [ ] 41.3 Implement the Lobby Loadout picker
+    - `components/lobby/Loadout.tsx` rewritten as an up-to-4 picker over owned Powers calling `set_loadout`, showing the Alt+1..4 order and the `LOADOUT_INVALID`/`NOT_IN_LOBBY` themed errors
+    - _Requirements: 45.6, 45.7, 45.8, 45.41_
+
+  - [ ]* 41.4 Write component test for the Loadout picker
+    - Selecting/deselecting up to 4 owned Powers, rejecting a 5th, rejecting an unowned Power, order reflected in the preview
+    - _Requirements: 45.6, 45.7_
+
+- [ ] 42. Frontend power cards, effect visuals and shop for the ten Powers (Requirement 45, amendment)
+  - [ ] 42.1 Implement power cards bound to the Loadout_Snapshot
+    - `components/powers/PowerArt.tsx` (ten Original_Art illustrations), `PowerBar.tsx`/`useKeyboardShortcuts` bound to `loadoutSnapshot[0..3]`, `TargetSelector.tsx` skipped for Self_Powers, `components/shop/*`/`ShopPage.tsx` showing Power_Category, description, duration and price for the ten Powers from server data only
+    - _Requirements: 45.4, 45.5, 45.11, 45.12, 45.13, 45.38_
+
+  - [ ] 42.2 Implement the effect visuals for the ten Powers
+    - `EffectOverlay.tsx`, `EffectStateCue.tsx`, `PowerCue.tsx`: Shadow Flicker caret-radius darken with one fade in/out, Mirror Curse `scaleX(-1)` on the Passage_Area only, Sudden Shift uppercase rendering, Backspace Ban "Backspace sealed" cue, Ward "Ward up"/"Curse blocked" cues, Adrenaline "Adrenaline" cue, Blood Tax "Blood tax: N removed" cue; reduced-motion swaps fades for instant changes; no element flashing more than 3 times per second
+    - _Requirements: 45.16, 45.18, 45.37, 45.39, 45.40_
+
+  - [ ]* 42.3 Write unit tests for the effect visuals and shop catalog rendering
+    - Each cue renders its themed text, Shadow Flicker keeps contrast inside the caret radius at 4.5:1 or more, the shop lists category/description/duration/price for all ten Powers from props/store data only
+    - _Requirements: 45.16, 45.39, 45.4, 45.5_
+
+- [ ] 43. Checkpoint - Ensure frontend power roster tests pass
+  - Run the frontend typecheck, unit tests and build; ensure all tests pass, ask the user if questions arise.
+
+- [ ] 44. Original visual language foundation (Requirement 46, amendment)
+  - [ ] 44.1 Implement the emblem, wordmark and illustration set
+    - `frontend/src/illustrations/`: `EmblemMark`, `Wordmark`, `HouseDoor`, `HallwayScene`, `ForestScene`, `RoomScene`, `SilhouetteFigure`, `DollFigure` as inline SVG in the RED ROOM palette; `kit/IllustrationCard.tsx` replacing `PhotoCard.tsx`; `CinematicHero.tsx` rewritten to use an inline illustration instead of `<picture>`; `favicon.svg` from `EmblemMark`
+    - _Requirements: 46.1, 46.2, 46.3, 46.4, 46.5, 46.10_
+
+  - [ ] 44.2 Remove the photograph pipeline and rewrite ASSET_CREDITS.md
+    - Delete `public/images/`, `scripts/images/prepare.mjs`, `theme/images.ts`; update every importer (`LandingPage`, `UsernameEntryPage`, `MemberList`, `WinnerCard`, `MissingPoster`, `OpponentCard`, `EmptyState`, lobby slots) to the new illustration components; rewrite `frontend/ASSET_CREDITS.md` to list only the self-hosted font packages and an original-work statement
+    - _Requirements: 46.2, 46.11, 46.12_
+
+  - [ ]* 44.3 Write unit tests for the illustration set and credits file
+    - Every illustration component renders without a network request, `ASSET_CREDITS.md` lists no photograph or Poly Haven asset, no `public/images` path remains in the build output
+    - _Requirements: 46.2, 46.10, 46.12_
+
+- [ ] 45. Ribbon strip, ink-bleed reveal and copy module (Requirement 46, amendment)
+  - [ ] 45.1 Implement the Ribbon_Strip motif and the Passage_Area gap
+    - `components/kit/RibbonStrip.tsx` and the wrapping layout change in the Arena so the strip sits at least 8 px from the Passage_Area text box and never overlaps it
+    - _Requirements: 46.6, 46.15_
+
+  - [ ] 45.2 Implement the ink-bleed reveal
+    - `hooks/useInkBleedReveal.ts`, `theme/motion.ts` `inkBleed` preset (SVG turbulence/displacement/threshold ramp, mount-once via a ref guard, reduced-motion fallback to a fade of 200 ms or less); applied to headings and stamps outside the Arena only
+    - _Requirements: 46.7, 46.8, 46.14_
+
+  - [ ] 45.3 Implement the copy module and blocklist
+    - `frontend/src/copy/` consolidating every user-facing string (merging with `errorCopy.ts`), `frontend/src/copy/blocklist.json` listing the Requirement 44 screen headings and operator-identified phrases, and a Vitest check that no exported string contains a blocklist entry
+    - _Requirements: 46.9_
+
+  - [ ]* 45.4 Write unit tests for the ribbon gap, the reveal and the blocklist check
+    - DOM measurement asserting no overlap between `RibbonStrip` and the Passage_Area, the reveal runs once per mount and is skipped under reduced motion, the blocklist test fails on an injected echoed phrase and passes on the current copy
+    - _Requirements: 46.6, 46.7, 46.9, 46.15_
+
+- [ ] 46. Checkpoint - Ensure original visual language tests pass
+  - Run the frontend typecheck, unit tests and build; ensure all tests pass, ask the user if questions arise.
+
+- [ ] 47. Update existing Playwright specs for the new roster and visuals (Requirement 45, 46, amendment)
+  - [ ] 47.1 Update the arena, armory and lobby Playwright specs
+    - `tests/e2e/arena.spec.ts` (casts from the new Loadout-bound Alt+1..4, including a Self_Power and an Offensive_Power), `tests/e2e/armory.spec.ts` (ten Powers, categories, prices), `tests/e2e/flows.ts` helpers, lobby/loadout spec coverage; remove assertions on FLIP_CURSE/FOG_OF_FEAR and on removed photographs
+    - _Requirements: 45.1, 45.6, 45.11, 46.2, 46.11_
+
+  - [ ] 47.2 Update the archive/profile Playwright spec and the request/credits checks
+    - `tests/e2e/archive-profile.spec.ts` for the new illustrations; add a third-party image request check and an `ASSET_CREDITS.md` consistency check to the Playwright harness
+    - _Requirements: 46.2, 46.10, 46.12_
+
+- [ ] 48. Checkpoint - Ensure updated Playwright specs pass
+  - Run the updated Playwright suite; ensure all tests pass, ask the user if questions arise.
+
 - [ ] 32. Connectivity, error copy, polish
   - [ ] 32.1 Re-theme connectivity and errors
-    - `ReconnectingBanner.tsx`, `ConnectionNotice.tsx`, `ThemedError.tsx`, `errorCopy.ts`: RED ROOM copy for every error code including `MATCH_CLOSED` after the deadline
-    - _Requirements: 44.25, 32.7_
+    - `ReconnectingBanner.tsx`, `ConnectionNotice.tsx`, `ThemedError.tsx`, `errorCopy.ts`: RED ROOM copy for every error code including `MATCH_CLOSED` after the deadline and the new reasons of Requirement 45 (`NOT_IN_LOADOUT`, `NO_ACTIVE_CURSE`, `LOADOUT_INVALID`, `NOT_IN_LOBBY`)
+    - _Requirements: 44.25, 32.7, 45.41_
 
   - [ ] 32.2 Polish accessibility, reduced motion, responsive and performance
-    - Focus rings, aria-live regions, reduced-motion pass over all screens, 1024 px layouts, lazy images and `srcset`, hero at most 300 KB, landing transfer at most 1.5 MB, no third-party request, remove `src/dev` fixtures from the production bundle
-    - _Requirements: 44.12, 44.13, 44.26, 44.27_
+    - Focus rings, aria-live regions, reduced-motion pass over all screens, 1024 px layouts, Original_Art illustrations sized within budget, landing transfer at most 1.5 MB, no third-party request, remove `src/dev` fixtures from the production bundle
+    - _Requirements: 44.12, 44.13, 44.26, 46.10, 46.13, 46.14_
 
   - [ ]* 32.3 Write theme conformance and component tests
-    - Token contrast, Passage_Area overlay absence, `ASSET_CREDITS.md` consistency, no `three` or `src/scene`, kit component snapshots, shell and Profile tests
-    - _Requirements: 44.2, 44.7, 44.9, 44.10_
+    - Token contrast, Passage_Area overlay absence (including the Ribbon_Strip gap), `ASSET_CREDITS.md` consistency, no `three` or `src/scene`, no photograph file, kit component snapshots, shell and Profile tests
+    - _Requirements: 44.2, 44.7, 46.2, 46.10, 46.15_
 
 - [ ] 33. Real-browser two-player test and screenshot set
   - [ ] 33.1 Play a full two-player match through the real UI
-    - Playwright with two browser contexts and the test configuration override: username entry, find match, match found, countdown, typing in both contexts, a power activation, deadline, results with Winner, rematch, Find new match; assertions on server-visible results
-    - _Requirements: 43.5, 43.12, 43.23, 44.28_
+    - Playwright with two browser contexts and the test configuration override: username entry, find match, match found, countdown, typing in both contexts, picking a Loadout, an Offensive_Power activation and a Self_Power activation, deadline, results with Winner, rematch, Find new match; assertions on server-visible results
+    - _Requirements: 43.5, 43.12, 43.23, 44.28, 45.6, 45.13_
 
   - [ ] 33.2 Capture and review the screenshot set and run the checks
-    - Screenshots of every screen at 1280x800 and 1024x768, contrast check over rendered colors, flash-rate check, third-party request check; fix findings
-    - _Requirements: 44.2, 44.13, 44.26, 44.28_
+    - Screenshots of every screen at 1280x800 and 1024x768, contrast check over rendered colors, flash-rate check, third-party request check (including images); fix findings
+    - _Requirements: 44.2, 44.13, 44.26, 44.28, 46.16_
 
 - [ ] 34. Final checkpoint - Ensure all tests pass
   - Run the backend hermetic suite, the integration suite, frontend typecheck, unit tests and build, and the Playwright suite; ensure all tests pass, ask the user if questions arise.
@@ -743,6 +905,8 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
 - Tasks 22 to 34 were added by the amendment that restores 120-second timed matches (Requirement 43, with codebase repair) and replaces the visual direction with the 2D RED ROOM presentation (Requirement 44). Tasks 1 to 21 and their statuses are unchanged; their first-to-finish and Midnight Frequency behaviour is superseded where the requirements say so.
 - Order is 22, 23, 24, 25, then 26 to 32, then 33 and 34. Real-browser verification (tasks 25.3, 33.1 and 33.2) and the integration tests of 22.11 are not optional.
 - Migrations 0005_timed_matches.sql and 0006_more_passages.sql are already applied in the user's database. Task 22.3 restores the files under the same names and never re-runs them; new schema changes use 0007 or higher.
+- Tasks 35 to 47 were added by the power-roster and original-visual-language amendment (Requirements 45 and 46). Tasks 1 to 34 and their statuses are unchanged; task 30 (Armory) and tasks 26 to 29 and 31 (in progress) are revisited only through the renumbered tasks 32.1 to 33.2 below, which now also cover the new roster and visuals. Task 35.3 (applying migration 0007) must not run before task 35.1 is reviewed and must back up affected rows first; it is not optional despite following a config task.
+- Order is 35 through 40 (backend power roster and its checkpoint), 41 through 43 (frontend Loadout/power cards/visuals and its checkpoint), 44 through 46 (original visual language and its checkpoint), 47 and 48 (updated Playwright specs and their checkpoint), then the renumbered 32, 33, 34. Tasks 32, 33 and 34 keep their original numbers but now also depend on the new tasks: 32.1 depends on 41.1 (new rejection reasons), 32.2 and 32.3 depend on 44 and 45 (illustrations, ribbon, credits), and 33.1/33.2 depend on 38 to 45 (Loadout, powers, visuals) so the real-browser pass exercises the finished roster and visuals, not the superseded ones.
 - This workflow only produces planning artifacts. Begin execution by opening tasks.md and clicking "Start task" next to a task.
 
 ## Task Dependency Graph
@@ -804,11 +968,35 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     { "id": 51, "tasks": ["25.2"] },
     { "id": 52, "tasks": ["25.3"] },
     { "id": 53, "tasks": ["26.1", "27.1", "28.1", "29.1", "30.1", "31.1"] },
-    { "id": 54, "tasks": ["32.1"] },
-    { "id": 55, "tasks": ["32.2", "32.3"] },
-    { "id": 56, "tasks": ["33.1"] },
-    { "id": 57, "tasks": ["33.2"] },
-    { "id": 58, "tasks": ["34"] }
+    { "id": 54, "tasks": ["35.1"] },
+    { "id": 55, "tasks": ["35.2", "35.3", "36.1"] },
+    { "id": 56, "tasks": ["36.2", "36.3", "36.4", "36.5", "37.1"] },
+    { "id": 57, "tasks": ["36.6", "36.7", "37.2"] },
+    { "id": 58, "tasks": ["37.3", "37.4", "37.5", "38.1"] },
+    { "id": 59, "tasks": ["38.2"] },
+    { "id": 60, "tasks": ["38.3"] },
+    { "id": 61, "tasks": ["39.1"] },
+    { "id": 62, "tasks": ["40"] },
+    { "id": 63, "tasks": ["41.1"] },
+    { "id": 64, "tasks": ["41.2", "41.3"] },
+    { "id": 65, "tasks": ["41.4", "42.1"] },
+    { "id": 66, "tasks": ["42.2"] },
+    { "id": 67, "tasks": ["42.3"] },
+    { "id": 68, "tasks": ["43"] },
+    { "id": 69, "tasks": ["44.1"] },
+    { "id": 70, "tasks": ["44.2"] },
+    { "id": 71, "tasks": ["44.3", "45.1"] },
+    { "id": 72, "tasks": ["45.2", "45.3"] },
+    { "id": 73, "tasks": ["45.4"] },
+    { "id": 74, "tasks": ["46"] },
+    { "id": 75, "tasks": ["47.1"] },
+    { "id": 76, "tasks": ["47.2"] },
+    { "id": 77, "tasks": ["48"] },
+    { "id": 78, "tasks": ["32.1"] },
+    { "id": 79, "tasks": ["32.2", "32.3"] },
+    { "id": 80, "tasks": ["33.1"] },
+    { "id": 81, "tasks": ["33.2"] },
+    { "id": 82, "tasks": ["34"] }
   ]
 }
 ```
