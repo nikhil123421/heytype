@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import PassageDisplay from '../../src/components/arena/PassageDisplay';
+import PassageDisplay, { PHANTOM_GLYPH } from '../../src/components/arena/PassageDisplay';
 import EffectOverlay, { FOG_BLUR_PX, useLocalEffects } from '../../src/components/powers/EffectOverlay';
+import EffectStateCue from '../../src/components/powers/EffectStateCue';
 import PowerCue from '../../src/components/powers/PowerCue';
 import { initialConnection, initialMatch, initialSession, resetStore, useAppStore } from '../../src/state/store';
 import type { EffectView, TypedBuffer } from '../../src/types/domain';
@@ -23,6 +24,7 @@ function Arena({ buffer = [] as TypedBuffer }) {
       <EffectOverlay>
         <PassageDisplay passage="abc" buffer={buffer} fogBlurPx={fx.fogBlurPx} armedCharacter={fx.armedCharacter} />
       </EffectOverlay>
+      <EffectStateCue />
     </>
   );
 }
@@ -123,10 +125,41 @@ describe('Double Tap marker', () => {
     expect(document.querySelector('[data-armed]')).toBeNull();
   });
 
+  it('shows "press again" outside the Passage_Area box while armed, and hides it when not armed', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('DOUBLE_TAP_CURSE')));
+    expect(screen.queryByTestId('armed-hint')).toBeNull();
+    act(() => useAppStore.getState().applyAck(ack('a', 1)));
+    const hint = screen.getByTestId('armed-hint');
+    expect(hint).toHaveTextContent('press again');
+    expect(screen.getByTestId('arena-root')).not.toContainElement(hint);
+    expect(screen.getByTestId('passage')).not.toContainElement(hint);
+    act(() => useAppStore.getState().applyAck(ack(null, 2)));
+    expect(screen.queryByTestId('armed-hint')).toBeNull();
+  });
+
   it('shows no marker without a Double Tap effect', () => {
     render(<Arena />);
     act(() => useAppStore.getState().applyAck(ack('a', 1)));
     expect(document.querySelector('[data-armed]')).toBeNull();
+  });
+});
+
+describe('Effect state cue', () => {
+  it('names each active local effect in text, outside the rotated area, and clears on expiry', () => {
+    render(<Arena />);
+    const cue = screen.getByTestId('effect-state-cue');
+    expect(screen.queryByTestId('state-cue-FLIP_CURSE')).toBeNull();
+    act(() => useAppStore.getState().applyEffectStarted(eff('FLIP_CURSE')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('FOG_OF_FEAR')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('PHANTOM_FINGERS', 'p2', 'p1')));
+    expect(screen.getByTestId('state-cue-FLIP_CURSE')).toHaveTextContent('Flip Curse');
+    expect(screen.getByTestId('state-cue-FOG_OF_FEAR')).toBeInTheDocument();
+    expect(screen.queryByTestId('state-cue-PHANTOM_FINGERS')).toBeNull();
+    expect(root()).not.toContainElement(cue);
+    expect(cue.querySelector('[class*="animate"], [style*="animation"]')).toBeNull();
+    act(() => useAppStore.getState().applyEffectExpired(eff('FLIP_CURSE')));
+    expect(screen.queryByTestId('state-cue-FLIP_CURSE')).toBeNull();
   });
 });
 
@@ -137,6 +170,8 @@ describe('Phantom Fingers', () => {
     expect(first.getAttribute('data-state')).toBe('phantom');
     expect(first.getAttribute('data-mistake')).toBe('true');
     expect(first.textContent).not.toBe('a');
+    expect(first.textContent).toBe(PHANTOM_GLYPH);
+    expect(first).toHaveClass('text-blood-text', 'underline');
   });
 });
 

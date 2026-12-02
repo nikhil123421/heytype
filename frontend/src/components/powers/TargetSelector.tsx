@@ -63,9 +63,10 @@ export default function TargetSelector({ candidates, selected, onSelect }: Targe
             data-testid={`target-${c.player_id}`}
             onClick={() => onSelect(c.player_id)}
             className={`t-fast rounded border px-3 py-1 font-mono text-sm ${
-              on ? 'border-accent bg-accent text-bg' : 'border-line bg-raised text-bone hover:border-accent'
+              on ? 'border-bone bg-blood text-bone' : 'border-maroon bg-surface-2 text-bone hover:border-bone'
             }`}
           >
+            {on ? '✓ ' : ''}
             {c.username}
           </button>
         );

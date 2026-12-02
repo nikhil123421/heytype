@@ -6,7 +6,7 @@
  * timer ever ends an Effect (Req 17.2).
  */
 import type { ReactNode } from 'react';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useMotionPresets } from '../../hooks/useMotionPresets';
 import { useAppStore } from '../../state/store';
 import type { EffectView, Power } from '../../types/domain';
 
@@ -52,7 +52,7 @@ export function useLocalEffects(): LocalEffects {
  */
 export default function EffectOverlay({ children }: { children: ReactNode }) {
   const { flip, fogBlurPx, doubleTap, phantom } = useLocalEffects();
-  const reduced = useReducedMotion();
+  const { reduced } = useMotionPresets();
   return (
     <div
       data-slot="arena-root"

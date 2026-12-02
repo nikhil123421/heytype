@@ -183,6 +183,7 @@ describe('TypingArenaPage', () => {
     seed();
     render(<TypingArenaPage />);
     expect(screen.getByTestId('power-bar-slot')).toBeInTheDocument();
+    expect(screen.getByTestId('effect-state-cue')).toBeInTheDocument();
     expect(screen.getByTestId('arena-root')).toContainElement(screen.getByTestId('passage'));
   });
 

@@ -18,15 +18,14 @@
  *  - the cursor is its own `<span data-cursor>` so it can stay unblurred;
  *  - a Phantom_Placeholder is shown as a flagged glyph marked as a Mistake; the
  *    pressed character is never known to the client;
- *  - the "press again" label of an armed character sits in a reserved row of the
- *    panel, so it never covers any text.
+ *  - the armed character gets an outline here; its "press again" label is the
+ *    EffectStateCue row below the panel, outside it, so nothing covers the text.
  */
 import { memo, useMemo, useRef, type ReactElement } from 'react';
 import { isPhantom, type TypedBuffer, type TypedEntry } from '../../types/domain';
 import { COLUMNS, layoutStream, windowRange } from './layoutStream';
 
 export const PHANTOM_GLYPH = '▒';
-export const ARMED_HINT = 'press again';
 
 export type CharState = 'correct' | 'mistake' | 'phantom' | 'pending';
 
@@ -207,12 +206,8 @@ export default function PassageDisplay({ passage, buffer, fogBlurPx = 0, armedCh
       data-testid="passage"
       role="group"
       aria-label={`Passage, ${correctPrefix} of ${passage.length} characters correct, ${mistakes} mistakes`}
-      className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-8 pb-6 pt-2 font-mono text-2xl tracking-normal"
+      className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-8 pb-6 pt-7 font-mono text-2xl tracking-normal"
     >
-      {/* Reserved row: the layout never shifts when a Double Tap marker appears. */}
-      <div className="flex h-5 items-center justify-end text-xs uppercase tracking-widest text-amber">
-        {armedOn && <span data-testid="armed-hint">{ARMED_HINT}</span>}
-      </div>
       <div
         data-layer="text"
         data-fog={fogBlurPx > 0 ? 'true' : undefined}

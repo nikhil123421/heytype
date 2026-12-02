@@ -20,6 +20,7 @@ import LocalStats from '../components/arena/LocalStats';
 import OpponentProgressLane, { leaderCharsOf } from '../components/arena/OpponentProgressLane';
 import PassageDisplay from '../components/arena/PassageDisplay';
 import EffectOverlay, { useLocalEffects } from '../components/powers/EffectOverlay';
+import EffectStateCue from '../components/powers/EffectStateCue';
 import PowerBar from '../components/powers/PowerBar';
 import PowerCue from '../components/powers/PowerCue';
 import TypingInput from '../components/arena/TypingInput';
@@ -87,6 +88,9 @@ export default function TypingArenaPage() {
           />
         </TypingInput>
       </EffectOverlay>
+
+      {/* Upright, in-flow row under the Passage_Area: effect state cue and the "press again" marker. */}
+      <EffectStateCue />
 
       <div className="mx-auto w-full max-w-5xl px-1">
         <LocalStats />

@@ -50,6 +50,44 @@ describe('PowerBar', () => {
     expect(btn('PHANTOM_FINGERS')).toBeDisabled();
   });
 
+  it('renders a cursed-item card per power with art, name, Alt+N and a text status', () => {
+    seed();
+    render(<PowerBar />);
+    const powers = ['FLIP_CURSE', 'DOUBLE_TAP_CURSE', 'FOG_OF_FEAR', 'PHANTOM_FINGERS'];
+    powers.forEach((p, i) => {
+      expect(btn(p)).toContainElement(screen.getByTestId(`art-${p}`));
+      expect(btn(p)).toHaveAttribute('aria-keyshortcuts', `Alt+${i + 1}`);
+      expect(btn(p)).toHaveTextContent(`Alt+${i + 1}`);
+    });
+    expect(btn('FLIP_CURSE')).toHaveTextContent('Flip Curse');
+    expect(screen.getByTestId('status-FLIP_CURSE')).toHaveTextContent('Ready');
+    expect(screen.getByTestId('status-DOUBLE_TAP_CURSE')).toHaveTextContent('No charges');
+  });
+
+  it('states the cooldown in words on every card after a cast', async () => {
+    seed();
+    mockClient.activatePower.mockResolvedValue({
+      ok: true, power: 'FLIP_CURSE', target_player_id: 'p2', start_time: NOW, expiry_time: NOW + 5000, charges: 1,
+    });
+    render(<PowerBar />);
+    await act(async () => {
+      fireEvent.click(btn('FLIP_CURSE'));
+    });
+    expect(screen.getByTestId('status-FLIP_CURSE')).toHaveTextContent(/Recovering \d+s/);
+    expect(btn('FLIP_CURSE')).toBeDisabled();
+  });
+
+  it('keeps target selection keyboard accessible (radio buttons that are not disabled)', () => {
+    seed({ members: ['p1', 'p2', 'p3'] });
+    render(<PowerBar />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(2);
+    for (const r of radios) expect(r).not.toBeDisabled();
+    fireEvent.click(radios[1]);
+    expect(radios[1]).toHaveAttribute('aria-checked', 'true');
+    expect(radios[1]).toHaveTextContent('✓');
+  });
+
   it('replaces displayed charges when the store inventory changes', () => {
     seed();
     render(<PowerBar />);

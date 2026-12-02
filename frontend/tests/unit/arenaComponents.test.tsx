@@ -100,15 +100,12 @@ describe('PassageDisplay', () => {
     expect(document.querySelector('[data-layer="text"]')!.innerHTML).not.toMatch(/text-correct|bg-mistake|ink-muted/);
   });
 
-  it('labels the armed character with a "press again" hint in a reserved row, never over the text', () => {
+  it('outlines the armed character and puts no label inside the Passage_Area box', () => {
     render(<PassageDisplay passage="abc" buffer={[]} armedCharacter="a" />);
     const armed = document.querySelector('[data-armed="true"]')!;
     expect(armed.textContent).toBe('a');
-    const hint = screen.getByTestId('armed-hint');
-    expect(hint.textContent).toBe('press again');
-    expect(armed).not.toContainElement(hint);
-    expect(document.querySelector('[data-layer="text"]')).not.toContainElement(hint);
-    expect(hint).not.toHaveClass('absolute');
+    expect(screen.getByTestId('passage')).not.toHaveTextContent('press again');
+    expect(screen.queryByTestId('armed-hint')).toBeNull();
   });
 
   it('shows no cursor when the buffer fills the passage', () => {

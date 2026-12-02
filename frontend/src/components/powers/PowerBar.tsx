@@ -12,7 +12,7 @@ import { getSocketClient } from '../../realtime/socket';
 import { useAppStore } from '../../state/store';
 import { POWERS, type Power } from '../../types/domain';
 import { useNow } from '../arena/useNow';
-import { POWER_NAMES, PowerIcon } from '../shop/powerInfo';
+import PowerCard from './PowerCard';
 import TargetSelector, { eligibleTargets, effectiveTarget } from './TargetSelector';
 
 export const POWER_COOLDOWN_MS = 5000;
@@ -125,7 +125,7 @@ export default function PowerBar() {
       aria-label="Powers"
       data-testid="power-bar"
       data-match-id={matchId ?? undefined}
-      className="space-y-3 rounded-lg border border-line bg-surface p-4 text-bone"
+      className="space-y-3 rounded-lg border border-maroon bg-surface-1 p-4 text-bone"
     >
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
         {candidates.length > 0 ? (
@@ -134,7 +134,7 @@ export default function PowerBar() {
           <p className="text-sm text-ash">No living opponent to curse.</p>
         )}
         {cooldownMs > 0 && (
-          <p data-testid="power-cooldown" className="font-mono text-sm tabular-nums text-warn">
+          <p data-testid="power-cooldown" className="font-mono text-sm tabular-nums text-ash">
             Recovering: {Math.ceil(cooldownMs / 1000)}s
           </p>
         )}
@@ -146,28 +146,20 @@ export default function PowerBar() {
           const disabled = reason !== null;
           return (
             <li key={power}>
-              <button
-                type="button"
-                data-testid={`power-${power}`}
-                disabled={disabled}
-                title={reason ?? `${POWER_NAMES[power]} (Alt+${i + 1})`}
-                aria-keyshortcuts={`Alt+${i + 1}`}
-                onClick={() => void activate(power)}
-                className="t-fast flex w-full items-center gap-2 rounded-md border border-line bg-raised px-3 py-2 text-left text-sm text-bone enabled:hover:border-accent disabled:opacity-60"
-              >
-                <PowerIcon power={power} className="h-6 w-6 shrink-0 text-accent" />
-                <span className="min-w-0 flex-1 truncate">{POWER_NAMES[power]}</span>
-                <span data-testid={`charges-${power}`} className="font-mono font-bold tabular-nums text-warn">
-                  ×{charges}
-                </span>
-                <kbd className="rounded border border-line px-1 font-mono text-xs text-ash">Alt+{i + 1}</kbd>
-              </button>
+              <PowerCard
+                power={power}
+                slot={i + 1}
+                charges={charges}
+                reason={disabled ? reason : null}
+                cooldownSec={racing && cooldownMs > 0 ? Math.ceil(cooldownMs / 1000) : 0}
+                onActivate={() => void activate(power)}
+              />
             </li>
           );
         })}
       </ul>
       {message && (
-        <p role="alert" data-testid="power-message" className="text-sm text-danger">
+        <p role="alert" data-testid="power-message" className="text-sm text-blood-text">
           {message}
         </p>
       )}
