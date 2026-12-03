@@ -189,6 +189,20 @@ describe('emit helpers', () => {
     expect(st().matchmaking).toMatchObject({ status: 'searching', searchingSinceMs: 10, serverTimeMs: 20 });
   });
 
+  it('a SEARCHING ack arriving after match_found and room_state keeps the match', async () => {
+    const c = {
+      emitAck: vi.fn().mockImplementation(async () => {
+        found();
+        roomState('LOBBY');
+        return { ok: true, status: 'SEARCHING', searching_since_ms: 10, server_time_ms: 20 };
+      }),
+    } as any;
+    await findMatch(c);
+    expect(st().matchmaking.status).toBe('matched');
+    expect(st().room.roomCode).toBe('ABCDEF');
+    expect(screen()).toBe('match_found');
+  });
+
   it.each(['already_in_room', 'rate_limited'])('findMatch surfaces %s and leaves searching', async (code) => {
     await findMatch(client({ ok: false, error_code: code, message: 'no', room_code: 'ZZ' }));
     expect(st().matchmaking.status).toBe('idle');

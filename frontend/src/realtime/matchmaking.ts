@@ -36,6 +36,10 @@ export async function findMatch(client: Emitter = getSocketClient()): Promise<Fi
   }
   const s = useAppStore.getState();
   if (ack.ok) {
+    // The second Player is paired inside find_match, so match_found and the matchmade
+    // room_state arrive BEFORE this SEARCHING ack. A late ack must not undo the match
+    // (it would wipe the room and skip the match-found screen).
+    if (s.matchmaking.status === 'matched' || s.room.roomCode !== null) return ack;
     s.applySearchStatus({
       status: ack.status,
       searching_since_ms: ack.searching_since_ms,

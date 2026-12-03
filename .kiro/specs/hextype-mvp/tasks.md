@@ -678,13 +678,13 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Playwright: screenshots in each state (countdown, racing, last 10 s, each Effect, results hand-off), contrast and flash checks, DOM check that no overlay intersects the Passage_Area
     - _Requirements: 44.7, 44.13, 44.28_
 
-- [ ] 26. Landing and Username entry
-  - [ ] 26.1 Implement the landing "house" and the guest book
+- [x] 26. Landing and Username entry
+  - [x] 26.1 Implement the landing "house" and the guest book
     - `LandingPage.tsx` with `CinematicHero`, serif headline, `BrushButton` FIND MATCH, Create room and Join with code, side rail with Coin balance and owned charges (real data only); `UsernameEntryPage.tsx` as a guest book; Playwright screenshots
     - _Requirements: 44.17, 44.18, 44.24_
 
 - [ ] 27. Searching and Match found
-  - [ ] 27.1 Implement the searching and match-found screens
+  - [x] 27.1 Implement the searching and match-found screens
     - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
     - _Requirements: 44.18_
 
@@ -704,7 +704,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - _Requirements: 44.23_
 
 - [ ] 31. Archive and Profile
-  - [-] 31.1 Implement "case files" and the profile poster
+  - [ ] 31.1 Implement "case files" and the profile poster
     - `StatisticsPage.tsx`, `components/stats/*` (pinned stats, file entries, WPM trend `RedThread` from FINISHED rows, themed empty state); `ProfilePage.tsx` as a "missing person" poster with sign-out confirmation; real data only; Playwright screenshots
     - _Requirements: 43.18, 44.23, 44.24_
 

@@ -6,9 +6,12 @@
  * handed off to the Countdown without pressing anything.
  * Screenshots go to tests/e2e/screenshots/matchmaking-*.png. Third-party requests must stay empty.
  */
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 import {
+  SCREENSHOT_DIR,
   ThirdPartyLog,
   checkContrast,
   measureFlashRate,
@@ -21,7 +24,10 @@ async function register(page: Page, username: string): Promise<void> {
   await page.getByRole('button', { name: 'TUNE IN' }).click();
   await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Enter the crypt' }).click();
-  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
+  // Registration writes to the database; allow for a slow round trip.
+  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
+  // FIND MATCH needs the realtime channel; clicking before it connects is rejected locally.
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL DETECTED', { timeout: 15_000 });
 }
 
 const SEARCHING = 'SUMMONING AN OPPONENT';
@@ -83,19 +89,24 @@ test.describe('matchmaking in a real browser', () => {
     await a.getByRole('button', { name: 'FIND MATCH' }).click();
     await expect(a.getByRole('heading', { name: SEARCHING })).toBeVisible();
     await b.getByRole('button', { name: 'FIND MATCH' }).click();
+    // B may go straight to match found, so either heading counts.
+    await expect(b.getByRole('heading', { name: SEARCHING }).or(b.getByRole('heading', { name: FOUND }))).toBeVisible();
 
-    // Match found: the screen lasts match_found_delay_seconds (2 s), so assert, then capture quickly.
-    await expect(a.getByRole('heading', { name: FOUND })).toBeVisible({ timeout: 20_000 });
-    await expect(b.getByRole('heading', { name: FOUND })).toBeVisible({ timeout: 20_000 });
-    await expect(a.getByTestId('photo-card')).toHaveCount(2);
-    await expect(a.getByTestId('vs-slash')).toContainText('VS');
-    await expect(a.getByTestId('self-username')).toHaveText(nameA);
-    await expect(a.getByTestId('opponent-username')).toHaveText(nameB);
-    await expect(b.getByTestId('self-username')).toHaveText(nameB);
-    await expect(b.getByTestId('opponent-username')).toHaveText(nameA);
-    await screenshotAtViewports(a, 'matchmaking-found-A');
-    await screenshotAtViewports(b, 'matchmaking-found-B');
-
+    // Match found lasts only match_found_delay_seconds (2 s) and starts on both pages at once, so
+    // each page is checked in parallel and captured right away (one viewport, no resizing).
+    const checkFound = async (p: Page, self: string, opp: string, shot: string): Promise<void> => {
+      await expect(p.getByRole('heading', { name: FOUND })).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByTestId('photo-card')).toHaveCount(2, { timeout: 1000 });
+      await expect(p.getByTestId('vs-slash')).toContainText('VS', { timeout: 1000 });
+      await expect(p.getByTestId('self-username')).toHaveText(self, { timeout: 1000 });
+      await expect(p.getByTestId('opponent-username')).toHaveText(opp, { timeout: 1000 });
+      mkdirSync(SCREENSHOT_DIR, { recursive: true });
+      await p.screenshot({ path: path.join(SCREENSHOT_DIR, `${shot}@1280x800.png`) });
+    };
+    await Promise.all([
+      checkFound(a, nameA, nameB, 'matchmaking-found-A'),
+      checkFound(b, nameB, nameA, 'matchmaking-found-B'),
+    ]);
     // Automatic hand-off: no Ready step, the Countdown appears by itself.
     await expect(a.getByTestId('countdown')).toBeVisible({ timeout: 20_000 });
     await expect(b.getByTestId('countdown')).toBeVisible({ timeout: 20_000 });

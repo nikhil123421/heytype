@@ -2263,6 +2263,21 @@
         "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796233427951
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233433359
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233479897
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233789184
       }
     ],
     "27.1 Implement the searching and match-found screens": [
@@ -2280,6 +2295,26 @@
         "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796233429662
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233433901
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233790686
+      },
+      {
+        "executionId": "15d64846-7977-4ed1-adcc-7d46244ecc9c",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796274445781
+      },
+      {
+        "executionId": "15d64846-7977-4ed1-adcc-7d46244ecc9c",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796276764684
       }
     ],
     "28.1 Implement the lobby": [
@@ -2297,6 +2332,11 @@
         "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796233430237
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233435192
       }
     ],
     "29.1 Implement \"case closed\"": [
@@ -2314,6 +2354,11 @@
         "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796233431427
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233436025
       }
     ],
     "30.1 Implement \"cursed relics\"": [
@@ -2343,6 +2388,16 @@
         "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796177796333
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233432255
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233437257
       }
     ],
     "32.1 Re-theme connectivity and errors": [
@@ -2350,6 +2405,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104508709
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233453240
       }
     ],
     "32.2 Polish accessibility, reduced motion, responsive and performance": [
@@ -2357,6 +2417,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104509623
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233453791
       }
     ],
     "33.1 Play a full two-player match through the real UI": [
@@ -2364,6 +2429,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104510198
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233454471
       }
     ],
     "33.2 Capture and review the screenshot set and run the checks": [
@@ -2371,6 +2441,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104510793
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233454902
       }
     ],
     "34. Final checkpoint - Ensure all tests pass": [
@@ -2378,6 +2453,11 @@
         "executionId": "adb4689b-eede-4cf8-a655-2019bdee3bf7",
         "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
         "timestamp": 1796104511658
+      },
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233455360
       }
     ],
     "22. Repair the codebase and restore timed matches (backend, amendment A, Requirement 43)": [
@@ -2409,5 +2489,173 @@
       }
     ],
     "30. Armory": [
+      {
+        "executionId": "d03d6c87-600f-4c78-9a1d-89885c5479fc",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796186621116
+      }
+    ],
+    "35.1 Update configuration and migration 0007 for the ten-Power roster": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233438448
+      }
+    ],
+    "35.3 Back up and apply migration 0007 to the user's database": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233438857
+      }
+    ],
+    "36.1 Implement the Effect/Ward model and the amended activation validation": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233439866
+      }
+    ],
+    "36.5 Implement Iron Will, Exorcism and the Ward lifecycle": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233440360
+      }
+    ],
+    "37.1 Implement Sudden Shift expectation and QWERTY adjacency": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233440832
+      }
+    ],
+    "37.2 Implement Backspace Ban, Adrenaline Rush correction and Blood Tax truncation": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233441906
+      }
+    ],
+    "38.1 Implement the Loadout store and `set_loadout` handler": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233442386
+      }
+    ],
+    "38.2 Wire the power service and shop catalog to the ten-Power roster": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233443327
+      }
+    ],
+    "40. Checkpoint - Ensure backend power roster tests pass": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233443758
+      }
+    ],
+    "41.1 Update types, store and event handlers": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233444183
+      }
+    ],
+    "41.3 Implement the Lobby Loadout picker": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233445084
+      }
+    ],
+    "42.1 Implement power cards bound to the Loadout_Snapshot": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233445524
+      }
+    ],
+    "42.2 Implement the effect visuals for the ten Powers": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233446113
+      }
+    ],
+    "43. Checkpoint - Ensure frontend power roster tests pass": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233446987
+      }
+    ],
+    "44.1 Implement the emblem, wordmark and illustration set": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233447459
+      }
+    ],
+    "44.2 Remove the photograph pipeline and rewrite ASSET_CREDITS.md": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233448202
+      }
+    ],
+    "45.1 Implement the Ribbon_Strip motif and the Passage_Area gap": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233448672
+      }
+    ],
+    "45.2 Implement the ink-bleed reveal": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233449212
+      }
+    ],
+    "45.3 Implement the copy module and blocklist": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233449932
+      }
+    ],
+    "46. Checkpoint - Ensure original visual language tests pass": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233450520
+      }
+    ],
+    "47.1 Update the arena, armory and lobby Playwright specs": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233451316
+      }
+    ],
+    "47.2 Update the archive/profile Playwright spec and the request/credits checks": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233452003
+      }
+    ],
+    "48. Checkpoint - Ensure updated Playwright specs pass": [
+      {
+        "executionId": "7f9b3457-b0cf-4ca7-bb53-4f2147191c17",
+        "chatSessionId": "sess_a3404bb8-72ed-4925-842b-864f2e46f0e3",
+        "timestamp": 1796233452639
+      }
+    ],
+    "26. Landing and Username entry": [
       {
   
