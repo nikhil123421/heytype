@@ -135,6 +135,19 @@ async def get_by_token_hash(conn: Any, token_hash: str) -> PlayerRecord | None:
     return _record(row) if row else None
 
 
+async def rename_player(conn: Any, player_id: UUID, username: str) -> PlayerRecord:
+    """Change a display name; the unique ``username_lower`` index enforces fairness."""
+    row = await conn.fetchrow(
+        "UPDATE players SET username = $2 WHERE player_id = $1 "
+        "RETURNING player_id, username, token_hash, coin_balance",
+        player_id,
+        username,
+    )
+    if row is None:
+        raise PlayerNotFound("player not found")
+    return _record(row)
+
+
 async def get_inventory(conn: Any, player_id: UUID) -> dict[str, int]:
     """Charges per Power for a Player."""
     rows = await conn.fetch(

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { logout, me } from '../api/auth';
+import { logout, me, renameUsername } from '../api/auth';
 import { ApiError } from '../api/client';
 import { getInventory } from '../api/shop';
 import { InkBleed } from '../components/kit';
@@ -10,6 +10,7 @@ import GuestNotice from '../components/auth/GuestNotice';
 import InventoryList from '../components/profile/InventoryList';
 import SignOutPanel from '../components/profile/SignOutPanel';
 import { useNavStore } from '../state/nav';
+import { usePrefsStore } from '../state/prefs';
 import { useAppStore } from '../state/store';
 
 /**
@@ -26,6 +27,12 @@ export default function ProfilePage() {
   const isGuest = account === 'guest';
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState(false);
+  const [nextName, setNextName] = useState(username ?? '');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const setSession = useAppStore((s) => s.setSession);
+  const jumpscares = usePrefsStore((s) => s.jumpscares);
+  const cycleJumpscares = usePrefsStore((s) => s.cycleJumpscares);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -53,6 +60,17 @@ export default function ProfilePage() {
     go('landing');
   }
 
+  async function saveName() {
+    setNameError(null);
+    try {
+      const profile = await renameUsername(nextName.trim());
+      setSession(profile);
+      setEditingName(false);
+    } catch (e) {
+      setNameError(e instanceof ApiError ? e.message : 'Could not change your name.');
+    }
+  }
+
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-3xl flex-col gap-8 p-8">
       <header className="border-b border-maroon pb-4">
@@ -63,6 +81,41 @@ export default function ProfilePage() {
       </header>
 
       <TypistPoster username={username} coinBalance={coinBalance} />
+      <section aria-label="Change name" className="border border-maroon bg-surface2/50 p-4">
+        {editingName ? (
+          <form
+            className="flex flex-wrap items-center gap-2"
+            onSubmit={(e) => { e.preventDefault(); void saveName(); }}
+          >
+            <label className="sr-only" htmlFor="profile-username">New display name</label>
+            <input id="profile-username" value={nextName} onChange={(e) => setNextName(e.target.value)} maxLength={16}
+              className="min-w-0 flex-1 border border-ash bg-ink px-3 py-2 font-mono text-bone outline-none focus:border-bone" />
+            <button className="border border-blood bg-blood px-3 py-2 font-mono text-sm text-bone" type="submit">Save</button>
+            <button className="px-2 py-2 text-sm text-ash" type="button" onClick={() => { setEditingName(false); setNextName(username ?? ''); }}>Cancel</button>
+            {nameError && <p className="basis-full text-sm text-blood-text" role="alert">{nameError}</p>}
+          </form>
+        ) : (
+          <div className="flex items-center justify-between gap-3">
+            <div><p className="text-xs uppercase tracking-widest text-ash">Display name</p><p className="font-mono text-bone">{username}</p></div>
+            <button className="border border-maroon px-3 py-2 text-sm text-ash hover:border-bone hover:text-bone" onClick={() => setEditingName(true)}>Change name</button>
+          </div>
+        )}
+      </section>
+
+      <section aria-label="Jumpscare intensity" className="flex items-center justify-between gap-3 border border-maroon bg-surface2/50 p-4">
+        <div>
+          <p className="text-xs uppercase tracking-widest text-ash">Jumpscares</p>
+          <p className="text-sm text-ash">Control visual intensity of Nightmare powers.</p>
+        </div>
+        <button
+          type="button"
+          data-testid="jumpscare-toggle"
+          onClick={cycleJumpscares}
+          className="border border-maroon px-3 py-2 font-mono text-xs uppercase tracking-wider text-bone hover:border-bone"
+        >
+          Jumpscares: {jumpscares}
+        </button>
+      </section>
       {loading && (
         <p role="status" className="text-ash">
           {t.loading}

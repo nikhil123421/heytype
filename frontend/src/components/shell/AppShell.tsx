@@ -112,17 +112,17 @@ export default function AppShell({ variant, children }: AppShellProps) {
             {guest.badge}
           </span>
         )}
-        {variant === 'player' && (
+        {(variant === 'player' || variant === 'guest') && (
           <>
-            <div className="order-3 w-full md:order-2 md:w-auto md:flex-1">
+            {variant === 'player' && <div className="order-3 w-full md:order-2 md:w-auto md:flex-1">
               <NavBar />
-            </div>
+            </div>}
             <div className="order-2 ml-auto flex items-center gap-3 md:order-3">
               <MusicToggle />
-              <span className="hidden sm:inline">
+              {variant === 'player' && <span className="hidden sm:inline">
                 <SignalStatus inMatch={false} />
-              </span>
-              <BalanceBadge />
+              </span>}
+              {variant === 'player' && <BalanceBadge />}
             </div>
           </>
         )}

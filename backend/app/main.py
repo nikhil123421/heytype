@@ -273,7 +273,7 @@ _cors_origins = allowed_origins(_settings_at_import)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,  # never "*" (Req 35.5)
-    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "HEAD", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 app.include_router(registration.router)
@@ -291,7 +291,7 @@ realtime = RealtimeServer(sio, app.state)
 _http_with_cors = CORSMiddleware(
     app,
     allow_origins=_cors_origins,
-    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_methods=["GET", "POST", "PATCH", "HEAD", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
 asgi_app = socketio.ASGIApp(sio, other_asgi_app=_http_with_cors)

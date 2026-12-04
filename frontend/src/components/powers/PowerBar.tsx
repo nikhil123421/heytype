@@ -7,6 +7,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { fmt, powerBar as copy } from '../../copy';
+import { playSfx } from '../../audio/sfx';
 import { useKeyboardShortcuts, type PowerSlot } from '../../hooks/useKeyboardShortcuts';
 import { serverNowMs } from '../../realtime/clockSync';
 import { getSocketClient } from '../../realtime/socket';
@@ -101,6 +102,9 @@ export default function PowerBar() {
           setCooldownUntil(startedAt + POWER_COOLDOWN_MS);
           setSelected(null);
           setMessage(activationNotice(res));
+          if (res.blocked) playSfx('blocked');
+          else if (power === 'IRON_WILL') playSfx('ward');
+          else playSfx('cast');
         } else if ('reason' in res) {
           useAppStore.getState().applyActivationRejected(res.reason);
           setMessage(ACTIVATION_REJECTION_COPY[res.reason] ?? copy.failed);

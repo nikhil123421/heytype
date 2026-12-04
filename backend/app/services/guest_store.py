@@ -102,6 +102,16 @@ class GuestStore:
             del self._names[guest.username.lower()]
         return True
 
+    def rename(self, player_id: str, username: str) -> Optional[GuestProfile]:
+        """Rename an active guest while maintaining the case-insensitive name index."""
+        guest = self._by_id.get(player_id)
+        if guest is None or (self.username_taken(username) and guest.username.lower() != username.lower()):
+            return None
+        self._names.pop(guest.username.lower(), None)
+        guest.username = username
+        self._names[username.lower()] = player_id
+        return guest
+
     def mark_connected(self, player_id: str) -> None:
         guest = self._by_id.get(player_id)
         if guest is not None:

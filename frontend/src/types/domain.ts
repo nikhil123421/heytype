@@ -28,6 +28,8 @@ export const POWERS = [
   'BLOOD_TAX',
   'ADRENALINE_RUSH',
   'INVERT_CURSE',
+  'THE_WATCHER',
+  'THE_VISITOR',
 ] as const;
 export type Power = (typeof POWERS)[number];
 

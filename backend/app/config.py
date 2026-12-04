@@ -29,6 +29,8 @@ POWERS: tuple[str, ...] = (
     "BLOOD_TAX",
     "ADRENALINE_RUSH",
     "INVERT_CURSE",
+    "THE_WATCHER",
+    "THE_VISITOR",
 )
 
 # Self_Powers target the Caster; every other Power is an Offensive_Power (Req 45.2).
@@ -47,6 +49,8 @@ POWER_CATEGORY: dict[str, str] = {
     "BLOOD_TAX": "Punisher",
     "ADRENALINE_RUSH": "Self-Buff",
     "INVERT_CURSE": "Heavy Offense",
+    "THE_WATCHER": "Nightmare",
+    "THE_VISITOR": "Nightmare",
 }
 
 # Roster defaults: constant -> (price in Coins, duration in seconds). EXORCISM is
@@ -63,6 +67,8 @@ _ROSTER_DEFAULTS: dict[str, tuple[int, int]] = {
     "BLOOD_TAX": (200, 6),
     "ADRENALINE_RUSH": (200, 5),
     "INVERT_CURSE": (150, 5),
+    "THE_WATCHER": (350, 2),
+    "THE_VISITOR": (450, 2),
 }
 
 

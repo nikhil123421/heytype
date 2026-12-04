@@ -238,6 +238,25 @@ class AuthService:
                 raise InvalidToken()
             return await self._profile(conn, record)
 
+    async def rename(self, profile: PlayerProfile, username: str) -> PlayerProfile:
+        """Rename a saved or guest player without rotating their session token."""
+        validate_username(username)
+        if profile.username.lower() == username.lower():
+            username = username  # preserve a deliberate casing change
+        if getattr(profile, "is_guest", False):
+            if await self._fetch_existing(username) is not None:
+                raise UsernameTaken()
+            guest = self.guests.rename(str(profile.player_id), username)
+            if guest is None:
+                raise UsernameTaken()
+            return guest  # type: ignore[return-value]
+        try:
+            async with self._pool.acquire() as conn:
+                record = await players_repo.rename_player(conn, profile.player_id, username)
+                return await self._profile(conn, record)
+        except asyncpg.UniqueViolationError as exc:
+            raise UsernameTaken() from exc
+
     async def _fetch_existing(self, username: str) -> PlayerRecord | None:
         async with self._pool.acquire() as conn:
             return await players_repo.get_by_username(conn, username)

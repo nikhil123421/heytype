@@ -81,6 +81,8 @@ class MatchPlayerState:
     dnf_elapsed_seconds: Optional[float] = None
     dnf_wpm: Optional[float] = None
     wpm_samples: list[float] = field(default_factory=list)
+    jumpscare_used: bool = False
+    last_jumpscare_at: Optional[float] = None
 
 
 @dataclass

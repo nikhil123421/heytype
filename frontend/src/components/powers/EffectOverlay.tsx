@@ -50,6 +50,8 @@ export function useLocalEffects(): LocalEffects {
     BLOOD_TAX: null,
     ADRENALINE_RUSH: null,
     INVERT_CURSE: null,
+    THE_WATCHER: null,
+    THE_VISITOR: null,
   };
   for (const e of effects) if (e.target_id === myId) active[e.power] = e;
   return {

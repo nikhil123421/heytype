@@ -151,6 +151,21 @@ const DRAW: Record<Power, Drawing> = {
       <path d="M32 6v20M26 12l6-6 6 6M32 58V38M26 52l6 6 6-6" fill="none" stroke={C.ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
+  THE_WATCHER: () => (
+    <>
+      <path d="M4 32s10-16 28-16 28 16 28 16-10 16-28 16S4 32 4 32z" fill={C.bone} />
+      <circle cx="32" cy="32" r="10" fill={C.blood} />
+      <circle cx="32" cy="32" r="4.5" fill={C.ink} />
+      <circle cx="35" cy="29" r="1.8" fill={C.bone} />
+    </>
+  ),
+  THE_VISITOR: () => (
+    <>
+      <path d="M32 8a10 10 0 0 1 10 10c0 4-2 7-2 10v6l12 10v12H12V44l12-10v-6c0-3-2-6-2-10A10 10 0 0 1 32 8z" fill={C.bone} />
+      <circle cx="28" cy="18" r="2" fill={C.blood} />
+      <circle cx="36" cy="18" r="2" fill={C.blood} />
+    </>
+  ),
 };
 
 export default function PowerArt({ power, className = 'h-12 w-12' }: { power: Power; className?: string }): ReactElement {

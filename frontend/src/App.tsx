@@ -38,14 +38,13 @@ import Texture from './components/common/Texture';
 import AppShell, { type ShellVariant } from './components/shell/AppShell';
 import ProfilePage from './pages/ProfilePage';
 import ReconnectingBanner from './components/common/ReconnectingBanner';
-import Soundtrack from './components/common/Soundtrack';
+import Soundtrack, { type SoundMode } from './components/common/Soundtrack';
 
 export default function App() {
   return (
     <>
       <SvgDefs />
       <Texture />
-      <Soundtrack />
       <ReconnectingBanner />
       <AppScreens />
     </>
@@ -136,10 +135,9 @@ function AppScreens() {
   }, [roomState, go]);
 
   const variant: ShellVariant = playerId === null ? 'guest' : screen === 'arena' ? 'arena' : 'player';
+  const soundMode: SoundMode = screen === 'arena' ? 'gameplay' : (playerId === null || screen === 'landing' || screen === 'lobby') ? 'menu' : 'silent';
   return (
-    <AppShell variant={variant}>
-      {restored ? renderContent() : <Loading />}
-    </AppShell>
+    <><Soundtrack mode={soundMode} /><AppShell variant={variant}>{restored ? renderContent() : <Loading />}</AppShell></>
   );
 
   function renderContent() {

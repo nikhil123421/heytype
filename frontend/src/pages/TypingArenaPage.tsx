@@ -20,8 +20,10 @@ import OpponentProgressLane, { leaderCharsOf } from '../components/arena/Opponen
 import PassageDisplay from '../components/arena/PassageDisplay';
 import EffectOverlay, { useLocalEffects } from '../components/powers/EffectOverlay';
 import EffectStateCue from '../components/powers/EffectStateCue';
+import JumpscareOverlay from '../components/powers/JumpscareOverlay';
 import PowerBar from '../components/powers/PowerBar';
 import PowerCue from '../components/powers/PowerCue';
+import IncomingPowerCue from '../components/powers/IncomingPowerCue';
 import TypingInput, { refocusTypingInput } from '../components/arena/TypingInput';
 import { RIBBON_GAP_CLASS, RibbonStrip } from '../components/kit';
 import { useKeystrokeSession } from '../hooks/useKeystrokeSession';
@@ -96,6 +98,7 @@ export default function TypingArenaPage() {
       <div data-testid="passage-frame" className={`flex flex-col ${RIBBON_GAP_CLASS}`}>
         <RibbonStrip side="above" />
         <EffectOverlay>
+          <IncomingPowerCue />
           <TypingInput disabled={!session.enabled} onKey={session.press}>
             <PassageDisplay
               passage={session.passage}
@@ -105,6 +108,7 @@ export default function TypingArenaPage() {
               armedCharacter={fx.armedCharacter}
             />
           </TypingInput>
+          <IncomingPowerCue />
         </EffectOverlay>
         <RibbonStrip side="below" />
       </div>
@@ -117,9 +121,10 @@ export default function TypingArenaPage() {
         <EffectsList />
       </div>
 
-      <div data-slot="power-bar" data-testid="power-bar-slot">
+      <div data-slot="power-bar" data-testid="power-bar-slot" className="overflow-x-auto">
         <PowerBar />
       </div>
+      <JumpscareOverlay />
     </main>
   );
 }

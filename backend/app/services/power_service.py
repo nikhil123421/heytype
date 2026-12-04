@@ -275,6 +275,21 @@ class PowerService:
             loadout = ()
         has_curse = power_engine.has_active_curse(all_effects, caster, now)
 
+        if req.power in power_engine.JUMPSCARE_POWERS:
+            if caster_mp is not None and caster_mp.jumpscare_used:
+                return self._reject(R.COOLDOWN, req, caster_mp, seen)
+            if target_mp is not None:
+                if any(
+                    e.power in power_engine.JUMPSCARE_POWERS and power_engine.effect_active(e, now)
+                    for e in target_mp.active_effects
+                ):
+                    return self._reject(R.ALREADY_ACTIVE, req, caster_mp, seen)
+                if (
+                    target_mp.last_jumpscare_at is not None
+                    and (now - target_mp.last_jumpscare_at) < power_engine.JUMPSCARE_GAP_SECONDS
+                ):
+                    return self._reject(R.COOLDOWN, req, caster_mp, seen)
+
         def validate(charges: int) -> Optional[R]:
             return power_engine.validate_activation(
                 req, is_member, match_view, frozenset(seen), rate_ok,
@@ -314,6 +329,9 @@ class PowerService:
             activation_order=match.activation_count,
         )
         caster_mp.last_power_activation_at = now  # also for a Ward-blocked activation
+        if req.power in power_engine.JUMPSCARE_POWERS and not result.blocked:
+            caster_mp.jumpscare_used = True
+            target_mp.last_jumpscare_at = now
         payload: dict[str, Any] = {"ok": True, "power": req.power, "charges": remaining}
         if not is_self_power:  # a Self_Power ack omits the target (Req 45.13)
             payload["target_player_id"] = result.target_id

@@ -28,6 +28,10 @@ export async function me(): Promise<PlayerProfileBody> {
   }
 }
 
+/** Change the authenticated player's display name. */
+export const renameUsername = (username: string): Promise<PlayerProfileBody> =>
+  request<PlayerProfileBody>('/api/me/username', { method: 'PATCH', body: { username } });
+
 /**
  * Restore the session from a stored token. Returns the profile and fills the
  * store, or null when there is no (valid) token.
