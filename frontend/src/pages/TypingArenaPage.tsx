@@ -20,7 +20,6 @@ import OpponentProgressLane, { leaderCharsOf } from '../components/arena/Opponen
 import PassageDisplay from '../components/arena/PassageDisplay';
 import EffectOverlay, { useLocalEffects } from '../components/powers/EffectOverlay';
 import EffectStateCue from '../components/powers/EffectStateCue';
-import JumpscareOverlay from '../components/powers/JumpscareOverlay';
 import PowerBar from '../components/powers/PowerBar';
 import PowerCue from '../components/powers/PowerCue';
 import IncomingPowerCue from '../components/powers/IncomingPowerCue';
@@ -123,7 +122,6 @@ export default function TypingArenaPage() {
       <div data-slot="power-bar" data-testid="power-bar-slot" className="overflow-x-auto">
         <PowerBar />
       </div>
-      <JumpscareOverlay />
     </main>
   );
 }

@@ -13,6 +13,7 @@ import { useAppStore } from '../state/store';
 /** Results (Req 31.5, 31.13, 32.3, 9.2, 9.8, 6.5, 42.17). */
 export default function MatchResultsPage() {
   const results = useAppStore((s) => s.match.results);
+  const playerNames = useAppStore((s) => s.match.playerNames);
   const members = useAppStore((s) => s.room.members);
   const matchmade = useAppStore((s) => s.room.matchmade);
   const roomMode = useAppStore((s) => s.room.mode);
@@ -33,7 +34,7 @@ export default function MatchResultsPage() {
     }
   }, [results]);
 
-  const usernames: Record<string, string> = {};
+  const usernames: Record<string, string> = { ...playerNames };
   for (const m of members) usernames[m.player_id] = m.username;
 
   const refreshCoins = useCallback(async () => {

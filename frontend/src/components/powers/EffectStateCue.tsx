@@ -33,8 +33,6 @@ const TREATMENT: Record<Power, string> = {
   BLOOD_TAX: 'every typo costs two words',
   ADRENALINE_RUSH: 'small typos fix themselves',
   INVERT_CURSE: 'the passage is upside down',
-  THE_WATCHER: 'an eye is watching your cursor',
-  THE_VISITOR: 'a silhouette is behind the text',
 };
 
 export function stateCueText(p: Power): string {

@@ -30,7 +30,7 @@ from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from app.config import OFFENSIVE_POWERS, POWERS, GameConfig
 from app.domain.ai import bot_username, is_bot_id, make_bot_id
-from app.domain.match import Match
+from app.domain.match import Match, active_player_ids
 from app.domain.rate_limit import FixedWindowCounterState, try_increment
 from app.domain.room import (
     AlreadySearching,
@@ -236,19 +236,26 @@ class RoomService:
 
     async def create_matchmade_room(
         self,
-        first: tuple[str, str, Optional[str]],
-        second: tuple[str, str, Optional[str]],
+        first: tuple[Any, ...],
+        second: tuple[Any, ...],
     ) -> dict[str, Any]:
-        """Req 42.10-42.13: Room for two paired Players; ``first`` is Host.
-
-        Each argument is ``(player_id, username, sid)``. Sends ``match_found`` to each
-        Player, then ``room_state``, and schedules the Match_Found_Delay timer.
-        """
-        (pa, na, sa), (pb, nb, sb) = first, second
+        """Req 42.10-42.13: Room for two paired Players; ``first`` is Host."""
+        pa, na, sa = first[0], first[1], first[2]
+        la = first[3] if len(first) > 3 else None
+        pb, nb, sb = second[0], second[1], second[2]
+        lb = second[3] if len(second) > 3 else None
         now = self._clock()
         room = self.registry.create_matchmade_room((pa, na), (pb, nb), now)
         room.members[pa].sid = sa
         room.members[pb].sid = sb
+        for pid, chosen in ((pa, la), (pb, lb)):
+            if chosen:
+                try:
+                    inv = await self._owned(pid)
+                    if inv is not None:
+                        room.members[pid].loadout = validate_loadout(list(chosen), inv)
+                except LoadoutInvalid:
+                    pass
         self._ms.register_room(room)
         delay = self._config["match_found_delay_seconds"]
         self._schedule_timer(room.room_code, MATCH_FOUND_END, room.room_code, delay)
@@ -473,6 +480,13 @@ class RoomService:
             task.add_done_callback(self._background.discard)
             return {"ok": True, "room_deleted": True}
         await self._broadcast_room(room)
+        # Early exit forfeit in a 1v1 duel: remaining opponent wins automatically at once.
+        if (
+            result.marked_dnf
+            and room.current_match is not None
+            and len(active_player_ids(room.current_match)) <= 1
+        ):
+            await self._ms.close_match_now(ctx)
         # Req 7.1: if the leave cancelled a Countdown and the remaining 2-4 members
         # are all still Ready, a new Countdown starts at once (fresh Match_Id).
         await self._maybe_start_countdown(ctx)

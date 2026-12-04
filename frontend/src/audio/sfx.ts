@@ -137,54 +137,81 @@ let gpTimer: number | null = null;
 let gpMaster: GainNode | null = null;
 let gpStopTimeout: number | null = null;
 
-function playClockBeat(ac: AudioContext, dest: AudioNode, tock: boolean): void {
-  const t = ac.currentTime;
-  // Mechanical clock escapement click (bandpassed noise transient)
+function playSingleTick(ac: AudioContext, dest: AudioNode, t: number, tock: boolean, vol: number): void {
+  // Sharp antique brass/wood escapement click
   const click = ac.createBufferSource();
   click.buffer = getNoiseBuffer(ac);
   const bp = ac.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.frequency.value = tock ? 980 : 1480;
-  bp.Q.value = 4.2;
+  bp.frequency.value = tock ? 1120 : 1680;
+  bp.Q.value = 5.5;
   const cg = ac.createGain();
   cg.gain.setValueAtTime(0.0001, t);
-  cg.gain.linearRampToValueAtTime(tock ? 0.14 : 0.17, t + 0.004);
-  cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+  cg.gain.linearRampToValueAtTime(0.32 * vol, t + 0.003);
+  cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.038);
   click.connect(bp);
   bp.connect(cg);
   cg.connect(dest);
   click.start(t);
-  click.stop(t + 0.05);
+  click.stop(t + 0.045);
 
-  // Hollow wooden/brass grandfather clock cabinet resonance
+  // Hollow wooden grandfather-clock case thump
   const body = ac.createOscillator();
   const bg = ac.createGain();
   body.type = 'triangle';
-  body.frequency.setValueAtTime(tock ? 145 : 210, t);
-  body.frequency.exponentialRampToValueAtTime(tock ? 78 : 108, t + 0.09);
+  body.frequency.setValueAtTime(tock ? 132 : 185, t);
+  body.frequency.exponentialRampToValueAtTime(tock ? 68 : 94, t + 0.085);
   bg.gain.setValueAtTime(0.0001, t);
-  bg.gain.linearRampToValueAtTime(tock ? 0.09 : 0.08, t + 0.005);
-  bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  bg.gain.linearRampToValueAtTime(0.18 * vol, t + 0.004);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.105);
   body.connect(bg);
   bg.connect(dest);
   body.start(t);
-  body.stop(t + 0.12);
+  body.stop(t + 0.115);
 
-  // Faint cold pendulum metallic shimmer
-  const ring = ac.createOscillator();
-  const rg = ac.createGain();
-  ring.type = 'sine';
-  ring.frequency.value = tock ? 466.16 : 622.25;
-  rg.gain.setValueAtTime(0.0001, t);
-  rg.gain.linearRampToValueAtTime(0.015, t + 0.008);
-  rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
-  ring.connect(rg);
-  rg.connect(dest);
-  ring.start(t);
-  ring.stop(t + 0.24);
+  // Metallic spring ring
+  const spring = ac.createOscillator();
+  const sg = ac.createGain();
+  spring.type = 'sine';
+  spring.frequency.setValueAtTime(tock ? 523.25 : 698.46, t);
+  sg.gain.setValueAtTime(0.0001, t);
+  sg.gain.linearRampToValueAtTime(0.032 * vol, t + 0.005);
+  sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  spring.connect(sg);
+  sg.connect(dest);
+  spring.start(t);
+  spring.stop(t + 0.18);
 }
 
-/** 1 Hz horror grandfather-clock tick-tock matched to the 1-second timer, with ~500 ms fade-in. */
+function playClockBeat(ac: AudioContext, dest: AudioNode, beat: number): void {
+  const t = ac.currentTime;
+  const tock = beat % 2 === 1;
+  playSingleTick(ac, dest, t, tock, 1.0);
+  // Ghostly hallway clock echo 220 ms later
+  playSingleTick(ac, dest, t + 0.22, tock, 0.26);
+
+  // Every 4 seconds: faint haunting grandfather-clock bell undertone
+  if (beat % 4 === 0) {
+    for (const [hz, amp] of [
+      [146.83, 0.038],
+      [155.56, 0.022],
+    ] as const) {
+      const bell = ac.createOscillator();
+      const bg = ac.createGain();
+      bell.type = 'sine';
+      bell.frequency.value = hz;
+      bg.gain.setValueAtTime(0.0001, t);
+      bg.gain.linearRampToValueAtTime(amp, t + 0.03);
+      bg.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      bell.connect(bg);
+      bg.connect(dest);
+      bell.start(t);
+      bell.stop(t + 1.15);
+    }
+  }
+}
+
+/** 1 Hz haunting antique horror grandfather-clock loop matched to the match timer. */
 export function startGameplayLoop(): void {
   if (gpStopTimeout !== null) {
     clearTimeout(gpStopTimeout);
@@ -196,16 +223,16 @@ export function startGameplayLoop(): void {
 
   const master = ac.createGain();
   master.gain.setValueAtTime(0.0001, ac.currentTime);
-  master.gain.linearRampToValueAtTime(0.85, ac.currentTime + 0.5);
+  master.gain.linearRampToValueAtTime(0.65, ac.currentTime + 0.5);
   master.connect(ac.destination);
   gpMaster = master;
 
-  let tock = false;
-  playClockBeat(ac, master, tock);
+  let beat = 0;
+  playClockBeat(ac, master, beat);
   gpTimer = window.setInterval(() => {
     if (!ctx || !gpMaster) return;
-    tock = !tock;
-    playClockBeat(ctx, gpMaster, tock);
+    beat += 1;
+    playClockBeat(ctx, gpMaster, beat);
   }, 1000);
 }
 

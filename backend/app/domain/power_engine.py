@@ -39,11 +39,9 @@ from app.domain.typing_engine import (
     BLOOD_TAX,
     ADRENALINE_RUSH,
     INVERT_CURSE,
-    THE_WATCHER,
-    THE_VISITOR,
 ) = POWERS
 
-JUMPSCARE_POWERS: frozenset[str] = frozenset({THE_WATCHER, THE_VISITOR})
+JUMPSCARE_POWERS: frozenset[str] = frozenset()
 JUMPSCARE_GAP_SECONDS: float = 25.0
 
 # Req 45.1 defaults (seconds); EXORCISM is instant (0). Callers may pass

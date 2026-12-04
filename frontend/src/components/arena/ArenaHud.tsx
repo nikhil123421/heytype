@@ -71,16 +71,14 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
           <p className="font-mono text-xs text-ash">Room {roomCode}</p>
         )
       )}
-      {mode === 'AI' && (
-        <button
-          type="button"
-          data-testid="exit-match"
-          onClick={onLeave}
-          className="t-fast rounded border border-maroon px-3 py-1.5 text-sm text-ash hover:border-bone hover:text-bone"
-        >
-          {hud.exitAi}
-        </button>
-      )}
+      <button
+        type="button"
+        data-testid="exit-match"
+        onClick={onLeave}
+        className="t-fast rounded border border-maroon px-3 py-1.5 text-sm text-ash hover:border-bone hover:text-bone"
+      >
+        {hud.exitAi}
+      </button>
       <MusicToggle compact />
       <RaceTimer deadlineTime={deadlineTime} startTime={startTime} durationSeconds={durationSeconds} offsetMs={offset} />
     </header>

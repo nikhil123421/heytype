@@ -9,7 +9,8 @@ import { ai, getErrorCopy, guest as g, landing as t } from '../copy';
 import GuestTag from '../components/auth/GuestTag';
 import ModeCard from '../components/landing/ModeCard';
 import Welcome from '../components/landing/Welcome';
-import { AI_DIFFICULTIES, type AiDifficulty } from '../types/domain';
+import Loadout from '../components/lobby/Loadout';
+import { AI_DIFFICULTIES, type AiDifficulty, type Power } from '../types/domain';
 import BrushButton from '../components/kit/BrushButton';
 import InkBleed from '../components/kit/InkBleed';
 import TornPanel from '../components/kit/TornPanel';
@@ -17,6 +18,7 @@ import HouseBackdrop from '../components/landing/HouseBackdrop';
 import { signalLabel } from '../components/shell/AppShell';
 import { findMatch } from '../realtime/matchmaking';
 import { getSocketClient } from '../realtime/socket';
+import { useNavStore } from '../state/nav';
 import { useAppStore } from '../state/store';
 
 export interface LandingPageProps {
@@ -55,7 +57,11 @@ function Headline() {
 function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; coinBalance: number; onSignOut?: () => void }) {
   const status = useAppStore((s) => s.connection.status);
   const inventory = useAppStore((s) => s.session.inventory);
+  const loadout = useAppStore((s) => s.session.loadout);
+  const applyLoadout = useAppStore((s) => s.applyLoadout);
+  const go = useNavStore((s) => s.go);
   const charges = Object.values(inventory).reduce<number>((a, n) => a + (n ?? 0), 0);
+  const ownedTypes = Object.values(inventory).filter((n) => (n ?? 0) > 0).length;
   const signal = signalLabel(status, false);
   const isGuest = useAppStore((s) => s.session.account === 'guest');
 
@@ -275,6 +281,20 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
             )}
           </ModeCard>
         </div>
+
+        {ownedTypes > 0 && (
+          <TornPanel edges={['top', 'bottom']} className="px-6 py-6" data-testid="landing-loadout">
+            <Loadout
+              inventory={inventory}
+              loadout={loadout}
+              onOpenArmory={() => go('shop')}
+              onSetLoadout={async (powers: Power[]) => {
+                applyLoadout(powers);
+                return { ok: true, loadout: powers };
+              }}
+            />
+          </TornPanel>
+        )}
       </main>
     </HouseBackdrop>
   );

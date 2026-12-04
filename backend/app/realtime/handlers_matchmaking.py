@@ -55,10 +55,19 @@ def register_matchmaking_handlers(realtime: RealtimeServer, deps: MatchmakingHan
     svc = deps.matchmaking_service
 
     @realtime.on("find_match")
-    async def find_match(ctx: HandlerContext, _data: Any) -> dict[str, Any]:
+    async def find_match(ctx: HandlerContext, data: Any) -> dict[str, Any]:
         username = await _maybe_await(deps.username_for(ctx.player_id))
+        raw_loadout = data.get("loadout") if isinstance(data, dict) else None
+        loadout = (
+            tuple(str(p) for p in raw_loadout[:8])
+            if isinstance(raw_loadout, list) and all(isinstance(p, str) for p in raw_loadout)
+            else None
+        )
         try:
-            res = await svc.find_match(ctx.player_id, username, ctx.sid)
+            if loadout is not None:
+                res = await svc.find_match(ctx.player_id, username, ctx.sid, loadout=loadout)
+            else:
+                res = await svc.find_match(ctx.player_id, username, ctx.sid)
         except RoomError as exc:
             return _error_ack(exc)
         return ok(**{k: v for k, v in res.items() if k != "ok"})

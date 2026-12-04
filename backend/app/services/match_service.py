@@ -463,6 +463,14 @@ class MatchService:
             return False
         if close_reason(match, ctx.now) is None:
             return False
+        return await self.close_match_now(ctx)
+
+    async def close_match_now(self, ctx: EventContext) -> bool:
+        """Immediately close an open RACING Match (used on deadline, all done, or forfeit exit)."""
+        room = ctx.room
+        match = room.current_match
+        if match is None or match.state is not MatchState.RACING:
+            return False
         before = self.collect_effects(match)
         self.cancel_deadline(room.room_code)
         # Req 43.14: Players disconnected within grace become DNF at closure.

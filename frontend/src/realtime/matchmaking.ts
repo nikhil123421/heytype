@@ -23,10 +23,12 @@ function surface(err: ErrAck): void {
 
 export async function findMatch(client: Emitter = getSocketClient()): Promise<FindMatchAck> {
   const store = useAppStore.getState();
+  const inv = store.session.inventory;
+  const chosen = store.session.loadout.filter((p) => (inv[p] ?? 0) > 0);
   store.setSearchRequested();
   let ack: FindMatchAck;
   try {
-    ack = await client.emitAck<FindMatchAck>('find_match', {});
+    ack = await client.emitAck<FindMatchAck>('find_match', chosen.length > 0 ? { loadout: chosen } : {});
   } catch (e) {
     // No ack (timeout / not connected): drop the optimistic state unless the server already answered.
     if (useAppStore.getState().matchmaking.searchingSinceMs === null) {

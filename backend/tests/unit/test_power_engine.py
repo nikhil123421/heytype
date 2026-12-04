@@ -12,7 +12,7 @@ from app.domain.power_engine import (
     select_shifted_positions, shifted_after_end, validate_activation, ward_active,
 )
 
-PF, SF, SS, DT, MC, BB, EX, IW, BT, AR = POWERS
+PF, SF, SS, DT, MC, BB, EX, IW, BT, AR = POWERS[:10]  # the roster grew past ten; these tests cover the first ten
 OK_MATCH = MatchStatusView(True, False, "RACING")
 STREAM = "the quick brown fox jumps over the lazy dog. " * 4 + "ABC DEF 123 !?"
 

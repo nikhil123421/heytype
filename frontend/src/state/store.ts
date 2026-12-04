@@ -122,6 +122,8 @@ export interface MatchSliceState {
   lastBlocked: PowerBlockedView | null;
   /** Latest Effect ended by EXORCISM on the local player. */
   lastCleansed: EffectView | null;
+  /** Cached usernames of room members in this match so an exited opponent still shows cleanly in results. */
+  playerNames: Record<string, string>;
 }
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected';
@@ -231,13 +233,25 @@ export interface AppState extends Actions {
 
 // ---------------------------------------------------------------- initial values
 
+const LOADOUT_KEY = 'hextype.loadout';
+function readSavedLoadout(): Power[] {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LOADOUT_KEY) : null;
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed.slice(0, 4) as Power[]) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const initialSession = (): SessionState => ({
   playerToken: null,
   playerId: null,
   username: null,
   coinBalance: 0,
   inventory: {},
-  loadout: [],
+  loadout: readSavedLoadout(),
 });
 
 export const initialRoom = (): RoomSliceState => ({
@@ -276,6 +290,7 @@ export const initialMatch = (): MatchSliceState => ({
   lastRemoval: null,
   lastBlocked: null,
   lastCleansed: null,
+  playerNames: {},
 });
 
 export const initialMatchmaking = (): MatchmakingSliceState => ({
@@ -416,6 +431,8 @@ export const useAppStore = create<AppState>()((set) => ({
     set((st) => {
       const currentMatchId = v.current_match_id ?? null;
       const dropMatch = currentMatchId === null && v.room_state === 'LOBBY';
+      const nextNames: Record<string, string> = dropMatch ? {} : { ...st.match.playerNames };
+      for (const m of v.members) nextNames[m.player_id] = m.username;
       return {
         room: {
           roomCode: v.room_code,
@@ -426,7 +443,7 @@ export const useAppStore = create<AppState>()((set) => ({
           mode: v.mode ?? 'MULTIPLAYER',
           aiDifficulty: v.ai_difficulty ?? null,
         },
-        match: dropMatch ? initialMatch() : st.match,
+        match: dropMatch ? initialMatch() : { ...st.match, playerNames: nextNames },
         // Once the room leaves LOBBY the match-found screen is over (Req 42.13).
         matchmaking: v.room_state === 'LOBBY' ? st.matchmaking : settled(st.matchmaking),
       };
@@ -620,7 +637,15 @@ export const useAppStore = create<AppState>()((set) => ({
     }),
   applyActivationRejected: (reason) =>
     set((st) => ({ match: { ...st.match, lastActivationRejection: reason } })),
-  applyLoadout: (loadout) => set((st) => ({ session: { ...st.session, loadout: [...loadout] } })),
+  applyLoadout: (loadout) => {
+    const next = [...loadout];
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(LOADOUT_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore */
+    }
+    set((st) => ({ session: { ...st.session, loadout: next } }));
+  },
   applyLoadoutSnapshot: (v) =>
     set((st) =>
       st.match.matchId !== null && st.match.matchId !== v.match_id

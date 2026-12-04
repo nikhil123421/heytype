@@ -147,13 +147,23 @@ export class SocketClient {
 
   async createRoom(): Promise<RoomAck> {
     const ack = await this.emitAck<RoomAck>('create_room', {});
-    if (ack.ok) useAppStore.getState().applyRoomState(ack);
+    if (ack.ok) {
+      useAppStore.getState().applyRoomState(ack);
+      const st = useAppStore.getState().session;
+      const chosen = st.loadout.filter((p) => (st.inventory[p] ?? 0) > 0);
+      if (chosen.length > 0) void this.setLoadout(chosen).catch(() => {});
+    }
     return ack;
   }
 
   async joinRoom(roomCode: string): Promise<RoomAck> {
     const ack = await this.emitAck<RoomAck>('join_room', { room_code: roomCode.trim().toUpperCase() });
-    if (ack.ok) useAppStore.getState().applyRoomState(ack);
+    if (ack.ok) {
+      useAppStore.getState().applyRoomState(ack);
+      const st = useAppStore.getState().session;
+      const chosen = st.loadout.filter((p) => (st.inventory[p] ?? 0) > 0);
+      if (chosen.length > 0) void this.setLoadout(chosen).catch(() => {});
+    }
     return ack;
   }
 
@@ -165,7 +175,12 @@ export class SocketClient {
 
   /** Play vs AI: the server creates the room with a bot and starts the countdown (no lobby). */
   startAiMatch(difficulty: AiDifficulty): Promise<StartAiMatchAck> {
-    return this.emitAck<StartAiMatchAck>('start_ai_match', { difficulty });
+    const st = useAppStore.getState().session;
+    const chosen = st.loadout.filter((p) => (st.inventory[p] ?? 0) > 0);
+    return this.emitAck<StartAiMatchAck>(
+      'start_ai_match',
+      chosen.length > 0 ? { difficulty, loadout: chosen } : { difficulty },
+    );
   }
 
   toggleReady(ready: boolean): Promise<OkAck | ErrAck> {

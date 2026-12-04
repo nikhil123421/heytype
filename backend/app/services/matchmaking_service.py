@@ -74,7 +74,11 @@ class MatchmakingService:
     # --------------------------------------------------------------- public
 
     async def find_match(
-        self, player_id: str, username: str, sid: Optional[str] = None
+        self,
+        player_id: str,
+        username: str,
+        sid: Optional[str] = None,
+        loadout: Optional[tuple[str, ...]] = None,
     ) -> dict[str, Any]:
         """Req 42.1-42.4, 42.10, 42.20. Idempotent for a searching Player."""
         async with self._lock:
@@ -86,7 +90,7 @@ class MatchmakingService:
             if existing is not None:
                 return self._ack("SEARCHING", existing)
             now = self._clock()
-            entry = self._queue.enqueue(player_id, username, now, self._to_ms(now))
+            entry = self._queue.enqueue(player_id, username, now, self._to_ms(now), loadout)
             self._sids[player_id] = sid
             logger.info("matchmaking_join player=%s queue=%d", player_id, len(self._queue))
             await self._emit_status(player_id, "SEARCHING", entry)
@@ -168,8 +172,8 @@ class MatchmakingService:
             a, b = pair
             try:
                 await self._rs.create_matchmade_room(
-                    (a.player_id, a.username, self._sids.get(a.player_id)),
-                    (b.player_id, b.username, self._sids.get(b.player_id)),
+                    (a.player_id, a.username, self._sids.get(a.player_id), a.loadout),
+                    (b.player_id, b.username, self._sids.get(b.player_id), b.loadout),
                 )
             except Exception:
                 logger.exception("matchmade room creation failed; re-queueing %s, %s", a.player_id, b.player_id)

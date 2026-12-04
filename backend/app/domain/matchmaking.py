@@ -13,6 +13,7 @@ class QueueEntry:
     enqueued_at: float  # Game_Server_Clock (monotonic) seconds
     enqueued_wall_ms: int  # wall-clock epoch ms, for display only
     arrival_seq: int
+    loadout: Optional[tuple[str, ...]] = None
 
     @property
     def key(self) -> tuple[float, int]:
@@ -42,13 +43,18 @@ class MatchmakingQueue:
         return None
 
     def enqueue(
-        self, player_id: str, username: str, now: float, wall_ms: int = 0
+        self,
+        player_id: str,
+        username: str,
+        now: float,
+        wall_ms: int = 0,
+        loadout: Optional[tuple[str, ...]] = None,
     ) -> QueueEntry:
         """Append an entry. Idempotent: an existing entry is returned unchanged."""
         existing = self.get(player_id)
         if existing is not None:
             return existing
-        entry = QueueEntry(player_id, username, now, wall_ms, self._next_seq)
+        entry = QueueEntry(player_id, username, now, wall_ms, self._next_seq, loadout)
         self._next_seq += 1
         self._insert_sorted(entry)
         return entry

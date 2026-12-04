@@ -29,8 +29,6 @@ POWERS: tuple[str, ...] = (
     "BLOOD_TAX",
     "ADRENALINE_RUSH",
     "INVERT_CURSE",
-    "THE_WATCHER",
-    "THE_VISITOR",
 )
 
 # Self_Powers target the Caster; every other Power is an Offensive_Power (Req 45.2).
@@ -49,8 +47,6 @@ POWER_CATEGORY: dict[str, str] = {
     "BLOOD_TAX": "Punisher",
     "ADRENALINE_RUSH": "Self-Buff",
     "INVERT_CURSE": "Heavy Offense",
-    "THE_WATCHER": "Nightmare",
-    "THE_VISITOR": "Nightmare",
 }
 
 # Roster defaults: constant -> (price in Coins, duration in seconds). EXORCISM is
@@ -67,8 +63,6 @@ _ROSTER_DEFAULTS: dict[str, tuple[int, int]] = {
     "BLOOD_TAX": (200, 6),
     "ADRENALINE_RUSH": (200, 5),
     "INVERT_CURSE": (150, 5),
-    "THE_WATCHER": (350, 2),
-    "THE_VISITOR": (450, 2),
 }
 
 
@@ -251,9 +245,18 @@ LEGACY_IGNORED_KEYS: frozenset[str] = frozenset(
 )
 
 
-# Keys of the removed FLIP_CURSE / FOG_OF_FEAR Powers: ignored, not rejected, if present (Req 45.3).
+# Keys of removed Powers: ignored, not rejected, if present in DB app_config (Req 45.3).
 REMOVED_POWER_KEYS: frozenset[str] = frozenset(
-    {"price.FLIP_CURSE", "price.FOG_OF_FEAR", "duration.FLIP_CURSE", "duration.FOG_OF_FEAR"}
+    {
+        "price.FLIP_CURSE",
+        "price.FOG_OF_FEAR",
+        "duration.FLIP_CURSE",
+        "duration.FOG_OF_FEAR",
+        "price.THE_WATCHER",
+        "price.THE_VISITOR",
+        "duration.THE_WATCHER",
+        "duration.THE_VISITOR",
+    }
 )
 
 
