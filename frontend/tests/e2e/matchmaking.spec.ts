@@ -96,7 +96,7 @@ test.describe('matchmaking in a real browser', () => {
     // each page is checked in parallel and captured right away (one viewport, no resizing).
     const checkFound = async (p: Page, self: string, opp: string, shot: string): Promise<void> => {
       await expect(p.getByRole('heading', { name: FOUND })).toBeVisible({ timeout: 20_000 });
-      await expect(p.getByTestId('photo-card')).toHaveCount(2, { timeout: 1000 });
+      await expect(p.getByTestId('illustration-card')).toHaveCount(2, { timeout: 1000 });
       await expect(p.getByTestId('vs-slash')).toContainText('VS', { timeout: 1000 });
       await expect(p.getByTestId('self-username')).toHaveText(self, { timeout: 1000 });
       await expect(p.getByTestId('opponent-username')).toHaveText(opp, { timeout: 1000 });

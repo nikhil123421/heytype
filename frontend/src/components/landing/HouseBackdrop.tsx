@@ -1,5 +1,5 @@
 /**
- * "The house" backdrop (Req 44.17): the hallway photograph full bleed, a slow
+ * "The house" backdrop (Req 44.17): the hallway illustration full bleed, a slow
  * scroll-linked parallax on the content and a drifting fog layer. Reduced
  * motion removes parallax and drift (Req 44.12). Used by LandingPage only.
  */
@@ -16,7 +16,7 @@ export default function HouseBackdrop({ children }: { children: ReactNode }) {
   const y = useTransform(scrollYProgress, [0, 1], [0, -range]);
 
   return (
-    <CinematicHero image="hallway" className="min-h-[calc(100vh-48px)]">
+    <CinematicHero illustration="hallway" className="min-h-[calc(100vh-48px)]">
       {!reduced && (
         <motion.div
           aria-hidden="true"

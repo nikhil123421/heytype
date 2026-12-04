@@ -1,7 +1,7 @@
 """Socket.IO room handlers and the notifier adapter (task 11.2).
 
 Client events: ``create_room``, ``join_room``, ``leave_room``, ``toggle_ready``,
-``request_rematch``. Server broadcasts (``room_state``, ``match_countdown``,
+``set_loadout``, ``request_rematch``. Server broadcasts (``room_state``, ``match_countdown``,
 ``countdown_cancelled``, ``match_started``, ``room_returned_to_lobby``) are
 produced by ``RoomService``/``MatchService`` and delivered by the notifier
 returned from ``make_notifier``.
@@ -36,7 +36,7 @@ from typing import Any, Callable, Optional, Sequence, Union
 from app.domain.room import AlreadyInRoom, RoomError
 from app.realtime.auth import ChannelRegistry, address_from_environ
 from app.realtime.server import HandlerContext, RealtimeServer, err, ok
-from app.schemas.room_schemas import JoinRoomPayload, ToggleReadyPayload
+from app.schemas.room_schemas import JoinRoomPayload, SetLoadoutPayload, ToggleReadyPayload
 
 UNKNOWN_ADDRESS = "unknown"
 
@@ -96,7 +96,7 @@ def _error_ack(exc: RoomError) -> dict[str, Any]:
 
 
 def register_room_handlers(realtime: RealtimeServer, deps: RoomHandlerDeps) -> None:
-    """Register the five room events on ``realtime``."""
+    """Register the room events on ``realtime``."""
     rs = deps.room_service
     sio = deps.sio if deps.sio is not None else realtime.sio
 
@@ -159,6 +159,16 @@ def register_room_handlers(realtime: RealtimeServer, deps: RoomHandlerDeps) -> N
         except RoomError as exc:
             return _error_ack(exc)
         return ok()
+
+    @realtime.on("set_loadout", SetLoadoutPayload)
+    async def set_loadout(ctx: HandlerContext, payload: SetLoadoutPayload) -> dict[str, Any]:
+        """Req 45.6-45.8. Ack: ``{ok: true, loadout: [...]}`` or an error ack whose
+        ``error_code`` is LOADOUT_INVALID, NOT_IN_LOBBY or not_a_member."""
+        try:
+            stored = await rs.set_loadout(ctx.player_id, payload.powers)
+        except RoomError as exc:
+            return _error_ack(exc)
+        return ok(loadout=stored)
 
     @realtime.on("request_rematch")
     async def request_rematch(ctx: HandlerContext, _data: Any) -> dict[str, Any]:

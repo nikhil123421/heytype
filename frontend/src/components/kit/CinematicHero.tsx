@@ -1,35 +1,24 @@
 import type { ReactNode } from 'react';
-import { images, type ImageName } from '../../theme/images';
+import { ILLUSTRATIONS, type IllustrationName } from '../../illustrations';
 
 export interface CinematicHeroProps {
-  image: ImageName;
+  /** An illustration name, or a ready-made element. */
+  illustration: IllustrationName | ReactNode;
   children?: ReactNode;
   className?: string;
 }
 
 /**
- * Full-bleed photo with CSS grading. The photo is eager (it is the first
- * viewport). A dark ink and maroon gradient keeps overlaid text at 4.5:1 or
- * better. Parallax and fog drift come from the motion presets (task 24.4).
+ * Full-bleed inline illustration. A dark ink and maroon gradient keeps overlaid
+ * text at 4.5:1 or better. Parallax and fog drift come from the motion presets (task 24.4).
  */
-export default function CinematicHero({ image, children, className = '' }: CinematicHeroProps) {
-  const set = images[image];
+export default function CinematicHero({ illustration, children, className = '' }: CinematicHeroProps) {
+  const Art = typeof illustration === 'string' ? ILLUSTRATIONS[illustration as IllustrationName] : null;
   return (
     <section className={`relative isolate overflow-hidden bg-ink ${className}`} data-testid="cinematic-hero">
-      <picture>
-        <source type="image/avif" srcSet={set.avif} sizes="100vw" />
-        <source type="image/webp" srcSet={set.webp} sizes="100vw" />
-        <img
-          src={set.src}
-          alt=""
-          width={set.width}
-          height={set.height}
-          loading="eager"
-          decoding="async"
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover brightness-50 contrast-125 grayscale-[30%]"
-        />
-      </picture>
+      <div aria-hidden="true" data-testid="hero-art" className="absolute inset-0 -z-20 brightness-75">
+        {Art ? <Art className="block h-full w-full" /> : illustration}
+      </div>
       <div
         aria-hidden="true"
         data-testid="hero-gradient"

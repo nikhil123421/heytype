@@ -6,7 +6,7 @@ import {
   FILTER_IDS,
   Grain,
   InkRing,
-  PhotoCard,
+  IllustrationCard,
   RedThread,
   Splatter,
   Stamp,
@@ -15,7 +15,7 @@ import {
   TornPanel,
   Vignette,
 } from '../../src/components/kit';
-import { images } from '../../src/theme/images';
+import { EmblemMark, Wordmark } from '../../src/illustrations';
 
 describe('SvgDefs', () => {
   it('defines each filter id exactly once', () => {
@@ -116,32 +116,49 @@ describe('content components', () => {
     render(<InkRing>42</InkRing>);
     expect(screen.getByText('42')).toBeInTheDocument();
   });
-  it('PhotoCard uses manifest srcsets, lazy loading and clamps tilt', () => {
-    const { container } = render(<PhotoCard image="door" tilt={20} caption="YOU" />);
-    const sources = container.querySelectorAll('source');
-    expect(sources[0]).toHaveAttribute('srcset', images.door.avif);
-    expect(sources[0]).toHaveAttribute('type', 'image/avif');
-    expect(sources[1]).toHaveAttribute('srcset', images.door.webp);
-    const img = container.querySelector('img')!;
-    expect(img).toHaveAttribute('src', images.door.src);
-    expect(img).toHaveAttribute('loading', 'lazy');
-    expect(img).toHaveAttribute('alt', '');
-    expect(screen.getByTestId('photo-card').style.transform).toBe('rotate(3deg)');
+  it('IllustrationCard renders an inline SVG, no raster, and clamps tilt', () => {
+    const { container } = render(<IllustrationCard illustration="door" tilt={20} caption="YOU" />);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('picture')).toBeNull();
+    const svg = container.querySelector('svg')!;
+    expect(svg).toHaveAttribute('aria-hidden', 'true');
+    expect(svg).toHaveAttribute('viewBox');
+    expect(screen.getByTestId('illustration-card').style.transform).toBe('rotate(3deg)');
     expect(screen.getByText('YOU')).toBeInTheDocument();
   });
-  it('CinematicHero is eager, has a gradient and no grunge raster', () => {
+  it('IllustrationCard names the art when alt is given and accepts an element', () => {
+    const { rerender } = render(<IllustrationCard illustration="doll" alt="A doll" />);
+    expect(screen.getByRole('img', { name: 'A doll' })).toBeInTheDocument();
+    rerender(<IllustrationCard illustration={<svg data-testid="custom" />} />);
+    expect(screen.getByTestId('custom')).toBeInTheDocument();
+  });
+  it('CinematicHero draws inline art under a gradient and keeps its children', () => {
     const { container } = render(
-      <CinematicHero image="hallway">
+      <CinematicHero illustration="hallway">
         <h1>Enter</h1>
       </CinematicHero>,
     );
-    const img = container.querySelector('img')!;
-    expect(img).toHaveAttribute('loading', 'eager');
-    expect(img).toHaveAttribute('src', images.hallway.src);
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('picture')).toBeNull();
+    expect(screen.getByTestId('hero-art').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('hero-gradient')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Enter')).toBeInTheDocument();
   });
-});
+  it.each(['door', 'hallway', 'forest', 'room', 'silhouette', 'doll'] as const)('illustration %s is decorative by default', (name) => {
+    const { container } = render(<IllustrationCard illustration={name} />);
+    expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(container.querySelector('svg')!.innerHTML.length).toBeLessThan(40 * 1024);
+  });
+  it('EmblemMark and Wordmark are decorative unless titled', () => {
+    const { container } = render(
+      <>
+        <EmblemMark />
+        <Wordmark title="HEYTYPE wordmark" />
+      </>,
+    );
+    expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'HEYTYPE wordmark' })).toBeInTheDocument();
+  });});
 
 describe('no raster grunge', () => {
   it('no kit component references a grunge/texture image file', () => {

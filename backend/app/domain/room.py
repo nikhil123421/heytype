@@ -10,8 +10,9 @@ import secrets
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Callable, Collection, Optional, Sequence
+from typing import Callable, Collection, Mapping, Optional, Sequence
 
+from app.config import POWERS
 from app.domain import ids, text_stream
 from app.domain.errors import DomainError, IllegalTransition
 from app.domain.match import (
@@ -107,6 +108,53 @@ class CannotStartCountdown(RoomError):
     message = "countdown requires 2 to 4 members, all Ready, in LOBBY"
 
 
+class LoadoutInvalid(RoomError):
+    """Req 45.7: too many entries, a duplicate, an unknown Power or an unowned Power."""
+
+    code = "LOADOUT_INVALID"
+    message = "loadout must hold at most 4 distinct Powers that you own"
+
+
+class NotInLobby(RoomError):
+    """Req 45.8: a Loadout was submitted while the Room is not in LOBBY."""
+
+    code = "NOT_IN_LOBBY"
+    message = "the loadout can only be changed in the lobby"
+
+
+MAX_LOADOUT = 4
+
+
+def validate_loadout(powers: object, inventory: Mapping[str, int]) -> list[str]:
+    """Return the Loadout as a list or raise ``LoadoutInvalid`` (Req 45.6, 45.7)."""
+    if not isinstance(powers, (list, tuple)) or len(powers) > MAX_LOADOUT:
+        raise LoadoutInvalid()
+    if len(set(powers)) != len(powers):
+        raise LoadoutInvalid()
+    for p in powers:
+        if not isinstance(p, str) or p not in POWERS or inventory.get(p, 0) < 1:
+            raise LoadoutInvalid()
+    return list(powers)
+
+
+def build_loadout_snapshot(
+    stored: Sequence[str], inventory: Optional[Mapping[str, int]]
+) -> tuple[str, ...]:
+    """Loadout_Snapshot of one Player (Req 45.9).
+
+    The stored Loadout without Powers of which the Player owns no charge; if that is empty,
+    up to 4 owned Powers in Power Roster order. ``inventory`` None means the charges are
+    unknown (database failure): the stored Loadout is kept as is (charges are re-checked at
+    activation) and no auto-fill happens.
+    """
+    if inventory is None:
+        return tuple(stored)
+    kept = tuple(p for p in stored if inventory.get(p, 0) >= 1)
+    if kept:
+        return kept
+    return tuple(p for p in POWERS if inventory.get(p, 0) >= 1)[:MAX_LOADOUT]
+
+
 # ---------------------------------------------------------------- helpers
 
 
@@ -145,6 +193,8 @@ class Member:
     ready: bool = False
     joined_at: float = 0.0
     disconnect_grace_deadline: Optional[float] = None
+    # Stored Loadout in submitted order (Req 45.6); Room-scoped, gone when the member leaves.
+    loadout: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -240,6 +290,17 @@ class Room:
         result.room_empty = self.is_empty
         return result
 
+    # -- loadout
+    def set_loadout(
+        self, player_id: PlayerId, powers: object, inventory: Mapping[str, int]
+    ) -> list[str]:
+        """Store the Player's Loadout (Req 45.6-45.8); unchanged on any rejection."""
+        member = self._member(player_id)
+        if self.state is not RoomState.LOBBY:
+            raise NotInLobby()
+        member.loadout = validate_loadout(powers, inventory)
+        return list(member.loadout)
+
     # -- ready
     def set_ready(self, player_id: PlayerId, ready: bool) -> bool:
         """Set only the caller's Ready flag (Req 5.2).
@@ -275,6 +336,7 @@ class Room:
         countdown_seconds: float = DEFAULT_COUNTDOWN_SECONDS,
         new_match_id: Callable[[], str] = lambda: str(uuid.uuid4()),
         stream_min_length: Optional[int] = None,
+        inventories: Optional[Mapping[PlayerId, Optional[Mapping[str, int]]]] = None,
     ) -> Match:
         """Create a Match in COUNTDOWN and set Current_Match (Req 7.1, 8.2).
 
@@ -300,6 +362,12 @@ class Room:
             match_seed=secrets.randbits(64),  # Match_Seed, server-only (Req 45.31)
             players={
                 pid: MatchPlayerState(joined_at=m.joined_at)
+                for pid, m in self.members.items()
+            },
+            loadout_snapshots={  # fixed for the whole Match (Req 45.9)
+                pid: build_loadout_snapshot(
+                    m.loadout, None if inventories is None else inventories.get(pid, {})
+                )
                 for pid, m in self.members.items()
             },
         )

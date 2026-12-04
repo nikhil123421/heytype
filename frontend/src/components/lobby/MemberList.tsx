@@ -1,6 +1,6 @@
 import type { Member } from '../../types/domain';
-import type { ImageName } from '../../theme/images';
-import { PhotoCard } from '../kit';
+import type { IllustrationName } from '../../illustrations';
+import { IllustrationCard } from '../kit';
 
 export const ROOM_SLOTS = 4;
 
@@ -16,7 +16,7 @@ export function memberStatus(m: Pick<Member, 'connected' | 'ready'>): 'DISCONNEC
   return m.ready ? 'READY' : 'STANDING BY';
 }
 
-const SLOT_PHOTOS: readonly ImageName[] = ['silhouette', 'doll', 'room', 'hallway'];
+const SLOT_ART: readonly IllustrationName[] = ['silhouette', 'doll', 'room', 'hallway'];
 const TILTS = [-2, 1.5, -1, 2] as const;
 
 export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: MemberListProps) {
@@ -27,11 +27,10 @@ export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: Memb
         const status = memberStatus(m);
         return (
           <li key={m.player_id} className="flex min-w-0 justify-center">
-            <PhotoCard
-              image={SLOT_PHOTOS[i % SLOT_PHOTOS.length]}
+            <IllustrationCard
+              illustration={SLOT_ART[i % SLOT_ART.length]}
               tilt={TILTS[i % TILTS.length]}
               className="w-full max-w-[240px]"
-              sizes="240px"
               caption={
                 <span className="flex flex-col items-center gap-1">
                   <span className="min-w-0 break-words font-sans text-base font-semibold">

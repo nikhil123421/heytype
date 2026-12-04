@@ -31,10 +31,11 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Collection, Mapping, Optional
 from uuid import UUID
 
-from app.config import POWERS, SELF_POWERS, GameConfig
+from app.config import SELF_POWERS, GameConfig
 from app.domain import power_engine
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.power_engine import (
+    Ward,
     ActivationRequest,
     CasterStatusView,
     Effect,
@@ -69,13 +70,26 @@ def _default_epoch_ms(t: float) -> int:
 # ------------------------------------------------------------------ helpers
 
 
-def _match_loadout(room: Room, player_id: str) -> Optional[Collection[str]]:
-    """Default Loadout_Snapshot source: ``Match.loadout_snapshots`` once task 38.1 adds it.
+def _match_loadout(room: Room, player_id: str) -> Collection[str]:
+    """Default Loadout_Snapshot source: ``Match.loadout_snapshots`` (Req 45.9).
 
-    None means no snapshot is available yet; the service then gates against the whole roster.
+    A Player without a snapshot has an empty one, so every Power is NOT_IN_LOADOUT.
     """
-    snapshots = getattr(room.current_match, "loadout_snapshots", None)
-    return snapshots.get(player_id) if snapshots is not None else None
+    match = room.current_match
+    return match.loadout_snapshots.get(player_id, ()) if match is not None else ()
+
+
+def expire_due_wards(room: Room, now: float) -> list[Ward]:
+    """Remove Wards with ``expiry <= now`` and return them (Req 45.23, 45.33)."""
+    ended: list[Ward] = []
+    match = room.current_match
+    if match is None:
+        return ended
+    for p in match.players.values():
+        if p.ward is not None and p.ward.expiry <= now:
+            ended.append(p.ward)
+            p.ward = None
+    return ended
 
 
 def expire_due_effects(room: Room, now: float) -> list[Effect]:
@@ -137,7 +151,7 @@ class PowerService:
         self._config = config
         self._inv = inventory
         self._to_ms = to_epoch_ms
-        # Injectable Loadout_Snapshot source (task 38.1 builds the store).
+        # Injectable Loadout_Snapshot source (default: ``Match.loadout_snapshots``).
         self._loadout_lookup = loadout_lookup or _match_loadout
         self._rate: dict[str, FixedWindowCounterState] = {}
         match_service.register_handler(ACTIVATE_POWER, self._handle)
@@ -243,8 +257,8 @@ class PowerService:
             all_effects, wards, req.power, subject, now
         )
         loadout = self._loadout_lookup(room, caster)
-        if loadout is None:  # no Loadout store yet (task 38.1): gate on the whole roster
-            loadout = POWERS
+        if loadout is None:  # an injected lookup may decline: no snapshot, nothing allowed
+            loadout = ()
         has_curse = power_engine.has_active_curse(all_effects, caster, now)
 
         def validate(charges: int) -> Optional[R]:

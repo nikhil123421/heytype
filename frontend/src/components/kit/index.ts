@@ -2,7 +2,7 @@ export { default as SvgDefs, FILTER_IDS } from './SvgDefs';
 export { default as BrushButton } from './BrushButton';
 export { default as TornPanel } from './TornPanel';
 export { default as TornEdge } from './TornEdge';
-export { default as PhotoCard } from './PhotoCard';
+export { default as IllustrationCard } from './IllustrationCard';
 export { default as Stamp } from './Stamp';
 export { default as Grain } from './Grain';
 export { default as Vignette } from './Vignette';

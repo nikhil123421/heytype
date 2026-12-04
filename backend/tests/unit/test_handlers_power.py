@@ -8,7 +8,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from app.api.rate_limits import AddressRateLimiter
-from app.config import GameConfig, Settings
+from app.config import POWERS, GameConfig, Settings
 from app.domain.room import RoomRegistry
 from app.realtime.handlers_power import register_power_handlers
 from app.realtime.server import RealtimeServer
@@ -107,6 +107,7 @@ async def setup(charges=None):
         m.ready = True
         m.sid = f"sid-{m.player_id[-1]}"
     room.start_countdown(0.0, [("p1", "ab")], random.Random(0), new_match_id=lambda: MATCH_ID)
+    room.current_match.loadout_snapshots = {pid: tuple(POWERS) for pid in room.members}
     ms.register_room(room)
     await ms.begin_racing("ABCDEF")
     notifier.events.clear()

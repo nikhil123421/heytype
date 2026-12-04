@@ -149,3 +149,7 @@ class ResyncReplyPayload(BaseModel):
     deadline_time: Optional[int] = None
     match_duration_seconds: Optional[int] = None
     players: list[ProgressEntry]
+    effects: list[dict] = []
+    shifted_positions: list[int] = []
+    ward: Optional[dict] = None
+    loadout_snapshot: list[str] = []

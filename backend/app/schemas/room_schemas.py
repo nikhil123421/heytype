@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, StringConstraints
+from typing_extensions import Annotated
 
 
 class JoinRoomPayload(BaseModel):
@@ -11,6 +12,15 @@ class JoinRoomPayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     room_code: StrictStr
+
+
+class SetLoadoutPayload(BaseModel):
+    """``set_loadout``. Content rules (size, duplicates, ownership) are answered with the
+    reason LOADOUT_INVALID, so only the shape and a sanity bound are checked here."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    powers: list[Annotated[StrictStr, StringConstraints(max_length=64)]] = Field(max_length=32)
 
 
 class ToggleReadyPayload(BaseModel):

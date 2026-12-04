@@ -101,6 +101,8 @@ class Match:
     match_seed: int = 0
     # Successful activations so far; the ctivation order input of Power randomness.
     activation_count: int = 0
+    # Loadout_Snapshot per Player, fixed at Countdown (Req 45.9); each Player sees only their own.
+    loadout_snapshots: dict[PlayerId, tuple[str, ...]] = field(default_factory=dict)
 
     @property
     def is_closed(self) -> bool:

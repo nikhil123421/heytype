@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useMotionPresets } from '../../hooks/useMotionPresets';
-import { PhotoCard, TornPanel } from '../kit';
+import { IllustrationCard, TornPanel } from '../kit';
 
 /** "Missing person" poster with the Username and Coin balance from the Game_Server (Req 44.23). */
 export default function MissingPoster({ username, coinBalance }: { username: string | null; coinBalance: number }) {
@@ -15,7 +15,7 @@ export default function MissingPoster({ username, coinBalance }: { username: str
       className="pb-3"
     >
       <TornPanel className="grid gap-8 p-8 sm:grid-cols-[240px_1fr]" edges={['top', 'bottom']}>
-        <PhotoCard image="silhouette" tilt={-2} caption={username ?? undefined} className="self-start" sizes="240px" />
+        <IllustrationCard illustration="silhouette" tilt={-2} caption={username ?? undefined} className="self-start" />
         <div className="flex min-w-0 flex-col gap-4">
           <p className="font-display text-6xl leading-none tracking-wide text-bone">MISSING</p>
           <div className="border-t border-maroon pt-4">

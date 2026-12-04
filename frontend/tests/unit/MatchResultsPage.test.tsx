@@ -201,7 +201,7 @@ describe('MatchResultsPage', () => {
     render(<MatchResultsPage />);
     const card = screen.getByTestId('winner-announcement');
     expect(card).toHaveAttribute('data-motion', 'static');
-    expect(within(card).getByTestId('photo-card')).toBeInTheDocument();
+    expect(within(card).getByTestId('illustration-card')).toBeInTheDocument();
     expect(within(card).getByTestId('stamp')).toHaveTextContent('SURVIVOR');
     expect(screen.getByTestId('own-verdict')).toHaveTextContent(/held the line/);
   });

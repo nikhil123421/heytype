@@ -1,5 +1,5 @@
-/** One side of the match-found pairing as a torn-edge photo card (Req 42.12, 44.18). */
-import { PhotoCard } from '../kit';
+/** One side of the match-found pairing as a torn-edge illustration card (Req 42.12, 44.18). */
+import { IllustrationCard } from '../kit';
 
 export interface OpponentCardProps {
   username: string;
@@ -14,10 +14,9 @@ export default function OpponentCard({ username, role }: OpponentCardProps) {
       data-testid={you ? 'self-card' : 'opponent-card'}
       className="flex min-w-0 flex-1 justify-center"
     >
-      <PhotoCard
-        image={you ? 'silhouette' : 'door'}
+      <IllustrationCard
+        illustration={you ? 'silhouette' : 'door'}
         tilt={you ? -2 : 2}
-        sizes="(min-width: 1024px) 280px, 40vw"
         className="w-full max-w-[18rem]"
         caption={
           <>

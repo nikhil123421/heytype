@@ -316,8 +316,26 @@ async def test_effect_sweep_broadcasts_and_removes_only_expired(env):
     assert len(exp) == 1 and exp[0]["power"] == "FLIP_CURSE"
     assert exp[0]["target_id"] == uid(2) and exp[0]["expiry_time"] == int((now + 5) * 1000)
     assert match.players[uid(2)].active_effects == [long]
+    assert exp[0]["reason"] == "expired"  # Req 45.33
     await env.ft.advance(10)
     assert len(env.rec.payloads("effect_expired")) == 1
+
+
+async def test_effect_sweep_emits_ward_ended_to_the_warded_player_on_natural_expiry(env):
+    from app.domain.power_engine import Ward
+
+    code, room = await env.racing(2)
+    match = room.current_match
+    now = env.ft.t
+    match.players[uid(2)].ward = Ward(uid(2), now, now + 5)
+    await env.ft.advance(4)
+    assert env.rec.payloads("ward_ended") == []
+    await env.ft.advance(2)
+    assert env.rec.payloads("ward_ended") == [
+        {"power": "IRON_WILL", "caster_id": uid(2), "reason": "expired"}]
+    assert match.players[uid(2)].ward is None
+    await env.ft.advance(10)
+    assert len(env.rec.payloads("ward_ended")) == 1
 
 
 # ------------------------------------------------- early-ended effects (FU 2)

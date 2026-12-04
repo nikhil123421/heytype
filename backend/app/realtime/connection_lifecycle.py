@@ -264,16 +264,11 @@ class ConnectionLifecycle:
         match = room.current_match
         if match is None or player_id not in match.players:
             return out
-        snap = broadcast.match_state_for_recipient(room, match, player_id, ctx.now, self._to_ms)
-        effects = []
-        for p in match.players.values():
-            for e in p.active_effects:
-                if e.start <= ctx.now < e.expiry:
-                    view = broadcast.effect_view(e, self._to_ms)
-                    view["remaining_seconds"] = round(e.expiry - ctx.now, 3)  # 17.7
-                    effects.append(view)
-        snap["effects"] = effects
-        out["match"] = snap
+        # effects (with remaining_seconds, 17.7), shifted_positions, ward and loadout_snapshot
+        # are part of the per-recipient snapshot (Req 45.32).
+        out["match"] = broadcast.match_state_for_recipient(
+            room, match, player_id, ctx.now, self._to_ms
+        )
         if room.state is RoomState.FINISHED:  # 24.4
             ranked = rank_match(match)
             out["results"] = results_payload(match, ranked, ctx.runtime.last_accept_elapsed)

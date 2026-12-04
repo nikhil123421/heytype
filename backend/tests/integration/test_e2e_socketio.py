@@ -36,6 +36,8 @@ import httpx
 import pytest
 import socketio
 
+from app.config import POWERS
+
 pytestmark = pytest.mark.integration
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -370,19 +372,18 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             me = await http.get("/api/me", headers=p.headers)
             assert me.status_code == 200 and me.json()["coin_balance"] == 100
         shop = await http.get("/api/shop", headers=a.headers)
-        assert shop.status_code == 200 and set(shop.json()["prices"]) == {
-            "FLIP_CURSE", "DOUBLE_TAP_CURSE", "FOG_OF_FEAR", "PHANTOM_FINGERS"}
+        assert shop.status_code == 200 and set(shop.json()["prices"]) == set(POWERS)
         mark("profile_and_shop")
 
         # c) purchase + idempotent replay
         pid = uuid.uuid4().hex
-        body = {"purchase_id": pid, "power": "FOG_OF_FEAR", "quantity": 1}
+        body = {"purchase_id": pid, "power": "SHADOW_FLICKER", "quantity": 1}
         r1 = await http.post("/api/purchases", json=body, headers=a.headers)
         assert r1.status_code == 200, r1.text
-        assert r1.json()["coin_balance"] == 50 and r1.json()["inventory"]["FOG_OF_FEAR"] == 1
+        assert r1.json()["coin_balance"] == 50 and r1.json()["inventory"]["SHADOW_FLICKER"] == 1
         r2 = await http.post("/api/purchases", json=body, headers=a.headers)
         assert r2.status_code == 200 and r2.json()["coin_balance"] == 50
-        assert r2.json()["inventory"]["FOG_OF_FEAR"] == 1
+        assert r2.json()["inventory"]["SHADOW_FLICKER"] == 1
         mark("purchase_and_replay")
 
         # d) sockets, room, ready, countdown, start
@@ -395,6 +396,10 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             code = created["room_code"]
             joined = await b.client.call("join_room", {"room_code": code.lower()})
             assert joined["ok"] is True, joined
+            # Loadout (45.6-45.9): A stores one, B owns nothing, so an empty snapshot
+            assert (await a.client.call("set_loadout", {"powers": ["SHADOW_FLICKER"]}))["loadout"] == ["SHADOW_FLICKER"]
+            bad = await a.client.call("set_loadout", {"powers": ["IRON_WILL"]})
+            assert bad["ok"] is False and bad["error_code"] == "LOADOUT_INVALID"
             assert (await a.client.call("toggle_ready", {"ready": True}))["ok"]
             assert (await b.client.call("toggle_ready", {"ready": True}))["ok"]
             mark("both_ready")
@@ -403,6 +408,9 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             assert cd_a["passage_text"] == cd_b["passage_text"]
             assert cd_a["match_id"] == cd_b["match_id"]
             match_id, stream = cd_a["match_id"], cd_a["passage_text"]
+            _, ls_a = await a.client.wait("loadout_snapshot")
+            _, ls_b = await b.client.wait("loadout_snapshot")
+            assert ls_a["loadout_snapshot"] == ["SHADOW_FLICKER"] and ls_b["loadout_snapshot"] == []
             assert 3700 <= len(stream) <= 4000, len(stream)
             assert cd_a["match_duration_seconds"] == MATCH_DURATION
             mark("countdown_received")
@@ -416,6 +424,8 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             rs = await b.client.call("resync", {"match_id": match_id})
             assert rs["ok"] is True and rs["typed_buffer"] == [] and rs["last_consumed_sequence"] == 0
             assert rs["deadline_time"] == st["deadline_time"]
+            assert rs["effects"] == [] and rs["shifted_positions"] == [] and rs["ward"] is None
+            assert rs["loadout_snapshot"] == []
             assert rs["match_duration_seconds"] == MATCH_DURATION
             rs2 = await b.client.call("resync", {"match_id": match_id})
             assert rs2["ok"] is False and rs2["error_code"] == "rate_limited"
@@ -424,13 +434,13 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             # e) power activation A -> B
             act = await a.client.call("activate_power", {
                 "match_id": match_id, "activation_request_id": uuid.uuid4().hex,
-                "power": "FOG_OF_FEAR", "target_player_id": b.player_id})
+                "power": "SHADOW_FLICKER", "target_player_id": b.player_id})
             assert act["ok"] is True, act
             _, eff = await b.client.wait("effect_started")
-            assert eff["power"] == "FOG_OF_FEAR" and eff["target_id"] == b.player_id
+            assert eff["power"] == "SHADOW_FLICKER" and eff["target_id"] == b.player_id
             await a.client.wait("effect_started")
             inv = await http.get("/api/inventory", headers=a.headers)
-            assert inv.json()["inventory"].get("FOG_OF_FEAR", 0) == 0
+            assert inv.json()["inventory"].get("SHADOW_FLICKER", 0) == 0
             mark("power_activated")
 
             # f) typing: A 40 chars, B 20 chars, compact acks checked on every key

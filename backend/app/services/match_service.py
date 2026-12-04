@@ -317,7 +317,10 @@ class MatchService:
         alive = {id(e) for e in self.collect_effects(match)}
         ended = [e for e in before if id(e) not in alive]
         for e in ended:
-            await self._emit(room_code, "effect_expired", broadcast.effect_event_view(e, self._to_ms))
+            await self._emit(
+                room_code, "effect_expired",
+                {**broadcast.effect_event_view(e, self._to_ms), "reason": "expired"},
+            )
         return ended
 
     async def _emit(self, room_code: str, name: str, payload: dict[str, Any],

@@ -26,7 +26,7 @@ import asyncio
 import logging
 import random
 import time
-from typing import Any, Awaitable, Callable, Optional, Sequence
+from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from app.config import GameConfig
 from app.domain.match import Match
@@ -34,7 +34,9 @@ from app.domain.rate_limit import FixedWindowCounterState, try_increment
 from app.domain.room import (
     AlreadySearching,
     InvalidRoomState,
+    LoadoutInvalid,
     NotAMember,
+    NotInLobby,
     Room,
     RoomError,
     RoomNotFound,
@@ -60,6 +62,7 @@ ROOM_JOIN = "ROOM_JOIN"
 ROOM_LEAVE = "ROOM_LEAVE"
 ROOM_TOGGLE_READY = "ROOM_TOGGLE_READY"
 ROOM_REMATCH = "ROOM_REMATCH"
+ROOM_SET_LOADOUT = "ROOM_SET_LOADOUT"
 ROOM_CHANNEL_LOST = "ROOM_CHANNEL_LOST"
 COUNTDOWN_END = "COUNTDOWN_END"
 MATCH_FOUND_END = "MATCH_FOUND_END"
@@ -95,7 +98,11 @@ class RoomService:
         rng: Optional[random.Random] = None,
         countdown_seconds: float = 3.0,
         new_match_id: Optional[Callable[[], str]] = None,
+        inventory_lookup: Optional[Callable[[str], Awaitable[Mapping[str, int]]]] = None,
     ) -> None:
+        # ``inventory_lookup(player_id)`` returns the owned charges per Power; without it
+        # every Player is treated as owning nothing (Loadout stays empty).
+        self._inventory_lookup = inventory_lookup
         self._ms = match_service
         self._config = config
         self._notify = notifier
@@ -121,6 +128,7 @@ class RoomService:
         match_service.register_handler(ROOM_LEAVE, self._h_leave)
         match_service.register_handler(ROOM_TOGGLE_READY, self._h_toggle_ready)
         match_service.register_handler(ROOM_REMATCH, self._h_rematch)
+        match_service.register_handler(ROOM_SET_LOADOUT, self._h_set_loadout)
         match_service.register_handler(ROOM_CHANNEL_LOST, self._h_channel_lost)
         match_service.register_handler(COUNTDOWN_END, self._h_countdown_end)
         match_service.register_handler(MATCH_FOUND_END, self._h_match_found_end)
@@ -224,6 +232,23 @@ class RoomService:
 
     async def request_rematch(self, player_id: str) -> dict[str, Any]:
         return await self._submit(self._code_of(player_id), ROOM_REMATCH, player_id)
+
+    async def set_loadout(self, player_id: str, powers: Any) -> list[str]:
+        """Store the Player's Loadout (Req 45.6-45.8). Raises ``LoadoutInvalid`` or
+        ``NotInLobby``; returns the stored Loadout."""
+        return await self._submit(self._code_of(player_id), ROOM_SET_LOADOUT, (player_id, powers))
+
+    async def _owned(self, player_id: str) -> Optional[Mapping[str, int]]:
+        """Owned charges of a Player; ``{}`` without a lookup, None if the lookup failed."""
+        if self._inventory_lookup is None:
+            return {}
+        try:
+            return await self._inventory_lookup(player_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("inventory lookup failed for loadout")
+            return None
 
     async def on_channel_lost_during_countdown(self, room_code: str, player_id: str) -> bool:
         """Cancel a running Countdown because ``player_id`` lost the channel (Req 7.5, 23.8).
@@ -342,6 +367,18 @@ class RoomService:
         await self._maybe_start_countdown(ctx)
         return broadcast.room_state_view(room)
 
+    async def _h_set_loadout(self, ctx: EventContext, event: RoomEvent) -> list[str]:
+        player_id, powers = event.payload
+        room = ctx.room
+        if player_id not in room.members:
+            raise NotAMember()
+        if room.state is not RoomState.LOBBY:  # reject before the database read
+            raise NotInLobby()
+        inventory = await self._owned(player_id)
+        if inventory is None:  # database failure: nothing can be verified
+            raise LoadoutInvalid()
+        return room.set_loadout(player_id, powers, inventory)
+
     async def _h_toggle_ready(self, ctx: EventContext, event: RoomEvent) -> dict[str, Any]:
         player_id, ready = event.payload
         room = ctx.room
@@ -454,6 +491,9 @@ class RoomService:
         if self._new_match_id is not None:
             kwargs["new_match_id"] = self._new_match_id
         kwargs["stream_min_length"] = self._config["min_stream_length"]  # Req 43.2
+        kwargs["inventories"] = {pid: await self._owned(pid) for pid in room.members}  # Req 45.9
+        if not room.can_start_countdown():  # the awaits above let nothing else run in this worker
+            return
         match = room.start_countdown(ctx.now, self._passages(), self._rng, **kwargs)
         logger.info(
             "room_state room=%s match=%s LOBBY->COUNTDOWN players=%s",
@@ -465,6 +505,11 @@ class RoomService:
             broadcast.match_countdown_view(match, self._to_ms(ctx.now), self._to_ms,
                                          self._config["match_duration_seconds"]),
         )
+        for pid in match.players:  # each Player's own snapshot, to their own session only
+            await self._emit(
+                room.room_code, "loadout_snapshot",
+                broadcast.loadout_snapshot_view(match, pid), [pid],
+            )
         self._schedule_timer(room.room_code, COUNTDOWN_END, match.match_id, self._countdown_seconds)
 
     async def _h_countdown_end(self, ctx: EventContext, event: RoomEvent) -> bool:

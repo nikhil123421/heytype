@@ -14,7 +14,7 @@ from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from app.domain import typing_engine
 from app.domain.match import Match, MatchPlayerState
-from app.domain.power_engine import Effect
+from app.domain.power_engine import IRON_WILL, Effect, Ward
 from app.domain.room import Room
 from app.domain.typing_engine import correct_prefix_length, encode_buffer
 
@@ -129,15 +129,47 @@ def effect_view(effect: Effect, to_epoch_ms: ToEpochMs) -> dict[str, Any]:
 
 
 def active_effects_view(
-    match: Match, now: float, to_epoch_ms: ToEpochMs
+    match: Match, now: float, to_epoch_ms: ToEpochMs, with_remaining: bool = False
 ) -> list[dict[str, Any]]:
-    """All Effects still active at ``now`` (public: who cursed whom)."""
+    """All Effects still active at ``now`` (public: who cursed whom).
+
+    ``with_remaining`` adds ``remaining_seconds`` (Req 17.7, 45.32).
+    """
     out = []
     for p in match.players.values():
         for e in p.active_effects:
             if e.start <= now < e.expiry:
-                out.append(effect_view(e, to_epoch_ms))
+                view = effect_view(e, to_epoch_ms)
+                if with_remaining:
+                    view["remaining_seconds"] = round(e.expiry - now, 3)
+                out.append(view)
     return out
+
+
+def ward_view(ward: Optional[Ward], now: float, to_epoch_ms: ToEpochMs) -> Optional[dict[str, Any]]:
+    """The Player's own active Ward, or None (Req 45.32)."""
+    if ward is None or ward.consumed or not (ward.start <= now < ward.expiry):
+        return None
+    return {
+        "power": IRON_WILL,
+        "caster_id": ward.caster_id,
+        "start_time": to_epoch_ms(ward.start),
+        "expiry_time": to_epoch_ms(ward.expiry),
+        "remaining_seconds": round(ward.expiry - now, 3),
+    }
+
+
+def ward_ended_view(ward: Ward, reason: str) -> dict[str, Any]:
+    """Payload of ``ward_ended`` (sent to the warded Player only)."""
+    return {"power": IRON_WILL, "caster_id": ward.caster_id, "reason": reason}
+
+
+def loadout_snapshot_view(match: Match, player_id: str) -> dict[str, Any]:
+    """Payload of ``loadout_snapshot``: the recipient's own Loadout_Snapshot only (Req 45.9)."""
+    return {
+        "match_id": match.match_id,
+        "loadout_snapshot": list(match.loadout_snapshots.get(player_id, ())),
+    }
 
 
 def _deadline_ms(match: Match, to_epoch_ms: ToEpochMs) -> Optional[int]:
@@ -170,8 +202,12 @@ def match_state_for_recipient(
         "match_duration_seconds": _duration_s(match),
         "members": members_view(room),
         "players": progress_update_view(match, now, room)["players"],
-        "effects": active_effects_view(match, now, to_epoch_ms),
+        "effects": active_effects_view(match, now, to_epoch_ms, with_remaining=True),
         "you": own_state_view(match, recipient_id),
+        # Private to the recipient (Req 45.32, 45.37).
+        "shifted_positions": sorted(match.players[recipient_id].shifted_positions),
+        "ward": ward_view(match.players[recipient_id].ward, now, to_epoch_ms),
+        "loadout_snapshot": list(match.loadout_snapshots.get(recipient_id, ())),
     }
 
 

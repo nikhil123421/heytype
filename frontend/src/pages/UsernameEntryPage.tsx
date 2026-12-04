@@ -54,7 +54,7 @@ export default function UsernameEntryPage() {
   }
 
   return (
-    <CinematicHero image="door" className="min-h-[calc(100vh-48px)]">
+    <CinematicHero illustration="door" className="min-h-[calc(100vh-48px)]">
       <main className="mx-auto flex min-h-[calc(100vh-48px)] w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 p-8">
         <TornPanel edges={['top', 'bottom']} className="w-full max-w-md px-8 py-12" data-testid="guest-book">
           <p className="font-mono text-xs uppercase tracking-widest text-ash">Guest book</p>

@@ -31,6 +31,7 @@ import time
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any, AsyncIterator
+from uuid import UUID
 
 import asyncpg
 import socketio
@@ -55,6 +56,7 @@ from app.realtime.handlers_room import RoomHandlerDeps, make_notifier, register_
 from app.realtime.handlers_shop import register_shop_handlers
 from app.realtime.handlers_time import register_time_handlers
 from app.realtime.server import RealtimeServer, allowed_origins, create_sio
+from app.repositories import inventory_repo
 from app.repositories.db import create_pool, load_config_overrides, missing_migrations
 from app.repositories.passages_repo import load_passages
 from app.services.auth_service import AuthService
@@ -101,9 +103,14 @@ async def build_services(
     )
     match_service = MatchService(game_config, economy, notifier, to_epoch_ms=to_epoch_ms)
     power_service = PowerService(match_service, pool, game_config, to_epoch_ms=to_epoch_ms)
+    async def owned_charges(player_id: str) -> dict[str, int]:
+        async with pool.acquire() as conn:
+            return await inventory_repo.get_inventory(conn, UUID(player_id))
+
     room_service = RoomService(
         match_service, game_config, notifier,
         passages=lambda: passages, to_epoch_ms=to_epoch_ms,
+        inventory_lookup=owned_charges,
     )
     holder["rooms"] = room_service
 

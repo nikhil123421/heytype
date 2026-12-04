@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { PhotoCard, Stamp } from '../kit';
+import { IllustrationCard, Stamp } from '../kit';
 import { useMotionPresets } from '../../hooks/useMotionPresets';
 
 export interface WinnerCardProps {
@@ -7,7 +7,7 @@ export interface WinnerCardProps {
   winnerName: string | null;
 }
 
-/** Winner photo card with a red SURVIVOR stamp, or the no-survivor state (Req 44.22, 43.12). */
+/** Winner illustration card with a red SURVIVOR stamp, or the no-survivor state (Req 44.22, 43.12). */
 export default function WinnerCard({ winnerName }: WinnerCardProps) {
   const { reduced, presets } = useMotionPresets();
   const motionMode = reduced ? 'static' : 'animated';
@@ -20,11 +20,10 @@ export default function WinnerCard({ winnerName }: WinnerCardProps) {
         data-motion={motionMode}
         className="flex flex-col items-start gap-4"
       >
-        <PhotoCard
-          image="door"
+        <IllustrationCard
+          illustration="door"
           tilt={-1.5}
           className="w-64"
-          sizes="256px"
           caption="The door stays shut"
         />
         <div className="flex flex-col gap-1">
@@ -46,11 +45,10 @@ export default function WinnerCard({ winnerName }: WinnerCardProps) {
       animate="visible"
     >
       <div className="relative">
-        <PhotoCard
-          image="silhouette"
+        <IllustrationCard
+          illustration="silhouette"
           tilt={2}
           className="w-64"
-          sizes="256px"
           alt={`Portrait of the survivor, ${winnerName}`}
           caption={<span data-testid="winner-name">{winnerName}</span>}
         />

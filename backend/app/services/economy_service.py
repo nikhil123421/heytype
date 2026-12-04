@@ -33,7 +33,7 @@ from datetime import datetime
 from typing import Any, Awaitable, Callable, Mapping, Sequence
 from uuid import UUID
 
-from app.config import POWER_CATEGORY, POWERS, GameConfig
+from app.config import POWER_CATEGORY, POWERS, SELF_POWERS, GameConfig
 from app.domain import economy, typing_engine
 from app.domain.rate_limit import FixedWindowCounterState, try_increment
 from app.repositories import (
@@ -63,6 +63,20 @@ POWER_DESCRIPTIONS: dict[str, str] = {
 }
 
 
+POWER_NAMES: dict[str, str] = {
+    "PHANTOM_FINGERS": "Phantom Fingers",
+    "SHADOW_FLICKER": "Shadow Flicker",
+    "SUDDEN_SHIFT": "Sudden Shift",
+    "DOUBLE_TAP_CURSE": "Double Tap Curse",
+    "MIRROR_CURSE": "Mirror Curse",
+    "BACKSPACE_BAN": "Backspace Ban",
+    "EXORCISM": "Exorcism",
+    "IRON_WILL": "Iron Will",
+    "BLOOD_TAX": "Blood Tax",
+    "ADRENALINE_RUSH": "Adrenaline Rush",
+}
+
+
 class EconomyError(Exception):
     """A rejected economy request. ``code`` is the stable error code."""
 
@@ -80,6 +94,8 @@ class ShopItem:
     duration_seconds: int
     price: int
     category: str = ""
+    name: str = ""
+    target: str = "opponent"  # "opponent" or "self" (Req 45.4)
 
 
 @dataclass(frozen=True)
@@ -232,8 +248,13 @@ class EconomyService:
         """Powers with description, duration and current price (Req 27.4, 28.1)."""
         prices = self._config.price_table
         durations = self._config.power_durations
-        return [ShopItem(p, POWER_DESCRIPTIONS[p], durations[p], prices[p], POWER_CATEGORY[p])
-            for p in POWERS]
+        return [
+            ShopItem(
+                p, POWER_DESCRIPTIONS[p], durations[p], prices[p], POWER_CATEGORY[p],
+                POWER_NAMES[p], "self" if p in SELF_POWERS else "opponent",
+            )
+            for p in POWERS
+        ]
 
     async def get_shop(self, player_id: UUID) -> ShopView:
         """Catalog plus the Player's balance and owned charges (Req 28.1)."""

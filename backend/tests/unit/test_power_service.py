@@ -108,6 +108,8 @@ def make_room(players):
         m.ready = True
         m.sid = f"sid-{m.player_id[-1]}"
     room.start_countdown(0.0, [("p1", "ab")], random.Random(0), new_match_id=lambda: MATCH_ID)
+    # Test default: every Power is in every Loadout_Snapshot (tests may inject a lookup).
+    room.current_match.loadout_snapshots = {p: tuple(POWERS) for p in players}
     return room
 
 

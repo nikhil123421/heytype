@@ -212,6 +212,9 @@ class MatchHandlers:
             match_duration_seconds=snap["match_duration_seconds"],
             players=snap["players"],
             effects=snap["effects"],
+            shifted_positions=snap["shifted_positions"],
+            ward=snap["ward"],
+            loadout_snapshot=snap["loadout_snapshot"],
         )
 
 

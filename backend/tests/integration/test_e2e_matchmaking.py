@@ -144,10 +144,10 @@ async def test_search_lifecycle_and_guards(base_url):
 
             # 42.19: purchases are still allowed while searching
             buy = await http.post("/api/purchases", headers=a.headers, json={
-                "purchase_id": uuid.uuid4().hex, "power": "FOG_OF_FEAR", "quantity": 1})
+                "purchase_id": uuid.uuid4().hex, "power": "SHADOW_FLICKER", "quantity": 1})
             assert buy.status_code == 200, buy.text
             sbuy = await a.client.call("purchase", {
-                "purchase_id": uuid.uuid4().hex, "power": "FLIP_CURSE", "quantity": 1})
+                "purchase_id": uuid.uuid4().hex, "power": "PHANTOM_FINGERS", "quantity": 1})
             # 100 start - 50 (HTTP) - 50 (socket) = 0, so this must succeed
             assert sbuy["ok"] is True and sbuy["coin_balance"] == 0, sbuy
 

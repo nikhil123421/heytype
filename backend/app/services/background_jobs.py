@@ -199,16 +199,27 @@ class BackgroundJobs:
             match = room.current_match
             if room.state is not RoomState.RACING or match is None:
                 continue
-            if any(e.expiry <= now for p in match.players.values() for e in p.active_effects):
+            if any(
+                e.expiry <= now for p in match.players.values() for e in p.active_effects
+            ) or any(
+                p.ward is not None and p.ward.expiry <= now for p in match.players.values()
+            ):
                 await self._submit_quiet(code, EXPIRE_EFFECTS)
 
     async def _h_expire_effects(self, ctx: EventContext, event: RoomEvent) -> int:
+        ended_wards = power_service.expire_due_wards(ctx.room, ctx.now)
         removed = power_service.expire_due_effects(ctx.room, ctx.now)
         for e in removed:
             await ctx.service._emit(
-                ctx.room.room_code, "effect_expired", broadcast.effect_event_view(e, self._to_ms)
+                ctx.room.room_code, "effect_expired",
+                {**broadcast.effect_event_view(e, self._to_ms), "reason": "expired"},
             )
-        return len(removed)
+        for w in ended_wards:  # Req 45.33: natural expiry, told to the warded Player
+            await ctx.service._emit(
+                ctx.room.room_code, "ward_ended", broadcast.ward_ended_view(w, "expired"),
+                [w.caster_id],
+            )
+        return len(removed) + len(ended_wards)
 
     # ------------------------------------------------------- disconnect grace
 

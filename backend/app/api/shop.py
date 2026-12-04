@@ -60,6 +60,8 @@ async def get_shop(request: Request, player: PlayerProfile = Depends(require_pla
                 "duration_seconds": i.duration_seconds,
                 "price": i.price,
                 "category": i.category,
+                "name": i.name,
+                "target": i.target,
             }
             for i in view.items
         ],
