@@ -88,6 +88,61 @@ export const landing = {
   },
 } as const;
 
+/** Signed-out start screen: why to sign in, how a race works, the powerups. */
+export const welcome = {
+  heroLede:
+    'A two-minute typing duel with a cursed typewriter. Out-type a stranger, a friend or the Machine itself, then curse them mid-sentence.',
+  perks: ['Free', 'No download', '2-minute races', 'Live 1 v 1 or up to 4 friends'],
+  googleUnavailable: 'Google sign-in is not switched on for this server yet. Play as a guest for now.',
+  orGuest: 'or',
+  previewLabel: 'A race in progress',
+  previewTimer: 'Time left',
+  previewYou: 'YOU',
+  previewRival: 'RIVAL',
+  previewPassage:
+    'The keys were cold when she sat down, and the Machine was already typing her name across the top of the page.',
+  previewCurse: 'MIRROR CURSE incoming',
+  stepsHeading: 'How a race works',
+  steps: [
+    { title: 'Pick a table', body: 'Race live typists in multiplayer, open a private room for up to 4 friends, or face the Machine alone.' },
+    { title: 'Type for 120 seconds', body: 'Everyone gets the same page. Net words per minute decides the winner, so mistakes cost you.' },
+    { title: 'Curse your rival', body: 'Alt+1 to Alt+4 fire the powerups you packed: flip their page, seal their Backspace, double their keys.' },
+  ],
+  modesHeading: 'Two ways to play',
+  mpBlurb: 'Matched with the next typist in seconds, or share a 6-letter room code with up to 3 friends.',
+  mpReward: 'Up to 200 coins a race',
+  aiBlurb: 'Easy, Medium or Hard. The Machine types back, and on Hard it curses you too.',
+  aiReward: 'Practice: up to 41 coins',
+  powersHeading: 'Ten curses in the drawer',
+  powersLede: 'Spend your winnings in the Armory. Pack four for every race.',
+  powers: {
+    PHANTOM_FINGERS: 'Their keys type ghosts.',
+    SHADOW_FLICKER: 'Darkness, except around their caret.',
+    SUDDEN_SHIFT: 'Random letters turn capital.',
+    DOUBLE_TAP_CURSE: 'Every key must be pressed twice.',
+    MIRROR_CURSE: 'Their page flips right to left.',
+    BACKSPACE_BAN: 'No Backspace. Mistakes stay.',
+    EXORCISM: 'Wipe every curse on you.',
+    IRON_WILL: 'A ward that blocks the next curse.',
+    BLOOD_TAX: 'Each typo eats two words.',
+    ADRENALINE_RUSH: 'Small slips fix themselves.',
+  },
+  compareHeading: 'Keep your keys',
+  savedStamp: 'SAVED',
+  googleColumn: 'Sign in with Google',
+  googlePoints: [
+    'Coins and powerups are saved',
+    'Every race kept in your Archive',
+    'Same typist on any device',
+  ],
+  guestColumn: 'Play as guest',
+  guestPoints: ['Start in five seconds', 'Nothing is saved', 'Gone when you close the tab'],
+  finalHeading: 'The page is loaded.',
+  finalLede: 'Sit down. The Machine is waiting for your first key.',
+  finalGoogle: 'Start with Google',
+  finalGuest: 'Start as guest',
+} as const;
+
 /** Guest play: nothing is saved. */
 export const guest = {
   notice:

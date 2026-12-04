@@ -42,7 +42,7 @@ export default function BrushButton({
           filter={`url(#${FILTER_IDS.brush})`}
         />
       </svg>
-      <span className="relative">{children}</span>
+      <span className="relative inline-flex items-center">{children}</span>
     </button>
   );
 }

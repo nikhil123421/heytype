@@ -6,21 +6,18 @@
  */
 import { useId, useState, type FormEvent } from 'react';
 import { ai, getErrorCopy, guest as g, landing as t } from '../copy';
-import { usePendingGoogle } from '../auth/googleFlow';
-import GoogleButton from '../components/auth/GoogleButton';
 import GuestNotice from '../components/auth/GuestNotice';
 import GuestTag from '../components/auth/GuestTag';
 import ModeCard from '../components/landing/ModeCard';
+import Welcome from '../components/landing/Welcome';
 import { AI_DIFFICULTIES, type AiDifficulty } from '../types/domain';
 import BrushButton from '../components/kit/BrushButton';
 import InkBleed from '../components/kit/InkBleed';
 import TornPanel from '../components/kit/TornPanel';
 import HouseBackdrop from '../components/landing/HouseBackdrop';
 import { signalLabel } from '../components/shell/AppShell';
-import { googleEnabled } from '../auth/supabase';
 import { findMatch } from '../realtime/matchmaking';
 import { getSocketClient } from '../realtime/socket';
-import { useNavStore } from '../state/nav';
 import { useAppStore } from '../state/store';
 
 export interface LandingPageProps {
@@ -55,33 +52,6 @@ function Headline() {
   );
 }
 
-function GuestHouse() {
-  const go = useNavStore((s) => s.go);
-  const googleError = usePendingGoogle((s) => s.error);
-  return (
-    <HouseBackdrop>
-      <main className="mx-auto flex min-h-[70vh] w-full max-w-6xl flex-col justify-center gap-8 px-4 py-10 sm:px-8">
-        <Headline />
-        <div className="flex flex-wrap items-start gap-4">
-          <GoogleButton className="px-10 py-4 text-lg" />
-          <BrushButton
-            variant={googleEnabled ? 'ghost' : 'primary'}
-            onClick={() => go('username')}
-            className="px-10 py-4 text-lg"
-          >
-            {t.guestPlay}
-          </BrushButton>
-        </div>
-        {googleError && (
-          <p role="alert" className="text-sm text-blood-text">
-            {t.googleFailed}
-          </p>
-        )}
-        <GuestNotice />
-      </main>
-    </HouseBackdrop>
-  );
-}
 
 function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; coinBalance: number; onSignOut?: () => void }) {
   const status = useAppStore((s) => s.connection.status);
@@ -312,6 +282,6 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
   );
 }
 export default function LandingPage({ username, coinBalance = 0, onSignOut }: LandingPageProps) {
-  if (username === null) return <GuestHouse />;
+  if (username === null) return <Welcome />;
   return <PlayerHouse username={username} coinBalance={coinBalance} onSignOut={onSignOut} />;
 }

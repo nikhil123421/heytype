@@ -139,8 +139,12 @@ describe('LandingPage (signed out)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/types back/i);
     expect(screen.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
     expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
-    // Supabase is not configured in tests, so no Google button may be shown.
-    expect(screen.queryByRole('button', { name: /continue with google/i })).toBeNull();
+    // Supabase is not configured in tests: the Google button is shown disabled, with the reason.
+    const google = screen.getByRole('button', { name: /continue with google/i });
+    expect(google).toBeDisabled();
+    expect(google).toHaveAccessibleDescription(/not switched on/i);
+    expect(screen.getByTestId('race-preview')).toBeInTheDocument();
+    expect(screen.getByTestId('power-showcase').querySelectorAll('li')).toHaveLength(10);
     fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }));
     expect(useNavStore.getState().view).toBe('username');
   });
