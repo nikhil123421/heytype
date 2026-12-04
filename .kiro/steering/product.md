@@ -4,7 +4,7 @@ inclusion: always
 
 # HEYTYPE: product and hard rules
 
-HEYTYPE is a competitive multiplayer horror typing game. Players race the same passage for 120 seconds, scored by net WPM, and curse each other with ten powerups bought with coins. Modes: public 1 v 1 matchmaking, private rooms for 2-4 players, and vs AI (Easy / Medium / Hard bot). Accounts: Google sign-in (saved) or guest (in memory, never saved).
+HEYTYPE is a competitive multiplayer horror typing game. Players race the same passage for a timed match (`match_duration_seconds`, currently 90), scored by net WPM, and curse each other with powerups bought with coins (the roster is `POWERS` in `backend/app/config.py`, currently 11). Modes: public 1 v 1 matchmaking, private rooms for 2-4 players, and vs AI (Easy / Medium / Hard bot). Accounts: Google sign-in (saved) or guest (in memory, never saved).
 
 The full behaviour is in the spec at `.kiro/specs/hextype-mvp/` (`requirements.md`, `design.md`, `tasks.md`). Read the relevant requirement before changing behaviour; the files are too large to include in every turn. When a request changes behaviour, amend the spec (new requirement or "superseded by Requirement N") before or together with the code.
 
@@ -23,5 +23,6 @@ The full behaviour is in the spec at `.kiro/specs/hextype-mvp/` (`requirements.m
 3. **Never print secrets.** Don't echo, log or paste `DATABASE_URL`, `TOKEN_HASH_KEY`, session tokens or OAuth secrets. To check an env file, print key names and set/empty only.
 4. **Guests are never written to the database.** Guest state lives in `app/services/guest_store.py`.
 5. **One game-server process.** Rooms and matches live in memory; never introduce multiple workers or instances.
-6. **Applied migrations are immutable.** Never edit 0001-0009; add the next number. Back up affected rows before applying to the real database.
+6. **Applied migrations are immutable.** Never edit an existing file in `backend/migrations/`; add the next number. Back up affected rows before applying to the real database.
+8. **Don't hardcode the roster size or match length** in code or tests; read `POWERS` and `GameConfig`. Both have changed during the project.
 7. **Never modify the user's `app_config` rows or real players** in tests. Test players use the `e2e_` prefix and are cleaned up.

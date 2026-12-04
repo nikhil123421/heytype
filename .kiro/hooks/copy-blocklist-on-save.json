@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Copy blocklist on save",
+      "trigger": "PostFileSave",
+      "description": "When a copy file is saved, check that no user-facing string contains a blocklisted phrase (screen names and lines that echoed the reference sites).",
+      "matcher": "frontend[\\\\/]src[\\\\/]copy[\\\\/]",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/kiro/copy_check.ps1",
+        "timeout": 120
+      }
+    }
+  ]
+}

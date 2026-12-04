@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check after task",
+      "trigger": "PostTaskExec",
+      "description": "After every spec task completes, run the backend hermetic suite and the frontend typecheck, so stale tests and type errors surface immediately instead of at deploy time.",
+      "action": {
+        "type": "command",
+        "command": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/kiro/check.ps1",
+        "timeout": 600
+      }
+    }
+  ]
+}

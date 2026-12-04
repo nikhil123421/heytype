@@ -69,107 +69,121 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
         </button>
       </div>
 
-      {/* Equipped 4-slot deck */}
-      <ol aria-label={t.order} data-testid="loadout-preview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {Array.from({ length: LOADOUT_MAX }, (_, i) => {
-          const power = chosen[i];
-          return (
-            <li
-              key={i}
-              data-testid={`loadout-slot-${i + 1}`}
-              onClick={() => {
-                if (power && !disabled && !busy) toggle(power);
-              }}
-              className={`flex min-h-[4.75rem] flex-col justify-between rounded-md border p-3 transition-colors duration-150 ${
-                power
-                  ? 'cursor-pointer border-bone/75 bg-surface-2 hover:border-blood-text/80'
-                  : 'border-dashed border-maroon/70 bg-surface-1/50'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <kbd className="rounded border border-ash/70 bg-ink px-1.5 py-0.5 font-mono text-[11px] font-bold text-bone">
-                  {i + 1}
-                </kbd>
-                <span className="font-mono text-[10px] uppercase tracking-widest text-ash">
-                  {power ? `×${inventory[power] ?? 0}` : 'Empty'}
-                </span>
-              </div>
-              {power ? (
-                <div className="mt-2 flex items-center gap-2.5">
-                  <PowerArt power={power} className="h-8 w-8 shrink-0" />
-                  <span className="truncate text-sm font-semibold text-bone">{POWER_NAMES[power]}</span>
-                </div>
-              ) : (
-                <span className="mt-2 text-xs italic text-ash">{t.empty}</span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-
-      {/* Full inventory grid */}
-      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-        {POWERS.map((power) => {
-          const count = inventory[power] ?? 0;
-          const slot = chosen.indexOf(power) + 1;
-          const selected = slot > 0;
-          const blocked = !selected && (count <= 0 || full);
-          const status = selected
-            ? fmt(t.slot, { n: slot })
-            : count <= 0
-              ? t.notOwned
-              : full
-                ? t.full
-                : t.available;
-          return (
-            <li key={power}>
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={selected}
-                aria-disabled={blocked || busy || disabled || undefined}
-                data-testid={`loadout-pick-${power}`}
-                data-selected={selected ? 'true' : undefined}
+      {/* Equipped 4-slot deck: distinct crimson-accented active bar */}
+      <div className="rounded-lg border border-blood/60 bg-gradient-to-b from-maroon/25 to-surface-1 p-3.5">
+        <p className="mb-2.5 font-mono text-[11px] uppercase tracking-widest text-amber">
+          Equipped for match · Keys 1–4
+        </p>
+        <ol aria-label={t.order} data-testid="loadout-preview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {Array.from({ length: LOADOUT_MAX }, (_, i) => {
+            const power = chosen[i];
+            return (
+              <li
+                key={i}
+                data-testid={`loadout-slot-${i + 1}`}
                 onClick={() => {
-                  if (!blocked) toggle(power);
+                  if (power && !disabled && !busy) toggle(power);
                 }}
-                className={`t-fast flex w-full items-center justify-between gap-2.5 rounded-md border px-3 py-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bone ${
-                  selected
-                    ? 'border-bone bg-surface-2 shadow-[inset_0_0_16px_rgba(232,225,217,0.06)]'
-                    : blocked
-                      ? 'border-dashed border-maroon/60 bg-ink/60 opacity-60'
-                      : 'border-maroon bg-surface-1 hover:border-ash hover:bg-surface-2'
-                } ${blocked || disabled ? 'cursor-not-allowed text-ash' : 'text-bone'}`}
+                className={`flex min-h-[5.5rem] flex-col justify-between rounded-md border p-3 transition-colors duration-150 ${
+                  power
+                    ? 'cursor-pointer border-bone/50 border-t-2 border-t-blood bg-ink/85 shadow-sm hover:border-blood-text'
+                    : 'border-dashed border-maroon/70 bg-ink/40'
+                }`}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <PowerArt power={power} className="h-8 w-8 shrink-0" />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate text-sm font-medium">{POWER_NAMES[power]}</span>
-                    <span
-                      data-testid={`loadout-status-${power}`}
-                      className={`font-mono text-[11px] uppercase tracking-wider ${
-                        selected ? 'text-amber' : 'text-ash'
-                      }`}
-                    >
-                      {status}
+                <div className="flex items-center justify-between gap-2">
+                  <kbd
+                    className={`rounded px-1.5 py-0.5 font-mono text-[11px] font-bold ${
+                      power ? 'bg-blood text-bone' : 'border border-ash/50 bg-surface-1 text-ash'
+                    }`}
+                  >
+                    {i + 1}
+                  </kbd>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                    {power ? `×${inventory[power] ?? 0}` : 'Empty'}
+                  </span>
+                </div>
+                {power ? (
+                  <div className="mt-2 flex items-center gap-2.5">
+                    <PowerArt power={power} className="h-9 w-9 shrink-0" />
+                    <span className="truncate text-sm font-semibold text-bone">{POWER_NAMES[power]}</span>
+                  </div>
+                ) : (
+                  <span className="mt-2 text-xs italic text-ash">{t.empty}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {/* Choosing menu */}
+      <div className="flex flex-col gap-2.5">
+        <p className="font-mono text-[11px] uppercase tracking-widest text-ash">
+          Choose from inventory
+        </p>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          {POWERS.map((power) => {
+            const count = inventory[power] ?? 0;
+            const slot = chosen.indexOf(power) + 1;
+            const selected = slot > 0;
+            const blocked = !selected && (count <= 0 || full);
+            const status = selected
+              ? fmt(t.slot, { n: slot })
+              : count <= 0
+                ? t.notOwned
+                : full
+                  ? t.full
+                  : t.available;
+            return (
+              <li key={power}>
+                <button
+                  type="button"
+                  role="checkbox"
+                  aria-checked={selected}
+                  aria-disabled={blocked || busy || disabled || undefined}
+                  data-testid={`loadout-pick-${power}`}
+                  data-selected={selected ? 'true' : undefined}
+                  onClick={() => {
+                    if (!blocked) toggle(power);
+                  }}
+                  className={`t-fast flex w-full items-center justify-between gap-2 rounded border px-2.5 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bone ${
+                    selected
+                      ? 'border-amber/60 bg-maroon/20'
+                      : blocked
+                        ? 'border-dashed border-maroon/40 bg-ink/40 opacity-55'
+                        : 'border-maroon/60 bg-surface-1/60 hover:border-ash hover:bg-surface-2'
+                  } ${blocked || disabled ? 'cursor-not-allowed text-ash' : 'text-bone'}`}
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <PowerArt power={power} className="h-7 w-7 shrink-0" />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="truncate text-xs font-medium">{POWER_NAMES[power]}</span>
+                      <span
+                        data-testid={`loadout-status-${power}`}
+                        className={`font-mono text-[10px] uppercase tracking-wider ${
+                          selected ? 'text-amber' : 'text-ash'
+                        }`}
+                      >
+                        {status}
+                      </span>
                     </span>
                   </span>
-                </span>
-                <span
-                  data-testid={`loadout-${power}`}
-                  className={`rounded border px-1.5 py-0.5 font-mono text-xs tabular-nums ${
-                    selected
-                      ? 'border-bone/50 bg-ink text-bone'
-                      : 'border-maroon/70 bg-surface-2 text-ash'
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  <span
+                    data-testid={`loadout-${power}`}
+                    className={`rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
+                      selected
+                        ? 'bg-amber/20 text-amber'
+                        : 'bg-surface-2 text-ash'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
 
       {error && (
         <p role="alert" data-testid="loadout-error" className="text-sm text-danger">
