@@ -11,6 +11,8 @@ WRONG_MATCH / INVALID_POWER / INVALID_TARGET, not as a generic payload error.
 
 from __future__ import annotations
 
+from typing import Optional
+
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from typing_extensions import Annotated
 
@@ -26,5 +28,7 @@ class ActivatePowerPayload(BaseModel):
     match_id: _Short
     activation_request_id: ActivationRequestIdStr
     power: _Short
-    target_player_id: _Short
+    # Omitted for a Self_Power; ignored if present (Req 45.13). Wrong values for an
+    # Offensive_Power still surface as INVALID_TARGET.
+    target_player_id: Optional[_Short] = None
 

@@ -8,7 +8,7 @@ import uuid
 
 import pytest
 
-from app.config import GameConfig
+from app.config import POWERS, GameConfig
 from app.domain.match import mark_dnf
 from app.domain.power_engine import ActivationRequest, Effect
 from app.domain.room import RoomRegistry
@@ -23,7 +23,7 @@ P1 = str(uuid.UUID(int=1))
 P2 = str(uuid.UUID(int=2))
 P3 = str(uuid.UUID(int=3))
 MATCH_ID = str(uuid.UUID(int=99))
-FLIP, DT, FOG, PF = "FLIP_CURSE", "DOUBLE_TAP_CURSE", "FOG_OF_FEAR", "PHANTOM_FINGERS"
+FLIP, DT, FOG, PF = "MIRROR_CURSE", "DOUBLE_TAP_CURSE", "SHADOW_FLICKER", "PHANTOM_FINGERS"
 
 
 class Clock:
@@ -43,9 +43,11 @@ class Notifier:
     def __init__(self, log: Log) -> None:
         self.log = log
         self.events: list[tuple[str, dict]] = []
+        self.recipients: list[tuple[str, object]] = []
 
     async def __call__(self, room_code, name, payload, recipients=None):
         self.events.append((name, payload))
+        self.recipients.append((name, recipients))
         self.log.entries.append(("broadcast", name))
 
 
@@ -109,7 +111,7 @@ def make_room(players):
     return room
 
 
-async def setup(players=(P1, P2), charges=None, racing=True, clock=None):
+async def setup(players=(P1, P2), charges=None, racing=True, clock=None, loadout_lookup=None):
     clock = clock or Clock(3.0)
     log = Log()
     notifier = Notifier(log)
@@ -120,11 +122,12 @@ async def setup(players=(P1, P2), charges=None, racing=True, clock=None):
     if racing:
         await ms.begin_racing(room.room_code)
     if charges is None:
-        charges = {(uuid.UUID(P1), p): 5 for p in (FLIP, DT, FOG, PF)}
+        charges = {(uuid.UUID(P1), p): 5 for p in POWERS}
     inv = FakeInventory(log, charges)
     notifier.events.clear()  # drop match_started
     log.entries.clear()
-    ps = PowerService(ms, FakePool(), cfg, inv, to_epoch_ms=lambda t: int(t * 1000))
+    ps = PowerService(ms, FakePool(), cfg, inv, to_epoch_ms=lambda t: int(t * 1000),
+                      loadout_lookup=loadout_lookup)
     return ps, ms, room, log, notifier, inv, clock
 
 
@@ -353,4 +356,204 @@ async def test_caster_comes_from_channel_not_payload():
     assert inv.charges[(uuid.UUID(P1), FLIP)] == 4
     assert room.current_match.players[P1].last_power_activation_at == 3.0
     assert room.current_match.players[P3].last_power_activation_at is None
+    await ms.unregister_room("ABCDEF")
+
+
+# ---------------------------------------------------------------------------
+# Ten-Power roster (tasks 36.1, 36.5; Requirement 45)
+# ---------------------------------------------------------------------------
+
+EX, IW, AR, SS, BB = "EXORCISM", "IRON_WILL", "ADRENALINE_RUSH", "SUDDEN_SHIFT", "BACKSPACE_BAN"
+
+
+def both(power, ids=None):
+    return {(uuid.UUID(P1), power): 5, (uuid.UUID(P2), power): 5, **(ids or {})}
+
+
+async def test_self_power_needs_no_target_and_ack_omits_it():
+    ps, ms, room, log, notifier, inv, clock = await setup()
+    out = await ps.activate("ABCDEF", P1, req("r-self0001", power=AR, target=None))
+    assert out["ok"] is True and "target_player_id" not in out
+    assert out["start_time"] == 3000 and out["expiry_time"] == 8000 and out["charges"] == 4
+    eff = room.current_match.players[P1].active_effects
+    assert len(eff) == 1 and eff[0].power == AR and eff[0].target_id == P1
+    assert room.current_match.players[P2].active_effects == []
+    assert notifier.events[0][1]["target_id"] == P1
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_self_power_ignores_payload_target():
+    ps, ms, room, log, notifier, inv, clock = await setup()
+    out = await ps.activate("ABCDEF", P1, req("r-self0002", power=AR, target=P2))
+    assert out["ok"] is True
+    assert room.current_match.players[P1].active_effects[0].target_id == P1
+    assert room.current_match.players[P2].active_effects == []
+    clock.t = 10.0
+    ghost = await ps.activate("ABCDEF", P1, req("r-self0003", power=IW, target="ghost"))
+    assert ghost["ok"] is True
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_offensive_power_without_target_is_invalid_target():
+    ps, ms, room, log, *_ = await setup()
+    out = await ps.activate("ABCDEF", P1, req("r-notarget", target=None))
+    assert out == {"ok": False, "reason": "INVALID_TARGET"}
+    assert deducts(log) == []
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_loadout_gating_uses_injected_snapshot_and_never_deducts():
+    ps, ms, room, log, notifier, inv, clock = await setup(
+        loadout_lookup=lambda room, pid: (PF, AR) if pid == P1 else None
+    )
+    out = await ps.activate("ABCDEF", P1, req("r-loadout1", power=FLIP))
+    assert out == {"ok": False, "reason": "NOT_IN_LOADOUT"}
+    assert deducts(log) == [] and notifier.events == []
+    assert room.current_match.players[P1].last_power_activation_at is None
+    assert (await ps.activate("ABCDEF", P1, req("r-loadout2", power=PF)))["ok"] is True
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_exorcism_without_curse_is_rejected_without_deduction():
+    ps, ms, room, log, notifier, inv, clock = await setup()
+    out = await ps.activate("ABCDEF", P1, req("r-exor0001", power=EX, target=None))
+    assert out == {"ok": False, "reason": "NO_ACTIVE_CURSE"}
+    assert deducts(log) == [] and inv.charges[(uuid.UUID(P1), EX)] == 5
+    assert room.current_match.players[P1].last_power_activation_at is None
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_exorcism_clears_curses_keeps_ward_and_adrenaline_and_gives_no_immunity():
+    ps, ms, room, log, notifier, inv, clock = await setup(charges=both(EX, both(FLIP)))
+    mp = room.current_match.players
+    from app.domain.power_engine import Ward
+    curse_a = Effect(DT, P2, P1, 3.0, 20.0)
+    curse_b = Effect("BLOOD_TAX", P2, P1, 3.0, 20.0)
+    rush = Effect(AR, P1, P1, 3.0, 20.0)
+    on_p2 = Effect(FLIP, P1, P2, 3.0, 20.0)
+    mp[P1].active_effects.extend([curse_a, curse_b, rush])
+    mp[P2].active_effects.append(on_p2)
+    ward = Ward(P1, 3.0, 11.0)
+    mp[P1].ward = ward
+    out = await ps.activate("ABCDEF", P1, req("r-exor0002", power=EX, target=P2))
+    assert out["ok"] is True and out["cleansed"] == 2 and "target_player_id" not in out
+    assert out["charges"] == 4
+    assert mp[P1].active_effects == [rush]  # Curses only (Req 45.26)
+    assert mp[P1].ward == ward
+    assert mp[P2].active_effects == [on_p2]  # other Players untouched
+    assert mp[P1].last_power_activation_at == 3.0
+    cleansed = [p for n, p in notifier.events if n == "effect_expired"]
+    assert sorted(p["power"] for p in cleansed) == ["BLOOD_TAX", DT]
+    assert all(p["reason"] == "cleansed" for p in cleansed)
+    # A later Curse still lands: Exorcism grants no immunity (Req 45.22). The Ward is gone first.
+    mp[P1].ward = None
+    clock.t = 9.0
+    again = await ps.activate("ABCDEF", P2, req("r-exor0003", power=FLIP, target=P1))
+    assert again["ok"] is True and "blocked" not in again
+    assert any(e.power == FLIP for e in mp[P1].active_effects)
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_exorcism_of_sudden_shift_drops_positions_at_or_after_buffer_length():
+    from dataclasses import replace
+    from app.domain.typing_engine import TypedEntry
+    ps, ms, room, *_ = await setup()
+    mp = room.current_match.players[P1]
+    mp.active_effects.append(Effect(SS, P2, P1, 3.0, 20.0))
+    mp.shifted_positions = frozenset({0, 1, 5, 9})
+    mp.typing = replace(mp.typing, typed_buffer=(TypedEntry.of_char("a"), TypedEntry.of_char("b")))
+    out = await ps.activate("ABCDEF", P1, req("r-exor0004", power=EX, target=None))
+    assert out["ok"] is True
+    assert mp.shifted_positions == frozenset({0, 1})
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_iron_will_creates_ward_and_second_cast_is_already_active():
+    ps, ms, room, log, notifier, inv, clock = await setup()
+    out = await ps.activate("ABCDEF", P1, req("r-iron0001", power=IW, target=None))
+    assert out["ok"] is True and out["expiry_time"] == 11000 and "target_player_id" not in out
+    mp = room.current_match.players[P1]
+    assert mp.ward is not None and mp.ward.expiry == 11.0 and mp.active_effects == []
+    clock.t = 9.0
+    again = await ps.activate("ABCDEF", P1, req("r-iron0002", power=IW, target=None))
+    assert again == {"ok": False, "reason": "ALREADY_ACTIVE"}
+    assert len(deducts(log)) == 1
+    assert [n for n, _ in notifier.events] == ["ward_started"]
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_ward_blocks_first_offensive_power_only():
+    ps, ms, room, log, notifier, inv, clock = await setup(charges=both(IW, both(FLIP)))
+    mp = room.current_match.players
+    assert (await ps.activate("ABCDEF", P2, req("r-ward0001", power=IW, target=None)))["ok"]
+    notifier.events.clear(); notifier.recipients.clear(); log.entries.clear()
+    pre = Effect(DT, P2, P2, 0.0, 30.0)  # a Curse that predates the Ward stays
+    mp[P2].active_effects.append(pre)
+    clock.t = 4.0
+    out = await ps.activate("ABCDEF", P1, req("r-ward0002", power=FLIP, target=P2))
+    assert out["ok"] is True and out["blocked"] is True and out["charges"] == 4
+    assert "start_time" not in out
+    assert inv.charges[(uuid.UUID(P1), FLIP)] == 4  # charge consumed
+    assert mp[P2].active_effects == [pre]  # no Effect created, Curse unchanged
+    assert mp[P2].ward is None  # Ward ended
+    assert mp[P1].last_power_activation_at == 4.0  # cooldown started
+    assert [n for n, _ in notifier.events] == ["power_blocked"]
+    assert notifier.recipients == [("power_blocked", [P1, P2])]  # caster and Target notified
+    assert notifier.events[0][1]["reason"] == "blocked"
+    # The next Offensive_Power is not blocked.
+    clock.t = 9.5
+    nxt = await ps.activate("ABCDEF", P1, req("r-ward0003", power=FLIP, target=P2))
+    assert nxt["ok"] is True and "blocked" not in nxt
+    assert any(e.power == FLIP for e in mp[P2].active_effects)
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_ward_does_not_block_a_self_power_of_the_warded_player():
+    ps, ms, room, log, notifier, inv, clock = await setup(charges=both(IW, both(AR)))
+    mp = room.current_match.players
+    await ps.activate("ABCDEF", P1, req("r-wsp00001", power=IW, target=None))
+    clock.t = 9.0
+    out = await ps.activate("ABCDEF", P1, req("r-wsp00002", power=AR, target=None))
+    assert out["ok"] is True and "blocked" not in out
+    assert mp[P1].ward is not None  # still up
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_expired_ward_does_not_block_and_is_swept():
+    ps, ms, room, log, notifier, inv, clock = await setup(charges=both(IW, both(FLIP)))
+    mp = room.current_match.players
+    await ps.activate("ABCDEF", P2, req("r-exw00001", power=IW, target=None))
+    clock.t = 11.0  # Ward expiry == now: expired
+    out = await ps.activate("ABCDEF", P1, req("r-exw00002", power=FLIP, target=P2))
+    assert out["ok"] is True and "blocked" not in out
+    expire_due_effects(room, 11.0)
+    assert mp[P2].ward is None
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_sudden_shift_stores_positions_for_the_target_and_trims_on_expiry():
+    from dataclasses import replace
+    from app.domain.typing_engine import TypedEntry
+    ps, ms, room, log, notifier, inv, clock = await setup()
+    match = room.current_match
+    match.passage_text = "abcdefghij " * 12
+    match.match_seed = 4242
+    out = await ps.activate("ABCDEF", P1, req("r-shift001", power=SS))
+    assert out["ok"] is True
+    from app.domain.power_engine import select_shifted_positions
+    expected = select_shifted_positions(4242, P2, 0, match.passage_text, P1, 1)
+    assert expected and match.players[P2].shifted_positions == expected
+    assert match.players[P1].shifted_positions == frozenset()
+    # Expiry keeps positions before the buffer length and drops the rest (Req 45.30).
+    p2 = match.players[P2]
+    p2.typing = replace(p2.typing, typed_buffer=tuple(TypedEntry.of_char("x") for _ in range(8)))
+    expire_due_effects(room, 10.0)
+    assert p2.shifted_positions == frozenset(p for p in expected if p < 8)
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_match_seed_is_drawn_per_countdown():
+    ps, ms, room, *_ = await setup()
+    assert isinstance(room.current_match.match_seed, int)
+    assert 0 <= room.current_match.match_seed < 2 ** 64
     await ms.unregister_room("ABCDEF")

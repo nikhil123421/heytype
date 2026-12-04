@@ -688,13 +688,13 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
     - _Requirements: 44.18_
 
-- [ ] 28. Lobby
-  - [ ] 28.1 Implement the lobby
+- [x] 28. Lobby
+  - [x] 28.1 Implement the lobby
     - `LobbyPage.tsx`, `components/lobby/*`: Room_Code on a torn tag, 4 photo slots with "awaiting a soul", Ready as a `Stamp`, loadout, Find new match in a matchmade Room; Playwright screenshots
     - _Requirements: 44.19_
 
-- [ ] 29. Results
-  - [ ] 29.1 Implement "case closed"
+- [x] 29. Results
+  - [x] 29.1 Implement "case closed"
     - `MatchResultsPage.tsx`, `components/results/*`: Winner `PhotoCard` with SURVIVOR `Stamp`, evidence-report table (rank, name, net WPM, accuracy, Correct_Chars, DNF, Coins with CAPPED marker), duration, rematch, Find new match, return; no Winner notice; Playwright screenshots
     - _Requirements: 43.23, 44.22_
 
@@ -703,8 +703,8 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `ShopPage.tsx`, `components/shop/*`: original SVG illustration per Power, torn price tag, purchase feedback, balance; Playwright screenshots
     - _Requirements: 44.23_
 
-- [ ] 31. Archive and Profile
-  - [ ] 31.1 Implement "case files" and the profile poster
+- [x] 31. Archive and Profile
+  - [x] 31.1 Implement "case files" and the profile poster
     - `StatisticsPage.tsx`, `components/stats/*` (pinned stats, file entries, WPM trend `RedThread` from FINISHED rows, themed empty state); `ProfilePage.tsx` as a "missing person" poster with sign-out confirmation; real data only; Playwright screenshots
     - _Requirements: 43.18, 44.23, 44.24_
 

@@ -38,6 +38,9 @@ class ActivationRejectionReason(str, Enum):
     COOLDOWN = "COOLDOWN"
     NO_CHARGE = "NO_CHARGE"
     ALREADY_ACTIVE = "ALREADY_ACTIVE"
+    # Requirement 45.14: check (e2) and check (l).
+    NOT_IN_LOADOUT = "NOT_IN_LOADOUT"
+    NO_ACTIVE_CURSE = "NO_ACTIVE_CURSE"
 
 
 class DomainError(Exception):

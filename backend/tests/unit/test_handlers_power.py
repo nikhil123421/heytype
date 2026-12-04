@@ -21,7 +21,7 @@ P2 = str(uuid.UUID(int=2))
 P3 = str(uuid.UUID(int=3))
 OUT = str(uuid.UUID(int=4))  # authenticated but in no room
 MATCH_ID = str(uuid.UUID(int=99))
-FLIP = "FLIP_CURSE"
+FLIP = "MIRROR_CURSE"
 
 
 class FakeSio:
@@ -164,7 +164,7 @@ async def test_rejection_reasons_are_surfaced():
         (payload("req-wrong01", match=str(uuid.UUID(int=5))), "WRONG_MATCH"),
         (payload("req-badpow1", power="NOPE"), "INVALID_POWER"),
         (payload("req-self001", target=P1), "INVALID_TARGET"),
-        (payload("req-nochrg1", power="FOG_OF_FEAR"), "NO_CHARGE"),
+        (payload("req-nochrg1", power="SHADOW_FLICKER"), "NO_CHARGE"),
     ]
     for data, reason in cases:
         assert await h("s1", data) == {"ok": False, "reason": reason}
@@ -230,4 +230,36 @@ async def test_unauthenticated_channel_gets_not_authenticated():
     sio, ms, *_ = await setup()
     ack = await sio.handlers["activate_power"]("unbound", payload())
     assert ack["ok"] is False and ack["error_code"] == "not_authenticated"
+    await ms.unregister_room("ABCDEF")
+
+async def test_self_power_payload_may_omit_target_and_ack_omits_it():
+    sio, ms, room, notifier, inv = await setup({(uuid.UUID(P1), "ADRENALINE_RUSH"): 2})
+    data = {"match_id": MATCH_ID, "activation_request_id": "req-self01", "power": "ADRENALINE_RUSH"}
+    ack = await sio.handlers["activate_power"]("s1", data)
+    assert ack["ok"] is True and "target_player_id" not in ack and ack["charges"] == 1
+    assert notifier.events[0][1]["target_id"] == P1
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_self_power_ignores_a_target_in_the_payload():
+    sio, ms, room, notifier, inv = await setup({(uuid.UUID(P1), "IRON_WILL"): 2})
+    ack = await sio.handlers["activate_power"]("s1", payload("req-self02", power="IRON_WILL", target=P2))
+    assert ack["ok"] is True
+    assert room.current_match.players[P1].ward is not None
+    assert room.current_match.players[P2].ward is None
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_offensive_power_without_target_is_invalid_target():
+    sio, ms, room, notifier, inv = await setup()
+    data = {"match_id": MATCH_ID, "activation_request_id": "req-notgt01", "power": FLIP}
+    assert await sio.handlers["activate_power"]("s1", data) == {"ok": False, "reason": "INVALID_TARGET"}
+    await ms.unregister_room("ABCDEF")
+
+
+async def test_exorcism_without_a_curse_surfaces_no_active_curse():
+    sio, ms, room, notifier, inv = await setup({(uuid.UUID(P1), "EXORCISM"): 1})
+    data = {"match_id": MATCH_ID, "activation_request_id": "req-exor01", "power": "EXORCISM"}
+    assert await sio.handlers["activate_power"]("s1", data) == {"ok": False, "reason": "NO_ACTIVE_CURSE"}
+    assert inv.charges[(uuid.UUID(P1), "EXORCISM")] == 1
     await ms.unregister_room("ABCDEF")

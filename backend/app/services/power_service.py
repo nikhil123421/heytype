@@ -28,10 +28,10 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Mapping, Optional
+from typing import Any, Callable, Collection, Mapping, Optional
 from uuid import UUID
 
-from app.config import GameConfig
+from app.config import POWERS, SELF_POWERS, GameConfig
 from app.domain import power_engine
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.power_engine import (
@@ -69,6 +69,15 @@ def _default_epoch_ms(t: float) -> int:
 # ------------------------------------------------------------------ helpers
 
 
+def _match_loadout(room: Room, player_id: str) -> Optional[Collection[str]]:
+    """Default Loadout_Snapshot source: ``Match.loadout_snapshots`` once task 38.1 adds it.
+
+    None means no snapshot is available yet; the service then gates against the whole roster.
+    """
+    snapshots = getattr(room.current_match, "loadout_snapshots", None)
+    return snapshots.get(player_id) if snapshots is not None else None
+
+
 def expire_due_effects(room: Room, now: float) -> list[Effect]:
     """Remove Effects with ``expiry <= now`` and return them (Req 17.1).
 
@@ -80,11 +89,17 @@ def expire_due_effects(room: Room, now: float) -> list[Effect]:
     if match is None:
         return removed
     for p in match.players.values():
+        if p.ward is not None and (p.ward.consumed or p.ward.expiry <= now):
+            p.ward = None  # a Ward ends silently at its expiry (Req 45.23)
         gone = [e for e in p.active_effects if e.expiry <= now]
         if not gone:
             continue
         p.active_effects[:] = [e for e in p.active_effects if e.expiry > now]
         removed.extend(gone)
+        if any(e.power == power_engine.SUDDEN_SHIFT for e in gone):  # Req 45.30
+            p.shifted_positions = power_engine.shifted_after_end(
+                p.shifted_positions, len(p.typing.typed_buffer)
+            )
         fx = power_engine.input_effects_view(p.active_effects, now)
         p.typing = power_engine.sync_effect_transitions(
             p.typing, fx.double_tap_active, fx.phantom_fingers_active
@@ -99,6 +114,8 @@ def clear_room_effects(room: Room) -> list[Effect]:
         for p in room.current_match.players.values():
             removed.extend(p.active_effects)
             p.active_effects.clear()
+            p.ward = None
+            p.shifted_positions = frozenset()
     return removed
 
 
@@ -113,12 +130,15 @@ class PowerService:
         config: GameConfig,
         inventory: Any = inventory_repo,
         to_epoch_ms: Callable[[float], int] = _default_epoch_ms,
+        loadout_lookup: Optional[Callable[[Room, str], Optional[Collection[str]]]] = None,
     ) -> None:
         self._ms = match_service
         self._pool = pool
         self._config = config
         self._inv = inventory
         self._to_ms = to_epoch_ms
+        # Injectable Loadout_Snapshot source (task 38.1 builds the store).
+        self._loadout_lookup = loadout_lookup or _match_loadout
         self._rate: dict[str, FixedWindowCounterState] = {}
         match_service.register_handler(ACTIVATE_POWER, self._handle)
 
@@ -138,7 +158,9 @@ class PowerService:
             match_id=str(data.get("match_id", "")),
             activation_request_id=str(data.get("activation_request_id", "")),
             power=str(data.get("power", "")),
-            target_player_id=str(data.get("target_player_id", "")),
+            target_player_id=(
+                str(data["target_player_id"]) if data.get("target_player_id") is not None else None
+            ),
         )
         return await self.activate(room_code, player_id, request)
 
@@ -176,8 +198,10 @@ class PowerService:
         match = room.current_match
         cls = room.classify_match_id(req.match_id)
         caster_mp = match.players.get(caster) if match is not None else None
-        target_mp = match.players.get(req.target_player_id) if match is not None else None
-        target_member = room.members.get(req.target_player_id)
+        is_self_power = req.power in SELF_POWERS
+        target_id = power_engine.effective_target(req, caster)  # Req 45.13
+        target_mp = match.players.get(target_id) if match is not None and target_id else None
+        target_member = room.members.get(target_id) if target_id else None
         is_member = caster in room.members
         seen = caster_mp.seen_activation_request_ids if caster_mp is not None else {}
 
@@ -192,7 +216,7 @@ class PowerService:
         )
         target_view = TargetView(
             exists_in_room=target_mp is not None,
-            is_self=req.target_player_id == caster,
+            is_self=target_id == caster,
             finished=target_mp is not None and target_mp.status == "FINISHED",
             dnf=target_mp is not None and target_mp.status == "DNF",
             left=target_mp is not None and target_member is None,
@@ -207,20 +231,34 @@ class PowerService:
             now,
             self._config["power_cooldown_seconds"],
         )
-        already = target_mp is not None and power_engine.has_active_effect(
-            target_mp.active_effects, req.target_player_id, req.power, now
+        all_effects: list[Effect] = []
+        wards = []
+        if match is not None:
+            for mp in match.players.values():
+                all_effects.extend(mp.active_effects)
+                if mp.ward is not None:
+                    wards.append(mp.ward)
+        subject = caster if is_self_power else target_id
+        already = subject is not None and power_engine.already_active(
+            all_effects, wards, req.power, subject, now
         )
+        loadout = self._loadout_lookup(room, caster)
+        if loadout is None:  # no Loadout store yet (task 38.1): gate on the whole roster
+            loadout = POWERS
+        has_curse = power_engine.has_active_curse(all_effects, caster, now)
 
         def validate(charges: int) -> Optional[R]:
             return power_engine.validate_activation(
                 req, is_member, match_view, frozenset(seen), rate_ok,
                 caster_status, target_view, cooldown_ok, charges, already,
+                loadout=loadout, caster_has_active_curse=has_curse,
             )
 
         try:
-            # Optimistic pass: the DB is read only if checks (a)-(i) all passed.
+            # Optimistic pass: the DB is read only if checks (a)-(h) all passed. (k) and (l)
+            # come after (j), so they are re-evaluated with the real charge count.
             reason = validate(1)
-            if reason is None or reason is R.ALREADY_ACTIVE:
+            if reason is None or reason in (R.ALREADY_ACTIVE, R.NO_ACTIVE_CURSE):
                 reason = validate(await self._read_charges(caster, req.power))
         except Exception:
             logger.exception("activation charge read failed")
@@ -237,34 +275,78 @@ class PowerService:
         if remaining is None:  # another Room/request took the last charge (Req 15.5)
             return self._reject(R.NO_CHARGE, req, caster_mp, seen)
 
-        assert caster_mp is not None and target_mp is not None
-        effect = Effect(
-            req.power, caster, req.target_player_id, now,
-            now + self._config.power_durations[req.power],
+        assert match is not None and caster_mp is not None and target_mp is not None
+        match.activation_count += 1
+        result = power_engine.resolve_activation(
+            req, caster, now, remaining, all_effects, wards,
+            self._config.power_durations,
+            match_seed=match.match_seed,
+            text_stream=match.passage_text,
+            target_cursor=len(target_mp.typing.typed_buffer),
+            activation_order=match.activation_count,
         )
-        target_mp.active_effects.append(effect)
-        fx = power_engine.input_effects_view(target_mp.active_effects, now)
-        target_mp.typing = power_engine.sync_effect_transitions(
-            target_mp.typing, fx.double_tap_active, fx.phantom_fingers_active
-        )
-        caster_mp.last_power_activation_at = now
-        payload: dict[str, Any] = {
-            "ok": True,
-            "power": effect.power,
-            "target_player_id": effect.target_id,
-            "start_time": self._to_ms(effect.start),
-            "expiry_time": self._to_ms(effect.expiry),
-            "charges": remaining,
-        }
+        caster_mp.last_power_activation_at = now  # also for a Ward-blocked activation
+        payload: dict[str, Any] = {"ok": True, "power": req.power, "charges": remaining}
+        if not is_self_power:  # a Self_Power ack omits the target (Req 45.13)
+            payload["target_player_id"] = result.target_id
+        emits: list[tuple[str, dict[str, Any], Optional[list[str]]]] = []
+
+        if result.blocked:  # Req 45.34: Ward consumed, no Effect, both notified
+            target_mp.ward = None
+            payload["blocked"] = True
+            blocked = {"power": req.power, "caster_id": caster, "target_id": result.target_id,
+                       "reason": "blocked"}
+            emits.append(("power_blocked", blocked, [caster, result.target_id]))
+        elif req.power == power_engine.EXORCISM:  # Req 45.22, 45.26
+            cleansed = result.cleansed
+            remaining_fx, _ = power_engine.cleanse_curses(caster_mp.active_effects, caster, now)
+            caster_mp.active_effects[:] = remaining_fx  # Ward and ADRENALINE_RUSH stay
+            if any(e.power == power_engine.SUDDEN_SHIFT for e in cleansed):  # Req 45.30
+                caster_mp.shifted_positions = power_engine.shifted_after_end(
+                    caster_mp.shifted_positions, len(caster_mp.typing.typed_buffer)
+                )
+            self._resync_typing(caster_mp, now)
+            payload["start_time"] = payload["expiry_time"] = self._to_ms(now)
+            payload["cleansed"] = len(cleansed)
+            for e in cleansed:
+                view = broadcast.effect_event_view(e, self._to_ms)
+                emits.append(("effect_expired", {**view, "reason": "cleansed"}, None))
+        elif result.ward is not None:  # IRON_WILL: a Ward, not an Effect (Req 45.23)
+            caster_mp.ward = result.ward
+            payload["start_time"] = self._to_ms(result.ward.start)
+            payload["expiry_time"] = self._to_ms(result.ward.expiry)
+            emits.append(("ward_started", {
+                "power": req.power, "caster_id": caster,
+                "start_time": payload["start_time"], "expiry_time": payload["expiry_time"],
+            }, [caster]))
+        else:
+            effect = result.effect
+            assert effect is not None
+            target_mp.active_effects.append(effect)
+            if result.shifted is not None:  # Req 45.17, 45.37: Shifted_Positions to the Target
+                target_mp.shifted_positions = (
+                    target_mp.shifted_positions | result.shifted.positions
+                )
+            self._resync_typing(target_mp, now)
+            payload["start_time"] = self._to_ms(effect.start)
+            payload["expiry_time"] = self._to_ms(effect.expiry)
+            emits.append(("effect_started", broadcast.effect_event_view(effect, self._to_ms), None))
+
         seen[req.activation_request_id] = payload  # Req 15.11
         logger.info(
-            "power_activation room=%s match=%s caster=%s target=%s power=%s",
-            room.room_code, req.match_id, caster, req.target_player_id, req.power,
+            "power_activation room=%s match=%s caster=%s target=%s power=%s blocked=%s",
+            room.room_code, req.match_id, caster, result.target_id, req.power, result.blocked,
         )
-        await ctx.service._emit(
-            room.room_code, "effect_started", broadcast.effect_event_view(effect, self._to_ms)
-        )
+        for name, body, recipients in emits:
+            await ctx.service._emit(room.room_code, name, body, recipients)
         return payload
+
+    @staticmethod
+    def _resync_typing(mp: Any, now: float) -> None:
+        fx = power_engine.input_effects_view(mp.active_effects, now)
+        mp.typing = power_engine.sync_effect_transitions(
+            mp.typing, fx.double_tap_active, fx.phantom_fingers_active
+        )
 
     def _reject(
         self, reason: R, req: ActivationRequest, caster_mp: Any, seen: dict[str, Any]

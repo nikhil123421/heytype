@@ -6,6 +6,7 @@ Randomness (passage selection, room codes, match ids) is injected.
 from __future__ import annotations
 
 import random
+import secrets
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
@@ -296,6 +297,7 @@ class Room:
             passage_text=text,
             passage_ids=passage_ids,
             countdown_deadline=now + countdown_seconds,
+            match_seed=secrets.randbits(64),  # Match_Seed, server-only (Req 45.31)
             players={
                 pid: MatchPlayerState(joined_at=m.joined_at)
                 for pid, m in self.members.items()

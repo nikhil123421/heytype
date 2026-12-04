@@ -11,7 +11,7 @@ from enum import Enum
 from typing import Any, Collection, Literal, Optional
 
 from app.domain.errors import DomainError, IllegalTransition
-from app.domain.power_engine import Effect
+from app.domain.power_engine import Effect, Ward
 from app.domain.rate_limit import TokenBucketState
 from app.domain import ranking
 from app.domain.typing_engine import PlayerTypingState, resolve_prefix
@@ -63,6 +63,10 @@ PlayerStatus = Literal["ACTIVE", "FINISHED", "DNF"]
 class MatchPlayerState:
     typing: PlayerTypingState = field(default_factory=PlayerTypingState)
     active_effects: list[Effect] = field(default_factory=list)
+    # IRON_WILL Ward on this Player (Req 45.23); not an Effect, not a Curse.
+    ward: Optional[Ward] = None
+    # SUDDEN_SHIFT Shifted_Positions retained for this Player (Req 45.17, 45.30).
+    shifted_positions: frozenset[int] = frozenset()
     # Hook: the service refills this to capacity at RACING start (Req 7.3, 37.1).
     rate_bucket: TokenBucketState = field(
         default_factory=lambda: TokenBucketState(tokens=0.0, last_refill=0.0)
@@ -93,6 +97,10 @@ class Match:
     passage_ids: list[str] = field(default_factory=list)
     duration_seconds: Optional[float] = None
     ranking: list[ranking.RankedPlayer] = field(default_factory=list)
+    # Match_Seed: 64-bit, server-only, drawn at Countdown (Req 45.31, glossary).
+    match_seed: int = 0
+    # Successful activations so far; the ctivation order input of Power randomness.
+    activation_count: int = 0
 
     @property
     def is_closed(self) -> bool:
@@ -149,6 +157,8 @@ def mark_dnf(match: Match, player_id: PlayerId) -> None:
         player.dnf_correct_chars = _correct_chars(match, player)
         player.status = "DNF"
         player.active_effects.clear()
+        player.ward = None
+        player.shifted_positions = frozenset()
 
 
 def close_reason(match: Match, now: float) -> Optional[CloseReason]:
@@ -190,6 +200,8 @@ def close_timed_match(
         raise MatchNotRacingError(match.state.value)
     for p in match.players.values():
         p.active_effects.clear()
+        p.ward = None
+        p.shifted_positions = frozenset()
     for pid, p in match.players.items():
         if p.status != "ACTIVE":
             continue

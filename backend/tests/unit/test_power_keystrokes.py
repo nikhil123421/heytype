@@ -7,8 +7,8 @@ import pytest
 from app.domain.errors import RejectionReason as R
 from app.domain.power_engine import (
     DOUBLE_TAP_CURSE as DT,
-    FLIP_CURSE,
-    FOG_OF_FEAR,
+    MIRROR_CURSE,
+    SHADOW_FLICKER,
     PHANTOM_FINGERS as PF,
     Effect,
     input_effects_view,
@@ -291,13 +291,13 @@ def test_dt_expires_while_pf_remains_clears_armed():
     assert s.buf == "#" and s.state.armed_character is None
 
 
-# --- FLIP/FOG neutrality (all 11 matrix rows) ------------------------------------
+# --- MIRROR/SHADOW neutrality, Req 45.25 (all 11 matrix rows) ------------------------------------
 
 INPUT = [DT, PF]
 ROWS = [
     c
     for n in range(2, 5)
-    for c in itertools.combinations([FLIP_CURSE, DT, FOG_OF_FEAR, PF], n)
+    for c in itertools.combinations([MIRROR_CURSE, DT, SHADOW_FLICKER, PF], n)
 ]
 
 
@@ -306,7 +306,7 @@ def test_matrix_has_11_rows():
 
 
 @pytest.mark.parametrize("row", ROWS)
-def test_matrix_row_same_as_without_flip_fog(row):
+def test_matrix_row_same_as_without_mirror_shadow(row):
     keys = ["a", "a", "x", "x", "b", "BACKSPACE", "b", "b", "z", "z", "c", "c"]
     full = [fx(p) for p in row]
     reduced = [fx(p) for p in row if p in INPUT]
@@ -317,15 +317,15 @@ def test_matrix_row_same_as_without_flip_fog(row):
     assert a.state == b.state
 
 
-def test_flip_fog_alone_are_normal_typing():
+def test_mirror_shadow_alone_are_normal_typing():
     s = Sess()
-    e = [fx(FLIP_CURSE), fx(FOG_OF_FEAR)]
+    e = [fx(MIRROR_CURSE), fx(SHADOW_FLICKER)]
     assert s.out("a", e) == "APPLIED" and s.tally == (1, 1)
     assert s.state.armed_character is None
 
 
-def test_input_effects_view_ignores_flip_fog_and_judges_independently():
-    v = input_effects_view([fx(FLIP_CURSE), fx(FOG_OF_FEAR)], 1.0)
+def test_input_effects_view_ignores_mirror_shadow_and_judges_independently():
+    v = input_effects_view([fx(MIRROR_CURSE), fx(SHADOW_FLICKER)], 1.0)
     assert not v.double_tap_active and not v.phantom_fingers_active
     es = [fx(DT, 0, 5), fx(PF, 3, 10)]
     assert input_effects_view(es, 2.0).double_tap_active

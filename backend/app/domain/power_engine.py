@@ -1,15 +1,20 @@
-"""Pure power engine: Effect model and activation validation (no I/O, no clock reads).
+"""Pure power engine: Effect/Ward model and activation validation (no I/O, no clock reads).
 
 All times are Game_Server_Clock monotonic seconds passed in by the caller.
 Inputs are immutable; functions return new values and never mutate arguments.
-Requirements 15.2, 15.3, 15.6, 15.7, 16.x, 17.x.
+Requirements 15.2, 15.3, 15.6, 15.7, 16.x, 17.x, amended by Requirement 45
+(ten-Power roster, Loadout gating, Self_Powers, Iron Will Ward, Exorcism,
+Sudden Shift position selection).
 """
 
 from __future__ import annotations
 
+import hashlib
+import random
 from dataclasses import dataclass, field
-from typing import Mapping, Optional, Sequence
+from typing import Collection, Mapping, Optional, Sequence
 
+from app.config import _ROSTER_DEFAULTS, OFFENSIVE_POWERS, POWERS, SELF_POWERS
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.typing_engine import (
     replace,
@@ -21,30 +26,52 @@ from app.domain.typing_engine import (
     apply_normal_typing,
 )
 
-FLIP_CURSE = "FLIP_CURSE"
-DOUBLE_TAP_CURSE = "DOUBLE_TAP_CURSE"
-FOG_OF_FEAR = "FOG_OF_FEAR"
-PHANTOM_FINGERS = "PHANTOM_FINGERS"
+(
+    PHANTOM_FINGERS,
+    SHADOW_FLICKER,
+    SUDDEN_SHIFT,
+    DOUBLE_TAP_CURSE,
+    MIRROR_CURSE,
+    BACKSPACE_BAN,
+    EXORCISM,
+    IRON_WILL,
+    BLOOD_TAX,
+    ADRENALINE_RUSH,
+) = POWERS
 
-POWERS: tuple[str, ...] = (FLIP_CURSE, DOUBLE_TAP_CURSE, FOG_OF_FEAR, PHANTOM_FINGERS)
-
-# Req 15.7 defaults (seconds). Callers may pass GameConfig.power_durations instead.
-DEFAULT_DURATIONS: Mapping[str, float] = {
-    FLIP_CURSE: 5,
-    DOUBLE_TAP_CURSE: 7,
-    FOG_OF_FEAR: 5,
-    PHANTOM_FINGERS: 5,
-}
+# Req 45.1 defaults (seconds); EXORCISM is instant (0). Callers may pass
+# GameConfig.power_durations instead.
+DEFAULT_DURATIONS: Mapping[str, float] = {p: _ROSTER_DEFAULTS[p][1] for p in POWERS}
 DEFAULT_COOLDOWN_SECONDS: float = 5
+
+# Req 45.17: Sudden Shift window length and selection probability (1 in 3).
+SHIFT_WINDOW = 60
+SHIFT_ONE_IN = 3
 
 
 @dataclass(frozen=True)
 class Effect:
     power: str
     caster_id: str
-    target_id: str
+    target_id: str  # == caster_id for a Self_Power (Req 45.13)
     start: float  # monotonic
     expiry: float  # monotonic
+
+
+@dataclass(frozen=True)
+class Ward:
+    """IRON_WILL's protection on its Caster. A Ward is not a Curse (Req 45 glossary)."""
+
+    caster_id: str  # the warded Player
+    start: float
+    expiry: float
+    consumed: bool = False  # True once it has blocked one activation (Req 45.34)
+
+
+@dataclass(frozen=True)
+class ShiftedPositions:
+    target_id: str
+    positions: frozenset[int]  # Req 45.17, 45.30
 
 
 def effect_active(effect: Effect, now_monotonic: float) -> bool:
@@ -52,14 +79,22 @@ def effect_active(effect: Effect, now_monotonic: float) -> bool:
     return effect.start <= now_monotonic < effect.expiry
 
 
+def ward_active(ward: Optional[Ward], now: float) -> bool:
+    """A Ward is up while unconsumed and start <= now < expiry (Req 45.23)."""
+    return ward is not None and not ward.consumed and ward.start <= now < ward.expiry
+
+
 @dataclass(frozen=True)
 class ActivationRequest:
-    """Client payload. Carries no caster: the caster comes from the channel (Req 16.10)."""
+    """Client payload. Carries no caster: the caster comes from the channel (Req 16.10).
+
+    ``target_player_id`` is ignored for a Self_Power (Req 45.13).
+    """
 
     match_id: str
     activation_request_id: str
     power: str
-    target_player_id: str
+    target_player_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +120,65 @@ class TargetView:
     disconnected: bool = False
 
 
+def effective_target(request: ActivationRequest, caster_id: str) -> Optional[str]:
+    """The Caster for a Self_Power (payload target ignored), else the payload target."""
+    if request.power in SELF_POWERS:
+        return caster_id
+    return request.target_player_id
+
+
+# ---------------------------------------------------------------------------
+# Sudden Shift position selection (Req 45.17, 45.31)
+# ---------------------------------------------------------------------------
+
+
+def _shift_rng(match_seed: int, power: str, caster_id: str, target_id: str,
+               activation_order: int, cursor: int) -> random.Random:
+    """Deterministic generator keyed by Match_Seed, Power, Caster, Target and activation order.
+
+    A SHA-256 digest of the key is the seed: Python's ``hash`` is salted per process
+    and tuple seeds are not supported by ``random.Random``.
+    """
+    key = f"{match_seed}|{power}|{caster_id}|{target_id}|{activation_order}|{cursor}"
+    return random.Random(int.from_bytes(hashlib.sha256(key.encode()).digest(), "big"))
+
+
+def select_shifted_positions(
+    match_seed: int,
+    target_id: str,
+    cursor: int,
+    text_stream: str,
+    caster_id: str = "",
+    activation_order: int = 0,
+) -> frozenset[int]:
+    """Positions p with cursor <= p < cursor+60 whose stream character is a lowercase letter,
+    each chosen with probability 1 in 3 from a generator seeded by the Match_Seed.
+
+    One draw is made per position of the window in index order, so the result is a pure
+    function of its arguments. ``cursor`` is the Typed_Buffer length of the Target.
+    """
+    rng = _shift_rng(match_seed, SUDDEN_SHIFT, caster_id, target_id, activation_order, cursor)
+    chosen = set()
+    start = max(0, cursor)
+    for p in range(start, min(start + SHIFT_WINDOW, len(text_stream))):
+        draw = rng.randrange(SHIFT_ONE_IN)
+        ch = text_stream[p]
+        if "a" <= ch <= "z" and draw == 0:
+            chosen.add(p)
+    return frozenset(chosen)
+
+
+def shifted_after_end(positions: Collection[int], buffer_length: int) -> frozenset[int]:
+    """Req 45.30: when SUDDEN_SHIFT expires or is cleansed, positions at or after the
+    Typed_Buffer length are dropped; positions before it are kept until they revert."""
+    return frozenset(p for p in positions if p < buffer_length)
+
+
+# ---------------------------------------------------------------------------
+# Validation (Req 45.14: Req 15.2 order (a)-(k) amended with (e2) and (l))
+# ---------------------------------------------------------------------------
+
+
 def validate_activation(
     request: ActivationRequest,
     caster_room_membership: bool,
@@ -96,8 +190,19 @@ def validate_activation(
     cooldown_ready: bool,
     charge_count: int,
     target_already_has_effect: bool,
+    *,
+    loadout: Collection[str],
+    caster_has_active_curse: bool = False,
 ) -> Optional[R]:
-    """First failing check in the order (a)-(k) of Req 15.2, or None on success."""
+    """First failing check in the order (a)-(l) of Req 45.14, or None on success.
+
+    (e2) rejects a Power outside ``loadout`` (the Caster's Loadout_Snapshot). (h) applies to
+    Offensive_Powers only. ``target_already_has_effect`` is the (k) input: an Effect of the
+    same Power on the Target, or an Effect/Ward of the Caster for ADRENALINE_RUSH and
+    IRON_WILL; it is not consulted for EXORCISM, which creates no Effect. (l) rejects
+    EXORCISM while the Caster has no active Curse.
+    """
+    power = request.power
     if not caster_room_membership:  # (a)
         return R.NOT_MEMBER
     if match_view.is_closed_match:  # (b) closed takes precedence
@@ -108,24 +213,30 @@ def validate_activation(
         return R.DUPLICATE_REQUEST
     if not rate_limiter_ok:  # (d)
         return R.RATE_LIMITED
-    if request.power not in POWERS:  # (e)
+    if power not in POWERS:  # (e)
         return R.INVALID_POWER
+    if power not in loadout:  # (e2)
+        return R.NOT_IN_LOADOUT
     if match_view.match_state != "RACING":  # (f)
         return R.NOT_RACING
     if caster_status.finished:  # (g)
         return R.CASTER_FINISHED
     if caster_status.dnf:
         return R.CASTER_DNF
-    if target_view.is_self or not target_view.exists_in_room:  # (h)
-        return R.INVALID_TARGET
-    if target_view.finished or target_view.dnf or target_view.left or target_view.disconnected:
-        return R.TARGET_UNAVAILABLE
+    if power in OFFENSIVE_POWERS:  # (h) Self_Powers skip the Target checks
+        if target_view.is_self or not target_view.exists_in_room:
+            return R.INVALID_TARGET
+        if (target_view.finished or target_view.dnf or target_view.left
+                or target_view.disconnected):
+            return R.TARGET_UNAVAILABLE
     if not cooldown_ready:  # (i)
         return R.COOLDOWN
     if charge_count < 1:  # (j)
         return R.NO_CHARGE
-    if target_already_has_effect:  # (k)
+    if power != EXORCISM and target_already_has_effect:  # (k)
         return R.ALREADY_ACTIVE
+    if power == EXORCISM and not caster_has_active_curse:  # (l)
+        return R.NO_ACTIVE_CURSE
     return None
 
 
@@ -140,11 +251,84 @@ def has_active_effect(effects: Sequence[Effect], target_id: str, power: str, now
                for e in effects)
 
 
+def has_active_curse(effects: Sequence[Effect], player_id: str, now: float) -> bool:
+    """A Curse is an active Effect of an Offensive_Power on the Player (Req 45 glossary)."""
+    return any(e.target_id == player_id and e.power in OFFENSIVE_POWERS and effect_active(e, now)
+               for e in effects)
+
+
+def already_active(effects: Sequence[Effect], wards: Sequence[Ward], power: str,
+                   subject_id: str, now: float) -> bool:
+    """Check (k) input. ``subject_id`` is the Target (Offensive_Power) or the Caster
+    (Self_Power). IRON_WILL looks at an active Ward, EXORCISM never conflicts (Req 45.15)."""
+    if power == EXORCISM:
+        return False
+    if power == IRON_WILL:
+        return any(w.caster_id == subject_id and ward_active(w, now) for w in wards)
+    return has_active_effect(effects, subject_id, power, now)
+
+
+# ---------------------------------------------------------------------------
+# Ward lifecycle and Exorcism (Req 45.22, 45.23, 45.26, 45.34)
+# ---------------------------------------------------------------------------
+
+
+def apply_ward_block(
+    wards: Sequence[Ward], target_id: str, power: str, now: float
+) -> tuple[bool, tuple[Ward, ...], Optional[Ward]]:
+    """Block the first Offensive_Power against a warded Target.
+
+    Returns ``(blocked, new_wards, consumed_ward)``. Only an Offensive_Power is ever
+    blocked; a Self_Power never is. The blocking Ward ends at ``now`` and is marked
+    consumed, so the next Offensive_Power is not blocked. Other Wards are unchanged.
+    """
+    if power not in OFFENSIVE_POWERS:
+        return False, tuple(wards), None
+    for i, w in enumerate(wards):
+        if w.caster_id == target_id and ward_active(w, now):
+            ended = Ward(w.caster_id, w.start, min(w.expiry, now), True)
+            return True, tuple(wards[:i]) + (ended,) + tuple(wards[i + 1:]), ended
+    return False, tuple(wards), None
+
+
+def prune_wards(wards: Sequence[Ward], now: float) -> tuple[Ward, ...]:
+    """Drop consumed and expired Wards."""
+    return tuple(w for w in wards if not w.consumed and now < w.expiry)
+
+
+def cleanse_curses(
+    effects: Sequence[Effect], player_id: str, now: float
+) -> tuple[tuple[Effect, ...], tuple[Effect, ...]]:
+    """EXORCISM: end every Curse on ``player_id`` at once (Req 45.22).
+
+    Returns ``(remaining, cleansed)``. Effects of Self_Powers (ADRENALINE_RUSH) and every
+    Effect on other Players are kept (Req 45.26); Wards are not Effects and are untouched
+    by construction. No immunity is created.
+    """
+    remaining, cleansed = [], []
+    for e in effects:
+        if e.target_id == player_id and e.power in OFFENSIVE_POWERS:
+            if effect_active(e, now):
+                cleansed.append(e)
+        else:
+            remaining.append(e)
+    return tuple(remaining), tuple(cleansed)
+
+
 @dataclass(frozen=True)
 class ActivationSuccess:
-    effect: Effect
+    power: str
+    caster_id: str
+    target_id: str
+    # The Effect created. None for EXORCISM, IRON_WILL (a Ward) and a Ward-blocked activation.
+    effect: Optional[Effect]
     caster_last_activation_at: float  # new cooldown timestamp
     charges_after: int
+    ward: Optional[Ward] = None  # IRON_WILL: the new Ward on the Caster
+    blocked: bool = False  # Ward blocked an Offensive_Power (Req 45.34)
+    consumed_ward: Optional[Ward] = None  # the Ward that blocked, now ended
+    cleansed: tuple[Effect, ...] = ()  # EXORCISM: Curses ended on the Caster
+    shifted: Optional[ShiftedPositions] = None  # SUDDEN_SHIFT: positions for the Target
     ok: bool = field(default=True, init=False)
 
 
@@ -171,11 +355,26 @@ def activate_power(
     now: float,
     durations: Mapping[str, float] = DEFAULT_DURATIONS,
     cooldown_seconds: float = DEFAULT_COOLDOWN_SECONDS,
+    *,
+    loadout: Collection[str] = POWERS,
+    wards: Sequence[Ward] = (),
+    match_seed: int = 0,
+    text_stream: str = "",
+    target_cursor: int = 0,
+    activation_order: int = 0,
 ) -> ActivationSuccess | ActivationFailure:
-    """Validate and, on success, build the Effect. Pure: caller applies the results.
+    """Validate and, on success, build the result. Pure: caller applies the results.
 
-    A failure leaves everything unchanged (no cooldown start, no charge, no Effect).
+    ``effects`` and ``wards`` cover every Player of the Match. A failure leaves everything
+    unchanged (no cooldown start, no charge, no Effect). ``loadout`` is the Caster's
+    Loadout_Snapshot; it defaults to the whole roster only so callers without a Loadout
+    store keep working (task 38.1 supplies the real snapshot).
     """
+    power = request.power
+    target_id = effective_target(request, caster_id)
+    subject = caster_id if power in SELF_POWERS else target_id
+    if power in OFFENSIVE_POWERS and target_id is None:  # no Target named: check (h)
+        target_view = TargetView(exists_in_room=False)
     reason = validate_activation(
         request,
         caster_room_membership,
@@ -186,16 +385,67 @@ def activate_power(
         target_view,
         cooldown_ready(last_success_at, now, cooldown_seconds),
         charge_count,
-        has_active_effect(effects, request.target_player_id, request.power, now),
+        subject is not None and already_active(effects, wards, power, subject, now),
+        loadout=loadout,
+        caster_has_active_curse=has_active_curse(effects, caster_id, now),
     )
     if reason is not None:
         original = seen_outcomes.get(request.activation_request_id) \
             if reason is R.DUPLICATE_REQUEST else None
         return ActivationFailure(reason, original)
-    effect = Effect(request.power, caster_id, request.target_player_id,
-                    now, now + durations[request.power])
-    return ActivationSuccess(effect, now, charge_count - 1)
+    return resolve_activation(
+        request, caster_id, now, charge_count - 1, effects, wards, durations,
+        match_seed=match_seed, text_stream=text_stream, target_cursor=target_cursor,
+        activation_order=activation_order,
+    )
 
+
+def resolve_activation(
+    request: ActivationRequest,
+    caster_id: str,
+    now: float,
+    charges_after: int,
+    effects: Sequence[Effect],
+    wards: Sequence[Ward],
+    durations: Mapping[str, float] = DEFAULT_DURATIONS,
+    *,
+    match_seed: int = 0,
+    text_stream: str = "",
+    target_cursor: int = 0,
+    activation_order: int = 0,
+) -> ActivationSuccess:
+    """Result of an activation that already passed validation and the charge deduction.
+
+    EXORCISM: Curses on the Caster end, no Effect. IRON_WILL: a Ward, no Effect. An
+    Offensive_Power against a warded Target is blocked (Req 45.34). Anything else creates
+    one Effect (Self_Powers on the Caster), and SUDDEN_SHIFT also selects its positions.
+    """
+    power = request.power
+    target_id = effective_target(request, caster_id)
+    assert target_id is not None  # an Offensive_Power passed (h), so the target exists
+    if power == EXORCISM:  # no Effect, no immunity (Req 45.22)
+        _, cleansed = cleanse_curses(effects, caster_id, now)
+        return ActivationSuccess(power, caster_id, caster_id, None, now, charges_after,
+                                 cleansed=cleansed)
+    if power == IRON_WILL:  # Ward on the Caster (Req 45.23)
+        ward = Ward(caster_id, now, now + durations[power])
+        return ActivationSuccess(power, caster_id, caster_id, None, now, charges_after,
+                                 ward=ward)
+    if power in OFFENSIVE_POWERS:
+        blocked, _, consumed = apply_ward_block(wards, target_id, power, now)
+        if blocked:  # charge spent, cooldown started, no Effect (Req 45.34)
+            return ActivationSuccess(power, caster_id, target_id, None, now, charges_after,
+                                     blocked=True, consumed_ward=consumed)
+    effect = Effect(power, caster_id, target_id, now, now + durations[power])
+    shifted = None
+    if power == SUDDEN_SHIFT:
+        shifted = ShiftedPositions(
+            target_id,
+            select_shifted_positions(match_seed, target_id, target_cursor, text_stream,
+                                     caster_id, activation_order),
+        )
+    return ActivationSuccess(power, caster_id, target_id, effect, now, charges_after,
+                             shifted=shifted)
 
 def prune_expired(effects: Sequence[Effect], now: float) -> tuple[Effect, ...]:
     """Drop effects whose expiry has passed; each judged independently (Req 17.1, 22.2).
@@ -240,7 +490,7 @@ def end_all_effects(effects: Sequence[Effect]) -> tuple[Effect, ...]:
 def input_effects_view(effects: Sequence[Effect], now: float) -> ActiveEffectsView:
     """Independent activity of the two input-affecting Powers at ``now``.
 
-    FLIP_CURSE and FOG_OF_FEAR are deliberately never read (Req 22.5).
+    Only DOUBLE_TAP_CURSE and PHANTOM_FINGERS are read here; every other Power is handled\n    elsewhere or is presentation-only (Req 45.25).
     """
     dt = any(e.power == DOUBLE_TAP_CURSE and effect_active(e, now) for e in effects)
     pf = any(e.power == PHANTOM_FINGERS and effect_active(e, now) for e in effects)
