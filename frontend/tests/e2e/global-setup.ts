@@ -38,15 +38,31 @@ export function cleanupTestPlayers(): void {
 export const E2E_CONFIG_OVERRIDES = {
   match_duration_seconds: 90,
   'reward.starting_balance': 400,
-  'price.FLIP_CURSE': 10,
-  'price.DOUBLE_TAP_CURSE': 10,
-  'price.FOG_OF_FEAR': 10,
+  // Cheap keys, one price per tier (the Armory spec asserts these exact prices).
   'price.PHANTOM_FINGERS': 10,
-  'duration.FLIP_CURSE': 10,
-  'duration.DOUBLE_TAP_CURSE': 10,
-  'duration.FOG_OF_FEAR': 10,
-  'duration.PHANTOM_FINGERS': 10,
+  'price.SHADOW_FLICKER': 10,
+  'price.SUDDEN_SHIFT': 10,
+  'price.DOUBLE_TAP_CURSE': 15,
+  'price.MIRROR_CURSE': 15,
+  'price.BACKSPACE_BAN': 15,
+  'price.EXORCISM': 15,
+  'price.IRON_WILL': 15,
+  'price.BLOOD_TAX': 20,
+  'price.ADRENALINE_RUSH': 20,
+  // Effects long enough to inspect but short enough to chain several in one 90 s Match.
+  // EXORCISM is instant and has no duration key.
+  'duration.PHANTOM_FINGERS': 8,
+  'duration.SHADOW_FLICKER': 8,
+  'duration.SUDDEN_SHIFT': 8,
+  'duration.DOUBLE_TAP_CURSE': 8,
+  'duration.MIRROR_CURSE': 8,
+  'duration.BACKSPACE_BAN': 8,
+  'duration.IRON_WILL': 30,
+  'duration.BLOOD_TAX': 20,
+  'duration.ADRENALINE_RUSH': 8,
+  power_cooldown_seconds: 2,
 } as const;
+
 
 export default async function globalSetup(): Promise<() => Promise<void>> {
   if (process.env.E2E_APP_URL && process.env.E2E_API_URL) {

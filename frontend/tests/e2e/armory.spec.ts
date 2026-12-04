@@ -10,6 +10,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import { E2E_CONFIG_OVERRIDES } from './global-setup';
 import {
   SCREENSHOT_DIR,
   checkContrast,
@@ -18,7 +19,22 @@ import {
   uniqueUsername,
 } from './helpers';
 
-const POWERS = ['FLIP_CURSE', 'DOUBLE_TAP_CURSE', 'FOG_OF_FEAR', 'PHANTOM_FINGERS'] as const;
+/** Power -> [category, target, duration label], as the server sends them (backend/app/config.py). */
+const ROSTER = {
+  PHANTOM_FINGERS: ['Disruption', 'Opponent', '8 s'],
+  SHADOW_FLICKER: ['Disruption', 'Opponent', '8 s'],
+  SUDDEN_SHIFT: ['Disruption', 'Opponent', '8 s'],
+  DOUBLE_TAP_CURSE: ['Heavy Offense', 'Opponent', '8 s'],
+  MIRROR_CURSE: ['Heavy Offense', 'Opponent', '8 s'],
+  BACKSPACE_BAN: ['Tactical Control', 'Opponent', '8 s'],
+  EXORCISM: ['Reactive Defense', 'Self', 'Instant'],
+  IRON_WILL: ['Proactive Defense', 'Self', '30 s'],
+  BLOOD_TAX: ['Punisher', 'Opponent', '20 s'],
+  ADRENALINE_RUSH: ['Self-Buff', 'Self', '8 s'],
+} as const;
+const POWERS = Object.keys(ROSTER) as (keyof typeof ROSTER)[];
+const REMOVED = ['FLIP_CURSE', 'FOG_OF_FEAR'] as const;
+const PRICES = E2E_CONFIG_OVERRIDES as unknown as Record<string, number>;
 
 interface StateReport {
   state: string;
@@ -57,7 +73,7 @@ async function capture(page: Page, state: string): Promise<void> {
 }
 
 test.describe('armory in a real browser', () => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
 
   test('key cabinet: default, after a purchase, insufficient coins', async ({ page, thirdParty }) => {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
@@ -70,37 +86,55 @@ test.describe('armory in a real browser', () => {
       await page.getByRole('button', { name: 'ARMORY', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'THE KEY CABINET' })).toBeVisible();
 
-      // Default: ten keys, each with its own SVG illustration and a torn price tag.
+      // Default: exactly ten keys, each with its own SVG illustration, category, target, duration and price.
+      await expect(page.locator('[data-testid^="shop-item-"]')).toHaveCount(POWERS.length);
+      for (const removed of REMOVED) await expect(page.getByTestId(`shop-item-${removed}`)).toHaveCount(0);
+      await expect(page.getByText(/Flip Curse|Fog of Fear/i)).toHaveCount(0);
+      await expect(page.locator('img')).toHaveCount(0); // photographs are gone: only inline SVG
+      const categories = [...new Set(POWERS.map((p) => ROSTER[p][0]))];
+      await expect(page.locator('[data-testid^="shop-group-"]')).toHaveCount(categories.length);
+      for (const category of categories) {
+        const group = page.getByTestId(`shop-group-${category}`);
+        await expect(group).toBeVisible();
+        await expect(group.getByRole('heading', { level: 2, name: category })).toBeVisible();
+      }
       for (const power of POWERS) {
+        const [category, target, duration] = ROSTER[power];
         const item = page.getByTestId(`shop-item-${power}`);
         await expect(item).toBeVisible();
         await expect(item.getByTestId(`art-${power}`)).toBeVisible();
-        await expect(item.getByText(/^\d+ Coins$/)).toBeVisible();
+        await expect(item.locator('svg[data-testid^="art-"]')).toHaveCount(1);
+        await expect(page.getByTestId(`shop-group-${category}`).getByTestId(`shop-item-${power}`)).toHaveCount(1);
+        await expect(item.getByTestId(`category-${power}`)).toHaveText(category);
+        await expect(item.getByTestId(`target-kind-${power}`)).toHaveText(target);
+        await expect(item.getByTestId(`duration-${power}`)).toHaveText(duration);
+        await expect(item.getByText(/^\d+ Coins$/)).toHaveText(`${PRICES[`price.${power}`]} Coins`);
+        await expect(item.getByTestId(`owned-${power}`)).toHaveText('0');
       }
       await capture(page, 'default');
 
       // Purchase: stamp feedback by text, owned charge and balance change from the server.
-      const flip = page.getByTestId('shop-item-FLIP_CURSE');
+      const phantom = page.getByTestId('shop-item-PHANTOM_FINGERS');
       const before = await balanceOf(page);
-      await flip.getByRole('button', { name: /^Buy for/ }).click();
-      await expect(flip.getByRole('status')).toContainText('ACQUIRED');
-      await expect(flip.getByTestId('owned-FLIP_CURSE')).toHaveText('1');
-      await expect.poll(() => balanceOf(page)).toBeLessThan(before);
+      await phantom.getByRole('button', { name: /^Buy for/ }).click();
+      await expect(phantom.getByRole('status')).toContainText('ACQUIRED', { timeout: 30_000 });
+      await expect(phantom.getByTestId('owned-PHANTOM_FINGERS')).toHaveText('1');
+      await expect.poll(() => balanceOf(page)).toBe(before - PRICES['price.PHANTOM_FINGERS']);
       await capture(page, 'after-purchase');
 
       // Insufficient coins: buy ten at a time until the purse cannot pay (or the carry cap answers).
-      const fog = page.getByTestId('shop-item-FOG_OF_FEAR');
-      const quantity = fog.getByLabel('Fog of Fear quantity value');
-      const buy = fog.getByRole('button', { name: /^Buy for/ });
+      const tax = page.getByTestId('shop-item-BLOOD_TAX');
+      const quantity = tax.getByLabel('Blood Tax quantity value');
+      const buy = tax.getByRole('button', { name: /^Buy for/ });
       for (let i = 0; i < 12; i++) {
         await quantity.fill('10');
         if (await buy.isDisabled()) break;
         await buy.click();
-        await expect(fog.getByRole('status').or(fog.getByRole('alert'))).toBeVisible();
-        if (await fog.getByRole('alert').isVisible()) break;
+        await expect(tax.getByRole('status').or(tax.getByRole('alert'))).toBeVisible({ timeout: 30_000 });
+        if (await tax.getByRole('alert').isVisible()) break;
       }
-      const unaffordable = fog.getByText('Not enough Coins.');
-      const serverError = fog.getByRole('alert');
+      const unaffordable = tax.getByText('Not enough Coins.');
+      const serverError = tax.getByRole('alert');
       await expect(unaffordable.or(serverError)).toBeVisible();
       await capture(page, 'insufficient-coins');
     } finally {
@@ -115,5 +149,6 @@ test.describe('armory in a real browser', () => {
 
     expect(pageErrors, 'uncaught page errors').toEqual([]);
     expect(thirdParty.external, 'third-party requests').toEqual([]);
+    expect(thirdParty.rasterImages, 'raster image requests').toEqual([]);
   });
 });

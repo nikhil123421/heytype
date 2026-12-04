@@ -2,7 +2,7 @@
  * Real-browser check of the matchmaking screens (task 27.1; Req 42, 44.18, 44.28).
  *
  * Test 1: one player searches (screenshots, server elapsed time, contrast, flash rate) and cancels.
- * Test 2: two players search, both reach the match-found screen (two photo cards, VS slash) and are
+ * Test 2: two players search, both reach the match-found screen (two illustration cards, VS slash) and are
  * handed off to the Countdown without pressing anything.
  * Screenshots go to tests/e2e/screenshots/matchmaking-*.png. Third-party requests must stay empty.
  */

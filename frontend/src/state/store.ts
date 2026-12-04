@@ -598,7 +598,16 @@ export const useAppStore = create<AppState>()((set) => ({
         ? st
         : { match: { ...st.match, loadoutSnapshot: [...v.loadout_snapshot] } },
     ),
-  applyPowerBlocked: (v) => set((st) => ({ match: { ...st.match, lastBlocked: v } })),
+  // The server consumes the target's Ward on a block and sends only power_blocked (no ward_ended),
+  // so the warded player's own Ward ends here (Req 45.34).
+  applyPowerBlocked: (v) =>
+    set((st) => ({
+      match: {
+        ...st.match,
+        lastBlocked: v,
+        ward: v.target_id === st.session.playerId ? null : st.match.ward,
+      },
+    })),
   applyWardStarted: (v) => set((st) => ({ match: { ...st.match, ward: v } })),
   applyWardEnded: () => set((st) => ({ match: { ...st.match, ward: null } })),
   applyMatchResults: (v) =>

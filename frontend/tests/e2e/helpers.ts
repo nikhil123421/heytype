@@ -3,8 +3,8 @@
  * screenshots at 1280x800 and 1024x768, contrast of computed colors, flash rate, third-party
  * request log, and unique `e2e_` usernames (deleted by global teardown).
  */
-import type { BrowserContext, Page, Request } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
+import type { BrowserContext, Page, Request, Response } from '@playwright/test';
+import { mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -320,13 +320,31 @@ export async function measureFlashRate(page: Page, durationMs = 3000, threshold 
 // ---------------------------------------------------------------------------
 // Third-party requests
 
+const RASTER_EXT = /\.(jpe?g|png|gif|webp|avif|bmp|ico|tiff?)$/i;
+
 /** Records every request whose host is not localhost / 127.0.0.1 (data:, blob:, about: ignored). */
 export class ThirdPartyLog {
   readonly external: string[] = [];
   readonly all: string[] = [];
+  /** Every request of resource type `image` (data: URLs are not requests and never appear). */
+  readonly images: string[] = [];
+  /** Image requests that are not SVG: by response content type, or by file extension. */
+  readonly rasterImages: string[] = [];
 
   attach(context: BrowserContext): void {
-    context.on('request', (req: Request) => this.record(req.url()));
+    context.on('request', (req: Request) => {
+      this.record(req.url());
+      if (req.resourceType() === 'image') {
+        this.images.push(req.url());
+        if (RASTER_EXT.test(new URL(req.url()).pathname)) this.rasterImages.push(req.url());
+      }
+    });
+    context.on('response', (res: Response) => {
+      const type = res.headers()['content-type'] ?? '';
+      if (/^image\/(jpeg|png|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon)/i.test(type) && !this.rasterImages.includes(res.url())) {
+        this.rasterImages.push(res.url());
+      }
+    });
   }
 
   record(rawUrl: string): void {
@@ -431,4 +449,52 @@ export async function checkPassageOverlay(page: Page, passageSelector = '[data-t
     }
     return out;
   }, passageSelector);
+}
+
+// ---------------------------------------------------------------------------
+// ASSET_CREDITS.md consistency (Req 46.10, 46.12)
+
+const FRONTEND_DIR = path.resolve(HERE, '..', '..');
+
+function walk(dir: string, out: string[] = []): string[] {
+  for (const name of readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (statSync(full).isDirectory()) walk(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+export interface CreditsReport {
+  /** Raster/binary image files found under src/ or public/ (must be empty: all art is inline SVG). */
+  rasterFiles: string[];
+  /** Files under public/ that ASSET_CREDITS.md does not name. */
+  uncreditedPublicFiles: string[];
+  /** @fontsource packages in package.json that the credits table lacks, or lists with another version. */
+  fontMismatches: string[];
+  /** Credits-table packages that package.json does not depend on. */
+  staleCredits: string[];
+}
+
+/** Compares ASSET_CREDITS.md with the files shipped in public/ + src/ and the @fontsource dependencies. */
+export function checkAssetCredits(): CreditsReport {
+  const credits = readFileSync(path.join(FRONTEND_DIR, 'ASSET_CREDITS.md'), 'utf8');
+  const pkg = JSON.parse(readFileSync(path.join(FRONTEND_DIR, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> };
+  const rasterFiles = [...walk(path.join(FRONTEND_DIR, 'src')), ...walk(path.join(FRONTEND_DIR, 'public'))]
+    .filter((f) => RASTER_EXT.test(f))
+    .map((f) => path.relative(FRONTEND_DIR, f));
+  const uncreditedPublicFiles = walk(path.join(FRONTEND_DIR, 'public'))
+    .map((f) => path.basename(f))
+    .filter((n) => n !== '.gitkeep' && !credits.includes(n));
+
+  const rows = new Map<string, string>();
+  for (const m of credits.matchAll(/^\|\s*(@fontsource\/[\w-]+)\s*\|\s*([\w.]+)\s*\|/gm)) rows.set(m[1], m[2]);
+  const deps = Object.keys(pkg.dependencies ?? {}).filter((d) => d.startsWith('@fontsource/'));
+  const fontMismatches: string[] = [];
+  for (const dep of deps) {
+    const installed = (JSON.parse(readFileSync(path.join(FRONTEND_DIR, 'node_modules', dep, 'package.json'), 'utf8')) as { version: string }).version;
+    if (rows.get(dep) !== installed) fontMismatches.push(`${dep}: credits ${rows.get(dep) ?? 'missing'}, installed ${installed}`);
+  }
+  const staleCredits = [...rows.keys()].filter((r) => !deps.includes(r));
+  return { rasterFiles, uncreditedPublicFiles, fontMismatches, staleCredits };
 }

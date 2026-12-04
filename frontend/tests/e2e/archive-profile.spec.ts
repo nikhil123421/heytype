@@ -20,6 +20,19 @@ import {
 } from './helpers';
 import { registerPlayer, startPrivateMatch, typeSome } from './flows';
 
+const POWERS = [
+  'PHANTOM_FINGERS',
+  'SHADOW_FLICKER',
+  'SUDDEN_SHIFT',
+  'DOUBLE_TAP_CURSE',
+  'MIRROR_CURSE',
+  'BACKSPACE_BAN',
+  'EXORCISM',
+  'IRON_WILL',
+  'BLOOD_TAX',
+  'ADRENALINE_RUSH',
+];
+
 async function capture(page: Page, name: string): Promise<void> {
   // Let the reveal and stamp animations finish before capturing.
   await page.waitForTimeout(800);
@@ -46,7 +59,10 @@ test.describe('archive and profile in a real browser', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'ARCHIVE' })).toBeVisible();
     await expect(page.getByLabel('Lifetime statistics')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('archive-empty')).toBeVisible();
-    await expect(page.getByText('RIBBON SNAPPED')).toBeVisible();
+    await expect(page.getByTestId('archive-empty')).toContainText('BLANK PAGE');
+    await expect(page.getByTestId('archive-empty')).toContainText('No races yet');
+    await expect(page.getByTestId('archive-empty').getByTestId('illustration-card').locator('svg').first()).toBeVisible();
+    await expect(page.locator('img')).toHaveCount(0);
     await expect(page.getByRole('table', { name: 'Match history' })).toHaveCount(0);
     await expect(page.getByTestId('wpm-trend')).toHaveCount(0);
     await capture(page, 'archive-empty');
@@ -56,9 +72,14 @@ test.describe('archive and profile in a real browser', () => {
     await expect(page.getByTestId('typist-poster')).toBeVisible();
     await expect(page.getByTestId('profile-username')).toHaveText(username);
     await expect(page.getByTestId('profile-balance')).toHaveText(/^\d+$/);
-    for (const power of ['FLIP_CURSE', 'DOUBLE_TAP_CURSE', 'FOG_OF_FEAR', 'PHANTOM_FINGERS']) {
-      await expect(page.getByTestId(`charges-${power}`)).toBeVisible();
+    await expect(page.getByTestId('typist-poster').getByTestId('illustration-card')).toHaveCount(1);
+    await expect(page.getByTestId('typist-poster').locator('[data-testid="illustration-card"] svg').first()).toBeVisible();
+    await expect(page.locator('img')).toHaveCount(0); // inline SVG only, no photographs
+    for (const power of POWERS) {
+      await expect(page.getByTestId(`charges-${power}`)).toHaveText('0');
     }
+    await expect(page.locator('[data-testid^="charges-"]')).toHaveCount(POWERS.length);
+    for (const removed of ['FLIP_CURSE', 'FOG_OF_FEAR']) await expect(page.getByTestId(`charges-${removed}`)).toHaveCount(0);
     await capture(page, 'profile-poster');
 
     // Sign-out asks first; Stay keeps the session.
@@ -78,6 +99,8 @@ test.describe('archive and profile in a real browser', () => {
 
     expect(pageErrors, 'uncaught page errors').toEqual([]);
     expect(thirdParty.external, 'third-party requests').toEqual([]);
+    expect(thirdParty.images.filter((u) => !u.startsWith(new URL(page.url()).origin)), 'image requests to other origins').toEqual([]);
+    expect(thirdParty.rasterImages, 'raster image requests').toEqual([]);
   });
 
   test('archive after a played match lists the race', async ({ browser, baseURL }) => {
@@ -108,6 +131,7 @@ test.describe('archive and profile in a real browser', () => {
       expect(pageErrors, 'uncaught page errors').toEqual([]);
       expect(logA.external, 'third-party requests (A)').toEqual([]);
       expect(logB.external, 'third-party requests (B)').toEqual([]);
+      expect(logA.rasterImages, 'raster image requests (A)').toEqual([]);
     } finally {
       await ctxA.close();
       await ctxB.close();

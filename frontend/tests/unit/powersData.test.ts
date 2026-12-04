@@ -74,6 +74,16 @@ describe('store: loadout, snapshot, ward, blocked, cleansed', () => {
     expect(st().match.lastBlocked).toEqual(v);
   });
 
+  it('power_blocked ends the local Ward (the server sends no ward_ended on a block)', () => {
+    useAppStore.setState((s) => ({ session: { ...s.session, playerId: 'p1' } }));
+    st().applyWardStarted({ power: 'IRON_WILL', caster_id: 'p1', start_time: 1, expiry_time: 9 });
+    // Blocked cast aimed at somebody else: my Ward is untouched.
+    st().applyPowerBlocked({ power: 'MIRROR_CURSE', caster_id: 'p1', target_id: 'p2', reason: 'blocked' });
+    expect(st().match.ward).not.toBeNull();
+    st().applyPowerBlocked({ power: 'MIRROR_CURSE', caster_id: 'p2', target_id: 'p1', reason: 'blocked' });
+    expect(st().match.ward).toBeNull();
+  });
+
   it('effect_expired with reason cleansed on me is recorded; plain expiry is not', () => {
     st().applyEffectStarted(fx('MIRROR_CURSE'));
     st().applyEffectExpired(fx('MIRROR_CURSE', 'expired'));
