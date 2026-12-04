@@ -1,66 +1,69 @@
-// Requirements 46.2, 46.3, 46.4, 46.10, 46.12: original art only, fonts-only credits.
+// Requirements 44.9, 44.10, 44.27: photographs are local, credited, and match the manifest.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { EMBLEM_GEOMETRY } from '../../src/illustrations'
+import { images, IMAGE_SIZES } from '../../src/theme/images'
 
 const root = path.resolve(__dirname, '..', '..')
+const imagesDir = path.join(root, 'public', 'images')
 const credits = readFileSync(path.join(root, 'ASSET_CREDITS.md'), 'utf8')
-const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as {
-  dependencies: Record<string, string>
-}
-const fontPackages = Object.keys(pkg.dependencies).filter((n) => n.startsWith('@fontsource/')).sort()
 
-function listFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? listFiles(path.join(dir, e.name)) : [path.join(dir, e.name)],
-  )
-}
+const rows = credits
+  .split(/\r?\n/)
+  .filter((l) => /^\|\s*[\w-]+\.(avif|webp)\s*\|/.test(l))
+  .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
 
-describe('ASSET_CREDITS.md', () => {
-  it('lists exactly the installed @fontsource packages, each with a license', () => {
-    const rows = credits
-      .split(/\r?\n/)
-      .filter((l) => /^\|\s*@fontsource\//.test(l))
-      .map((l) => l.split('|').slice(1, -1).map((c) => c.trim()))
-    expect(rows.map((r) => r[0]).sort()).toEqual(fontPackages)
-    for (const r of rows) expect(r[2], r[0]).toMatch(/OFL-1\.1/)
+const files = readdirSync(imagesDir).sort()
+
+describe('ASSET_CREDITS.md and public/images', () => {
+  it('credits every file and lists nothing else', () => {
+    const credited = rows.map((r) => r[0]).sort()
+    expect(new Set(credited).size).toBe(credited.length)
+    expect(credited).toEqual(files)
   })
 
-  it('states that all illustrations are original work and credits no photograph', () => {
-    expect(credits).toMatch(/original HEYTYPE work/i)
-    expect(credits).not.toMatch(/pexels|unsplash|poly ?haven|photographer|\.avif|\.webp/i)
-  })
-})
-
-describe('no photograph pipeline (Req 46.2)', () => {
-  it('has no public/images, scripts/images or photo manifest', () => {
-    expect(existsSync(path.join(root, 'public', 'images'))).toBe(false)
-    expect(existsSync(path.join(root, 'scripts', 'images'))).toBe(false)
-    expect(existsSync(path.join(root, 'src', 'theme', 'images.ts'))).toBe(false)
+  it('records source URL, photographer, license and date for each file', () => {
+    expect(rows.length).toBeGreaterThan(0)
+    for (const [file, url, photographer, license, date] of rows) {
+      expect(url, file).toMatch(/^https:\/\/(www\.pexels\.com\/photo\/\d+\/|unsplash\.com\/photos\/[\w-]+)$/)
+      expect(photographer, file).not.toBe('')
+      expect(license, file).toMatch(/^(Pexels|Unsplash) License$/)
+      expect(date, file).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+    }
   })
 
-  it('ships no raster image under public/ or src/', () => {
-    const raster = [...listFiles(path.join(root, 'public')), ...listFiles(path.join(root, 'src'))].filter((f) =>
-      /\.(avif|webp|jpe?g|png|gif)$/i.test(f),
-    )
-    expect(raster).toEqual([])
+  it('lists no removed or Poly Haven asset', () => {
+    expect(credits).not.toMatch(/poly\s?haven|polyhaven|\.glb|\.gltf|\.hdr/i)
+  })
+
+  it('has only AVIF and WebP files', () => {
+    for (const f of files) expect(f).toMatch(/\.(avif|webp)$/)
+  })
+
+  it('keeps every 1920 px file at 300 KB or less', () => {
+    for (const f of files.filter((n) => n.includes('-1920.'))) {
+      expect(statSync(path.join(imagesDir, f)).size, f).toBeLessThanOrEqual(300 * 1024)
+    }
   })
 })
 
-describe('original art files (Req 46.10)', () => {
-  it('keeps every illustration source and the favicon at 40 KB or less', () => {
-    const files = [
-      ...listFiles(path.join(root, 'src', 'illustrations')),
-      path.join(root, 'public', 'favicon.svg'),
-    ]
-    expect(files.length).toBeGreaterThan(8)
-    for (const f of files) expect(statSync(f).size, f).toBeLessThanOrEqual(40 * 1024)
-  })
+describe('image manifest', () => {
+  const urlsOf = (set: string) => set.split(',').map((s) => s.trim().split(' ')[0])
 
-  it('draws the favicon from the same geometry as EmblemMark and links it in index.html', () => {
-    const favicon = readFileSync(path.join(root, 'public', 'favicon.svg'), 'utf8')
-    for (const g of Object.values(EMBLEM_GEOMETRY)) expect(favicon).toContain(g)
-    expect(readFileSync(path.join(root, 'index.html'), 'utf8')).toContain('href="/favicon.svg"')
+  it('references only existing files and covers all of them', () => {
+    const referenced = new Set<string>()
+    for (const [name, img] of Object.entries(images)) {
+      for (const set of [img.avif, img.webp]) {
+        const urls = urlsOf(set)
+        expect(urls.length, name).toBe(IMAGE_SIZES.length)
+        for (const u of urls) referenced.add(u)
+      }
+      referenced.add(img.src)
+    }
+    for (const u of referenced) {
+      expect(u.startsWith('/images/'), u).toBe(true)
+      expect(existsSync(path.join(imagesDir, u.slice('/images/'.length))), u).toBe(true)
+    }
+    expect([...referenced].map((u) => u.slice('/images/'.length)).sort()).toEqual(files)
   })
 })

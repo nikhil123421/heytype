@@ -90,7 +90,6 @@ test.describe('armory in a real browser', () => {
       await expect(page.locator('[data-testid^="shop-item-"]')).toHaveCount(POWERS.length);
       for (const removed of REMOVED) await expect(page.getByTestId(`shop-item-${removed}`)).toHaveCount(0);
       await expect(page.getByText(/Flip Curse|Fog of Fear/i)).toHaveCount(0);
-      await expect(page.locator('img')).toHaveCount(0); // photographs are gone: only inline SVG
       const categories = [...new Set(POWERS.map((p) => ROSTER[p][0]))];
       await expect(page.locator('[data-testid^="shop-group-"]')).toHaveCount(categories.length);
       for (const category of categories) {

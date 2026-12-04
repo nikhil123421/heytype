@@ -61,8 +61,7 @@ test.describe('archive and profile in a real browser', () => {
     await expect(page.getByTestId('archive-empty')).toBeVisible();
     await expect(page.getByTestId('archive-empty')).toContainText('BLANK PAGE');
     await expect(page.getByTestId('archive-empty')).toContainText('No races yet');
-    await expect(page.getByTestId('archive-empty').getByTestId('illustration-card').locator('svg').first()).toBeVisible();
-    await expect(page.locator('img')).toHaveCount(0);
+    await expect(page.getByTestId('archive-empty').getByTestId('illustration-card').locator('img')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Match history' })).toHaveCount(0);
     await expect(page.getByTestId('wpm-trend')).toHaveCount(0);
     await capture(page, 'archive-empty');
@@ -73,8 +72,7 @@ test.describe('archive and profile in a real browser', () => {
     await expect(page.getByTestId('profile-username')).toHaveText(username);
     await expect(page.getByTestId('profile-balance')).toHaveText(/^\d+$/);
     await expect(page.getByTestId('typist-poster').getByTestId('illustration-card')).toHaveCount(1);
-    await expect(page.getByTestId('typist-poster').locator('[data-testid="illustration-card"] svg').first()).toBeVisible();
-    await expect(page.locator('img')).toHaveCount(0); // inline SVG only, no photographs
+    await expect(page.getByTestId('typist-poster').locator('[data-testid="illustration-card"] img')).toBeVisible();
     for (const power of POWERS) {
       await expect(page.getByTestId(`charges-${power}`)).toHaveText('0');
     }

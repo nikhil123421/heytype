@@ -328,20 +328,24 @@ export class ThirdPartyLog {
   readonly all: string[] = [];
   /** Every request of resource type `image` (data: URLs are not requests and never appear). */
   readonly images: string[] = [];
-  /** Image requests that are not SVG: by response content type, or by file extension. */
+  /**
+   * Raster image requests other than the self-hosted, credited photographs under /images/
+   * (by response content type, or by file extension).
+   */
   readonly rasterImages: string[] = [];
 
   attach(context: BrowserContext): void {
+    const isOwnPhoto = (url: string) => new URL(url).pathname.startsWith('/images/');
     context.on('request', (req: Request) => {
       this.record(req.url());
       if (req.resourceType() === 'image') {
         this.images.push(req.url());
-        if (RASTER_EXT.test(new URL(req.url()).pathname)) this.rasterImages.push(req.url());
+        if (RASTER_EXT.test(new URL(req.url()).pathname) && !isOwnPhoto(req.url())) this.rasterImages.push(req.url());
       }
     });
     context.on('response', (res: Response) => {
       const type = res.headers()['content-type'] ?? '';
-      if (/^image\/(jpeg|png|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon)/i.test(type) && !this.rasterImages.includes(res.url())) {
+      if (/^image\/(jpeg|png|gif|webp|avif|bmp|x-icon|vnd\.microsoft\.icon)/i.test(type) && !isOwnPhoto(res.url()) && !this.rasterImages.includes(res.url())) {
         this.rasterImages.push(res.url());
       }
     });
@@ -480,8 +484,10 @@ export interface CreditsReport {
 export function checkAssetCredits(): CreditsReport {
   const credits = readFileSync(path.join(FRONTEND_DIR, 'ASSET_CREDITS.md'), 'utf8');
   const pkg = JSON.parse(readFileSync(path.join(FRONTEND_DIR, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> };
+  // Self-hosted, credited photographs live in public/images; any other raster file is unexpected.
+  const photosDir = path.join(FRONTEND_DIR, 'public', 'images');
   const rasterFiles = [...walk(path.join(FRONTEND_DIR, 'src')), ...walk(path.join(FRONTEND_DIR, 'public'))]
-    .filter((f) => RASTER_EXT.test(f))
+    .filter((f) => RASTER_EXT.test(f) && !f.startsWith(photosDir))
     .map((f) => path.relative(FRONTEND_DIR, f));
   const uncreditedPublicFiles = walk(path.join(FRONTEND_DIR, 'public'))
     .map((f) => path.basename(f))

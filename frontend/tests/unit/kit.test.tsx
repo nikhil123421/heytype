@@ -16,6 +16,7 @@ import {
   Vignette,
 } from '../../src/components/kit';
 import { EmblemMark, Wordmark } from '../../src/illustrations';
+import { images } from '../../src/theme/images';
 
 describe('SvgDefs', () => {
   it('defines each filter id exactly once', () => {
@@ -116,13 +117,13 @@ describe('content components', () => {
     render(<InkRing>42</InkRing>);
     expect(screen.getByText('42')).toBeInTheDocument();
   });
-  it('IllustrationCard renders an inline SVG, no raster, and clamps tilt', () => {
+  it('IllustrationCard renders a lazy local photo from the manifest and clamps tilt', () => {
     const { container } = render(<IllustrationCard illustration="door" tilt={20} caption="YOU" />);
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('picture')).toBeNull();
-    const svg = container.querySelector('svg')!;
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg).toHaveAttribute('viewBox');
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(images.door.src);
+    expect(img).toHaveAttribute('loading', 'lazy');
+    expect(img).toHaveAttribute('alt', '');
+    expect(container.querySelector('source[type="image/avif"]')!.getAttribute('srcset')).toBe(images.door.avif);
     expect(screen.getByTestId('illustration-card').style.transform).toBe('rotate(3deg)');
     expect(screen.getByText('YOU')).toBeInTheDocument();
   });
@@ -132,22 +133,22 @@ describe('content components', () => {
     rerender(<IllustrationCard illustration={<svg data-testid="custom" />} />);
     expect(screen.getByTestId('custom')).toBeInTheDocument();
   });
-  it('CinematicHero draws inline art under a gradient and keeps its children', () => {
+  it('CinematicHero loads the photo eagerly under a gradient and keeps its children', () => {
     const { container } = render(
       <CinematicHero illustration="hallway">
         <h1>Enter</h1>
       </CinematicHero>,
     );
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('picture')).toBeNull();
-    expect(screen.getByTestId('hero-art').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    const img = container.querySelector('img')!;
+    expect(img.getAttribute('src')).toBe(images.hallway.src);
+    expect(img).toHaveAttribute('loading', 'eager');
+    expect(screen.getByTestId('hero-art')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('hero-gradient')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText('Enter')).toBeInTheDocument();
   });
-  it.each(['door', 'hallway', 'forest', 'room', 'silhouette', 'doll'] as const)('illustration %s is decorative by default', (name) => {
+  it.each(['door', 'hallway', 'forest', 'room', 'silhouette', 'doll'] as const)('photo %s is decorative by default', (name) => {
     const { container } = render(<IllustrationCard illustration={name} />);
-    expect(container.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
-    expect(container.querySelector('svg')!.innerHTML.length).toBeLessThan(40 * 1024);
+    expect(container.querySelector('img')).toHaveAttribute('alt', '');
   });
   it('EmblemMark and Wordmark are decorative unless titled', () => {
     const { container } = render(
