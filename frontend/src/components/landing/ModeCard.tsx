@@ -25,7 +25,7 @@ export default function ModeCard({ label, title, pitch, photo, photoAlt, tilt = 
         <div className="flex items-center gap-4">
           <IllustrationCard illustration={photo} alt={photoAlt} tilt={tilt} className="w-32 shrink-0 sm:w-40" />
           <div className="min-w-0">
-            <InkBleed as="h2" className="font-serif text-4xl font-bold uppercase leading-none tracking-wide text-bone sm:text-5xl">
+            <InkBleed as="h2" className="font-serif text-2xl font-bold uppercase leading-none tracking-wide text-bone sm:text-3xl">
               {title}
             </InkBleed>
             <p className="mt-2 font-serif text-base italic text-ash">{pitch}</p>
