@@ -9,7 +9,9 @@ from app.domain.typing_engine import (
     accuracy_ratio,
     apply_backspace,
     apply_normal_typing,
+    buffer_net_wpm,
     correct_prefix_length,
+    count_uncorrected_errors,
     progress_percent,
     progress_ratio,
     wpm,
@@ -129,3 +131,26 @@ def test_accuracy_defaults_and_rounding():
     assert accuracy_percent(0, 0) == 100.0
     assert accuracy_percent(2, 3) == 66.7
     assert accuracy_ratio(2, 3) == 2 / 3  # unrounded for thresholds
+
+
+def test_buffer_net_wpm_standard_formula():
+    passage = "hello world test passage here!"
+    # Clean typing: 25 chars in 30 s = 10.0 WPM
+    clean = tuple(TypedEntry.of_char(c) for c in passage[:25])
+    assert count_uncorrected_errors(clean, passage) == 0
+    assert buffer_net_wpm(clean, passage, 30.0) == 10.0
+    # One uncorrected typo in the middle does not collapse WPM to prefix-only:
+    # (25 / 5 - 1) / 0.5 = 8.0 WPM
+    one_typo = clean[:5] + (TypedEntry.of_char("X"),) + clean[6:]
+    assert count_uncorrected_errors(one_typo, passage) == 1
+    assert buffer_net_wpm(one_typo, passage, 30.0) == 8.0
+    # Phantom placeholder counts as 1 uncorrected error
+    with_phantom = clean[:5] + (TypedEntry.phantom(),) + clean[6:]
+    assert count_uncorrected_errors(with_phantom, passage) == 1
+    assert buffer_net_wpm(with_phantom, passage, 30.0) == 8.0
+    # Random mashing clamps at 0.0 instead of going negative
+    garbage = tuple(TypedEntry.of_char("z") for _ in range(25))
+    assert buffer_net_wpm(garbage, passage, 30.0) == 0.0
+    # Under 1 second is 0 during live racing, but allowed with min_elapsed=0 at closure
+    assert buffer_net_wpm(clean, passage, 0.5, min_elapsed=1.0) == 0.0
+    assert buffer_net_wpm(clean, passage, 0.5, min_elapsed=0.0) == 600.0

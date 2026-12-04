@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { usePendingGoogle } from '../../auth/googleFlow';
 import { startGoogleSignIn, googleEnabled } from '../../auth/supabase';
 import { landing as t, welcome as w } from '../../copy';
 import BrushButton from '../kit/BrushButton';
@@ -49,6 +50,7 @@ export default function GoogleButton({
   async function go() {
     setBusy(true);
     setFailed(false);
+    usePendingGoogle.getState().setError(null);
     try {
       await startGoogleSignIn();
     } catch {

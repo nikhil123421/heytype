@@ -105,7 +105,15 @@ export async function startStack(opts = {}) {
     );
     children.push(backend);
 
-    const feEnv = { ...base, VITE_API_BASE_URL: apiUrl, VITE_SOCKET_URL: apiUrl };
+    const feEnv = {
+      ...base,
+      VITE_API_BASE_URL: apiUrl,
+      VITE_SOCKET_URL: apiUrl,
+      // E2E tests run without Supabase configured (guest.spec.ts checks the disabled state).
+      VITE_SUPABASE_URL: '',
+      VITE_SUPABASE_PUBLISHABLE_KEY: '',
+      VITE_SUPABASE_ANON_KEY: '',
+    };
     const vite = path.join(FRONTEND_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
     let frontend;
     if (mode === 'preview') {

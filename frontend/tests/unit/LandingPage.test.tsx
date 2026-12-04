@@ -5,6 +5,12 @@ const mm = vi.hoisted(() => ({ findMatch: vi.fn() }));
 const client = vi.hoisted(() => ({ createRoom: vi.fn(), joinRoom: vi.fn(), startAiMatch: vi.fn() }));
 vi.mock('../../src/realtime/matchmaking', () => ({ findMatch: mm.findMatch }));
 vi.mock('../../src/realtime/socket', () => ({ getSocketClient: () => client }));
+vi.mock('../../src/auth/supabase', () => ({
+  supabase: null,
+  googleEnabled: false,
+  startGoogleSignIn: vi.fn(),
+  supabaseSignOut: vi.fn(),
+}));
 
 import LandingPage from '../../src/pages/LandingPage';
 import { resetNav, useNavStore } from '../../src/state/nav';

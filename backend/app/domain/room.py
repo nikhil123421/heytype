@@ -285,7 +285,7 @@ class Room:
             match = self.current_match
             assert match is not None
             if match.players[player_id].status == "ACTIVE":
-                mark_dnf(match, player_id)
+                mark_dnf(match, player_id, now)
                 result.marked_dnf = True
         del self.members[member.player_id]
         self.last_active_at = now
@@ -417,12 +417,14 @@ class Room:
         self.last_active_at = now
         return match
 
-    def close_current_match(self, disconnected: Collection[PlayerId] = ()) -> Match:
+    def close_current_match(
+        self, disconnected: Collection[PlayerId] = (), now: Optional[float] = None
+    ) -> Match:
         """RACING -> FINISHED; record the id as closed (Req 9.7, 9.12)."""
         match = self.current_match
         if self.state is not RoomState.RACING or match is None:
             raise InvalidRoomState()
-        close_timed_match(match, disconnected)
+        close_timed_match(match, disconnected, now)
         self._transition(RoomState.FINISHED)
         self.closed_match_ids.add(match.match_id)
         return match

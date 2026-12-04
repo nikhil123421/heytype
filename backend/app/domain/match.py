@@ -14,7 +14,7 @@ from app.domain.errors import DomainError, IllegalTransition
 from app.domain.power_engine import Effect, Ward
 from app.domain.rate_limit import TokenBucketState
 from app.domain import ranking
-from app.domain.typing_engine import PlayerTypingState, resolve_prefix
+from app.domain.typing_engine import PlayerTypingState, buffer_net_wpm, resolve_prefix
 
 PlayerId = str
 MatchId = str
@@ -76,8 +76,10 @@ class MatchPlayerState:
     last_power_activation_at: Optional[float] = None
     seen_activation_request_ids: dict[str, Any] = field(default_factory=dict)
     joined_at: float = 0.0  # Room join time, used for DNF tie-break (Req 9.10)
-    # Correct_Chars at the instant the player became DNF (Req 43.11).
+    # Correct_Chars and Net WPM at the instant the player became DNF (Req 43.11).
     dnf_correct_chars: Optional[int] = None
+    dnf_elapsed_seconds: Optional[float] = None
+    dnf_wpm: Optional[float] = None
 
 
 @dataclass
@@ -154,12 +156,28 @@ def cancel_match(match: Match) -> None:
     transition_match(match, MatchState.CANCELLED)
 
 
-def mark_dnf(match: Match, player_id: PlayerId) -> None:
+def _freeze_dnf_stats(match: Match, player: MatchPlayerState, now: Optional[float]) -> None:
+    player.dnf_correct_chars = _correct_chars(match, player)
+    if now is not None and match.start_time is not None:
+        elapsed = max(0.0, now - match.start_time)
+        if match.duration_seconds:
+            elapsed = min(elapsed, float(match.duration_seconds))
+        player.dnf_elapsed_seconds = elapsed
+        player.dnf_wpm = buffer_net_wpm(
+            player.typing.typed_buffer,
+            match.passage_text,
+            elapsed,
+            player.shifted_positions,
+            min_elapsed=1.0,
+        )
+
+
+def mark_dnf(match: Match, player_id: PlayerId, now: Optional[float] = None) -> None:
     """Mark an Active player DNF (leave, grace expiry). Progress is preserved."""
     _require_open_racing(match)
     player = match.players[player_id]
     if player.status == "ACTIVE":
-        player.dnf_correct_chars = _correct_chars(match, player)
+        _freeze_dnf_stats(match, player, now)
         player.status = "DNF"
         player.active_effects.clear()
         player.ward = None
@@ -190,7 +208,7 @@ def _correct_chars(match: Match, player: MatchPlayerState) -> int:
 
 
 def close_timed_match(
-    match: Match, disconnected: Collection[PlayerId] = ()
+    match: Match, disconnected: Collection[PlayerId] = (), now: Optional[float] = None
 ) -> list[ranking.RankedPlayer]:
     """Close a timed Match (Req 43.5, 43.11, 43.13, 43.14, 23.9, 9.12).
 
@@ -211,7 +229,7 @@ def close_timed_match(
         if p.status != "ACTIVE":
             continue
         if pid in disconnected:
-            p.dnf_correct_chars = _correct_chars(match, p)
+            _freeze_dnf_stats(match, p, now)
             p.status = "DNF"
         else:
             p.status = "FINISHED"
@@ -242,11 +260,12 @@ def close_timed_match(
     ranked = ranking.rank_timed(full, dnf)
 
     present = sum(1 for p in match.players.values() if p.present_at_start)
+    has_forfeit = bool(dnf)
     match.winner_id = None
     if present >= 2 and full:
         top = ranked[0]
         top_chars = next(e.correct_chars for e in full if e.player_id == top.player_id)
-        if top.result == "FINISHED" and top_chars > 0:
+        if top.result == "FINISHED" and (top_chars > 0 or has_forfeit):
             match.winner_id = top.player_id
 
     transition_match(match, MatchState.FINISHED)

@@ -211,3 +211,16 @@ def test_google_disabled_returns_503(monkeypatch):
     c, _, _ = make_client(monkeypatch, google=False)
     r = post(c, "anything")
     assert r.status_code == 503 and r.json()["error_code"] == "unavailable"
+
+
+def test_minor_clock_skew_accepted(monkeypatch):
+    c, _, _ = make_client(monkeypatch)
+    now = int(time.time())
+    token = jwt.encode(
+        {"sub": str(uuid.uuid4()), "aud": "authenticated", "iss": ISSUER, "iat": now + 5, "nbf": now + 5, "exp": now + 600},
+        KEY,
+        algorithm="ES256",
+        headers={"kid": KID},
+    )
+    r = post(c, token)
+    assert r.status_code == 200 and r.json() == {"needs_username": True}

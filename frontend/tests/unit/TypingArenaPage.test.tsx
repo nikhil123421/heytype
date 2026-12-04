@@ -243,4 +243,28 @@ describe('TypingArenaPage', () => {
     render(<TypingArenaPage />);
     expect(screen.queryByTestId('focus-hint')).toBeNull();
   });
+
+  it('shows exit button only in vs-AI matches (countdown and racing), never in vs-player matches', () => {
+    seed({ countdownDeadline: 1_003_000, startTime: null }, 0, 'COUNTDOWN');
+    const { unmount } = render(<TypingArenaPage />);
+    expect(screen.queryByRole('button', { name: /exit match|leave room/i })).toBeNull();
+    unmount();
+
+    seed();
+    const { unmount: unmount2 } = render(<TypingArenaPage />);
+    expect(screen.queryByRole('button', { name: /exit match|leave room/i })).toBeNull();
+    unmount2();
+
+    useAppStore.setState({
+      session: { ...initialSession(), playerId: 'p1', username: 'me' },
+      room: { roomCode: 'AI1234', roomState: 'RACING', members, currentMatchId: 'm1', matchmade: false, mode: 'AI', aiDifficulty: 'EASY' },
+      match: { ...initialMatch(), matchId: 'm1', matchState: 'RACING', passageText: 'abc', startTime: Date.now() },
+      connection: { ...initialConnection(), status: 'connected', clockOffsetMs: 0 },
+    });
+    render(<TypingArenaPage />);
+    const btn = screen.getByRole('button', { name: 'Exit match' });
+    expect(btn).toBeVisible();
+    fireEvent.click(btn);
+    expect(mockClient.leaveRoom).toHaveBeenCalledTimes(1);
+  });
 });

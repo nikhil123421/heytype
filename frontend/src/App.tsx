@@ -8,9 +8,9 @@
  * - session, no Room:     landing with options (31.3) or the screen the
  *                         Player opened (create/join, shop, statistics)
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { logout, restoreSession } from './api/auth';
-import { resumeGoogleSession, usePendingGoogle } from './auth/googleFlow';
+import { checkOAuthUrlError, resumeGoogleSession, usePendingGoogle } from './auth/googleFlow';
 import { supabase } from './auth/supabase';
 import { app } from './copy';
 import { useClockOffset } from './hooks/useClockOffset';
@@ -57,16 +57,19 @@ function AppScreens() {
   const go = useNavStore((s) => s.go);
   const roomState = useAppStore((s) => s.room.roomState);
   const pendingGoogle = usePendingGoogle((s) => s.accessToken !== null);
+  const bootSettled = useRef(false);
 
   // Token restore (Req 1.4, 1.5). An invalid token is cleared by restoreSession.
   useEffect(() => {
     let alive = true;
+    checkOAuthUrlError();
     restoreSession()
       .catch(() => null)
       .then(async (profile) => {
         if (!profile) await resumeGoogleSession();
       })
       .finally(() => {
+        bootSettled.current = true;
         if (alive) setRestored(true);
       });
     return () => {
@@ -74,11 +77,18 @@ function AppScreens() {
     };
   }, []);
 
-  // Returning from Google: the Supabase session arrives after the first render.
+  // Returning from Google: the Supabase session may arrive after the first render.
   useEffect(() => {
     if (!supabase) return;
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_IN' && useAppStore.getState().session.playerId === null) void resumeGoogleSession();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
+        bootSettled.current &&
+        useAppStore.getState().session.playerId === null &&
+        session?.access_token
+      ) {
+        void resumeGoogleSession(session.access_token);
+      }
     });
     return () => data.subscription.unsubscribe();
   }, []);

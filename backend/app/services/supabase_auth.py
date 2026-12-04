@@ -56,6 +56,7 @@ class SupabaseVerifier:
                 algorithms=algorithms,
                 audience="authenticated",
                 issuer=self._issuer,
+                leeway=30,
                 options={"require": ["exp", "sub", "iss", "aud"]},
             )
             return UUID(str(claims["sub"]))
@@ -64,7 +65,8 @@ class SupabaseVerifier:
         except jwt.PyJWKClientConnectionError:
             logger.warning("could not fetch the Supabase JWKS")
             raise InvalidGoogleToken() from None
-        except (jwt.PyJWTError, ValueError, KeyError):
+        except (jwt.PyJWTError, ValueError, KeyError) as exc:
+            logger.warning("invalid Google token (%s)", type(exc).__name__)
             raise InvalidGoogleToken() from None
 
     async def verify(self, token: Optional[str]) -> UUID:

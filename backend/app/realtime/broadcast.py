@@ -84,13 +84,21 @@ def player_progress_view(
         prefix = typing_engine.resolve_prefix(p.typing, passage)
     if match.start_time is not None:
         elapsed = max(0.0, now - match.start_time)
+        if match.duration_seconds:
+            elapsed = min(elapsed, float(match.duration_seconds))
     else:
         elapsed = 0.0
+    if p.status == "DNF" and p.dnf_wpm is not None:
+        wpm_val = p.dnf_wpm
+    else:
+        wpm_val = typing_engine.buffer_net_wpm(
+            p.typing.typed_buffer, passage, elapsed, p.shifted_positions
+        )
     view: dict[str, Any] = {
         "player_id": player_id,
         "correct_chars": prefix,
         "progress": typing_engine.progress_percent(prefix, len(passage)),
-        "wpm": typing_engine.wpm(prefix, elapsed),
+        "wpm": wpm_val,
         "accuracy": typing_engine.accuracy_percent(
             p.typing.counted_correct, p.typing.counted_total
         ),

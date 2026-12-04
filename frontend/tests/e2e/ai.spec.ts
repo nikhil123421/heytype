@@ -43,6 +43,7 @@ test('guest plays vs AI Easy to results, then rematches', async ({ page, thirdPa
 
   await expect(page.getByTestId('countdown')).toBeHidden({ timeout: 20_000 });
   await expect(page.getByTestId('app-shell')).toHaveAttribute('data-racing', 'true');
+  await expect(page.getByRole('button', { name: 'Exit match' })).toBeVisible();
   await typeSome(page, 24);
   await expect(page.getByTestId('local-chars')).not.toHaveText('0');
 
@@ -56,11 +57,13 @@ test('guest plays vs AI Easy to results, then rematches', async ({ page, thirdPa
   expect(earned).toBeLessThanOrEqual(14);
   await screenshotAtViewports(page, 'ai-results', { fullPage: true });
 
-  // Rematch replays the same level.
+  // Rematch replays the same level; Exit match returns to the start screen.
   await page.getByRole('button', { name: 'Rematch' }).click();
   await expect(page.getByTestId('countdown')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('vs-machine')).toContainText('EASY');
   await expect(page.getByTestId('bot-tag')).toBeVisible();
+  await page.getByRole('button', { name: 'Exit match' }).click();
+  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
 
   expect(pageErrors, 'uncaught page errors').toEqual([]);
   expect(thirdParty.external, 'third-party requests').toEqual([]);

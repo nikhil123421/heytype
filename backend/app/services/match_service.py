@@ -467,7 +467,7 @@ class MatchService:
         disconnected = [
             pid for pid, m in room.members.items() if m.disconnect_grace_deadline is not None
         ]
-        room.close_current_match(disconnected)  # freezes results (Req 9.12)
+        room.close_current_match(disconnected, ctx.now)  # freezes results (Req 9.12)
         await self.emit_ended_effects(room.room_code, before, match)
         ranked = rank_match(match)
         logger.info(
@@ -478,7 +478,7 @@ class MatchService:
             match, ranked, ctx.runtime.last_accept_elapsed,
             ctx.now, self._wall_clock(),
         )
-        payload = results_payload(match, ranked, ctx.runtime.last_accept_elapsed)
+        payload = results_payload(match, ranked, ctx.runtime.last_accept_elapsed, ctx.now)
         if match.winner_id is not None:  # Req 43.13: before match_results
             await self._emit(
                 room.room_code, "winner_declared", broadcast.winner_declared_view(match.winner_id)
@@ -555,6 +555,27 @@ def _player_correct_chars(match: Match, pid: str) -> int:
     return typing_engine.resolve_prefix(p.typing, match.passage_text)
 
 
+def _effective_match_duration(match: Match, now: Optional[float]) -> float:
+    configured = float(match.duration_seconds or 0)
+    if now is not None and match.start_time is not None:
+        elapsed = max(0.0, now - match.start_time)
+        return min(configured, elapsed) if configured > 0 else elapsed
+    return configured
+
+
+def _player_net_wpm(match: Match, pid: str, duration: float) -> float:
+    p = match.players[pid]
+    if p.status == "DNF" and p.dnf_wpm is not None:
+        return p.dnf_wpm
+    return typing_engine.buffer_net_wpm(
+        p.typing.typed_buffer,
+        match.passage_text,
+        duration,
+        p.shifted_positions,
+        min_elapsed=0.0,
+    )
+
+
 def build_closed_result(
     match: Match,
     ranked: Sequence[ranking.RankedPlayer],
@@ -564,12 +585,15 @@ def build_closed_result(
 ) -> TimedClosedMatchResult:
     """Map the closed timed Match to the economy dataclasses (exact integer counts)."""
     started_at = closed_at - timedelta(seconds=max(0.0, now - (match.start_time or now)))
+    effective_duration = _effective_match_duration(match, now)
+    has_dnf = any(r.result == "DNF" for r in ranked)
     players = []
     guest_players = []
     for r in ranked:
         if is_bot_id(r.player_id):  # a bot is not a DB player: only the broadcast carries its row
             continue
         p = match.players[r.player_id]
+        player_wpm = _player_net_wpm(match, r.player_id, effective_duration)
         if is_guest_id(r.player_id):  # a guest is in-memory only: rewarded there, never persisted
             guest_players.append(TimedPlayerMatchResult(
                 player_id=r.player_id,  # type: ignore[arg-type]  # "guest-<uuid>" string
@@ -580,6 +604,7 @@ def build_closed_result(
                 counted_total=p.typing.counted_total,
                 present_at_start=p.present_at_start,
                 elapsed_typing_seconds=last_accept.get(r.player_id),
+                net_wpm=player_wpm,
             ))
             continue
         players.append(TimedPlayerMatchResult(
@@ -591,6 +616,7 @@ def build_closed_result(
             counted_total=p.typing.counted_total,
             present_at_start=p.present_at_start,
             elapsed_typing_seconds=last_accept.get(r.player_id),
+            net_wpm=player_wpm,
         ))
     return TimedClosedMatchResult(
         match_id=UUID(match.match_id),
@@ -611,20 +637,24 @@ def build_closed_result(
         players=players,
         mode=getattr(match, "mode", "MULTIPLAYER"),
         ai_difficulty=getattr(match, "ai_difficulty", None),
+        has_dnf=has_dnf,
     )
 
 
 def results_payload(
-    match: Match, ranked: Sequence[ranking.RankedPlayer], last_accept: dict[str, float]
+    match: Match,
+    ranked: Sequence[ranking.RankedPlayer],
+    last_accept: dict[str, float],
+    now: Optional[float] = None,
 ) -> dict[str, Any]:
     n = len(match.passage_text)
-    duration = float(match.duration_seconds or 0)
+    duration = _effective_match_duration(match, now)
     rows = []
     for r in ranked:
         p = match.players[r.player_id]
         bot = is_bot_id(r.player_id)
         chars = _player_correct_chars(match, r.player_id)
-        score = typing_engine.net_wpm(chars, duration)  # Req 43.9
+        score = _player_net_wpm(match, r.player_id, duration)
         rows.append({
             "player_id": r.player_id,
             "rank": r.rank,

@@ -128,5 +128,16 @@ def test_dnf_preserves_progress():
     m = racing()
     p = m.players["p1"]
     p.typing = type(p.typing)(peak_progress=0.4)
-    mark_dnf(m, "p1")
+    mark_dnf(m, "p1", now=130.0)
     assert p.status == "DNF" and p.typing.peak_progress == 0.4
+    assert p.dnf_elapsed_seconds == 30.0
+    assert p.dnf_wpm == 0.0
+
+
+def test_forfeit_declares_staying_player_winner_even_with_zero_chars():
+    m = racing(2)
+    mark_dnf(m, "p0", now=105.0)
+    ranked = close_timed_match(m, now=220.0)
+    assert ranked[0].player_id == "p1" and ranked[0].result == "FINISHED"
+    assert ranked[1].player_id == "p0" and ranked[1].result == "DNF"
+    assert m.winner_id == "p1"

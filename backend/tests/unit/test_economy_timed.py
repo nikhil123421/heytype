@@ -68,3 +68,20 @@ def test_cap_ordering_unchanged():
     out = apply_caps_in_order({"participation": 10, "win": 25, "accuracy_bonus": 15}, 90, 100)
     assert [(c.reward_type, c.granted, c.capped) for c in out] == [
         ("participation", 10, False), ("win", 0, True), ("accuracy_bonus", 0, True)]
+
+
+def test_early_exit_forfeit_awards_opponent_even_below_min_wpm():
+    # Opponent ("a") exited early (DNF); staying player ("b") typed < 100 chars (0 or 10)
+    r = ents([T("a", 50, result="DNF"), T("b", 10, cc=10, ct=10)], "b")
+    assert r == {("b", "participation"): 40, ("b", "win"): 120, ("b", "accuracy_bonus"): 40}
+    # Cross-account-type (registered vs guest) via has_dnf=True
+    out = compute_timed_entitlements(
+        TimedMatchResultView([T("b", 0, cc=0, ct=0)], has_dnf=True),
+        "b",
+        TABLE,
+    )
+    assert {(e.player_id, e.reward_type): e.requested_amount for e in out} == {
+        ("b", "participation"): 40,
+        ("b", "win"): 120,
+        ("b", "accuracy_bonus"): 40,
+    }

@@ -49,11 +49,13 @@ class TimedPlayerResult:
     total_counted: int
     result: Literal["FINISHED", "DNF"]
     present_at_start: bool = True
+    net_wpm: Optional[float] = None
 
 
 @dataclass(frozen=True)
 class TimedMatchResultView:
     players: Sequence[TimedPlayerResult]
+    has_dnf: bool = False
 
 
 def meets_min_score(correct_chars: int, match_duration_s: float, reward_min_wpm: int) -> bool:
@@ -70,18 +72,24 @@ def compute_timed_entitlements(
 ) -> list[RewardEntitlement]:
     """Timed reward entitlements (Req 43.15, 43.16).
 
-    Only FINISHED players present at Start_Time who meet the minimum score
-    qualify (DNF is excluded). Qualifiers get participation; the Winner gets
-    win if qualified; qualifiers with exact Accuracy >= threshold get the
-    accuracy bonus. Nobody qualifying yields no entitlements.
+    Only FINISHED players present at Start_Time qualify (DNF is excluded).
+    Normally players must meet ``reward_min_wpm``; when an opponent exited early
+    (forfeit / DNF), staying FINISHED players qualify regardless of min WPM.
     """
     acc_pct = reward_table["accuracy_threshold_pct"]
+    has_forfeit = match_result.has_dnf or any(p.result == "DNF" for p in match_result.players)
     out: list[RewardEntitlement] = []
     for p in match_result.players:
         if p.result != "FINISHED" or not p.present_at_start:
             continue
-        if not meets_min_score(p.correct_chars, match_duration_s, reward_min_wpm):
-            continue
+        if not has_forfeit:
+            qualified = (
+                p.net_wpm >= reward_min_wpm
+                if p.net_wpm is not None
+                else meets_min_score(p.correct_chars, match_duration_s, reward_min_wpm)
+            )
+            if not qualified:
+                continue
         types: list[RewardType] = ["participation"]
         if p.player_id == winner_id:
             types.append("win")

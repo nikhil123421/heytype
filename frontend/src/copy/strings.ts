@@ -373,6 +373,7 @@ export const hud = {
   ended: 'Race over',
   waiting: 'Waiting',
   countdownLabel: 'Keys unlock in',
+  exitAi: 'Exit match',
 } as const;
 
 /** The Armory (key cabinet). Power names, descriptions and categories come from the server. */

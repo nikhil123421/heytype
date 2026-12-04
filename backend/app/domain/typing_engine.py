@@ -348,6 +348,54 @@ def compact_buffer_fields(
     }
 
 
+def count_uncorrected_errors(
+    buffer: Sequence[TypedEntry], passage: str, shifted: Collection[int] = NO_SHIFT
+) -> int:
+    """Count entries in ``buffer`` that do not match the Expected_Character (including phantoms)."""
+    errors = 0
+    for i, entry in enumerate(buffer):
+        if (
+            i >= len(passage)
+            or entry.kind != "char"
+            or entry.char != expected_char(passage, i, shifted)
+        ):
+            errors += 1
+    return errors
+
+
+def buffer_net_wpm_unrounded(
+    buffer: Sequence[TypedEntry],
+    passage: str,
+    elapsed_seconds: float,
+    shifted: Collection[int] = NO_SHIFT,
+    *,
+    min_elapsed: float = 1.0,
+) -> float:
+    """Standard typing-race Net WPM: max(0, ((len(buffer) / 5) - uncorrected_errors) / (elapsed_s / 60))."""
+    if elapsed_seconds <= 0 or elapsed_seconds < min_elapsed:
+        return 0.0
+    gross_words = len(buffer) / 5.0
+    errors = count_uncorrected_errors(buffer, passage, shifted)
+    return max(0.0, (gross_words - errors) / (elapsed_seconds / 60.0))
+
+
+def buffer_net_wpm(
+    buffer: Sequence[TypedEntry],
+    passage: str,
+    elapsed_seconds: float,
+    shifted: Collection[int] = NO_SHIFT,
+    *,
+    min_elapsed: float = 1.0,
+) -> float:
+    """Standard Net WPM rounded to one decimal."""
+    return round(
+        buffer_net_wpm_unrounded(
+            buffer, passage, elapsed_seconds, shifted, min_elapsed=min_elapsed
+        ),
+        1,
+    )
+
+
 def net_wpm_unrounded(correct_chars: int, duration_s: float) -> float:
     """Net_Score = (Correct_Chars / 5) / (duration_s / 60), unrounded (Req 43.9)."""
     if duration_s <= 0:

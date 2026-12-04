@@ -131,6 +131,7 @@ class TimedPlayerMatchResult:
     counted_total: int
     present_at_start: bool = True
     elapsed_typing_seconds: float | None = None
+    net_wpm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -157,6 +158,7 @@ class TimedClosedMatchResult:
     # in memory from the same entitlement rules. ``guest_winner_id`` is set if a guest won.
     guest_players: Sequence[TimedPlayerMatchResult] = ()
     guest_winner_id: str | None = None
+    has_dnf: bool = False
 
     @property
     def passage_id(self) -> str:
@@ -191,9 +193,11 @@ def build_timed_match_rows(
                 total_counted=p.counted_total,
                 result="FINISHED" if p.result == "FINISHED" else "DNF",
                 present_at_start=p.present_at_start,
+                net_wpm=p.net_wpm,
             )
             for p in result.players
-        ]
+        ],
+        has_dnf=result.has_dnf,
     )
     winner = str(result.winner_id) if result.winner_id is not None else None
     granted: dict[str, list[str]] = {}
@@ -207,7 +211,7 @@ def build_timed_match_rows(
         accuracy = 100.0 if p.counted_total == 0 else 100 * p.counted_correct / p.counted_total
         wpm = None
         if p.result == "FINISHED" and result.duration_seconds > 0:
-            wpm = round(p.correct_chars / 5 / (result.duration_seconds / 60), 1)
+            wpm = p.net_wpm if p.net_wpm is not None else round(p.correct_chars / 5 / (result.duration_seconds / 60), 1)
         progress = (
             min(100.0, 100 * p.correct_chars / result.stream_length) if result.stream_length > 0 else 0.0
         )
@@ -433,9 +437,11 @@ class EconomyService:
                     total_counted=p.counted_total,
                     result="FINISHED" if p.result == "FINISHED" else "DNF",
                     present_at_start=p.present_at_start,
+                    net_wpm=p.net_wpm,
                 )
                 for p in result.guest_players
-            ]
+            ],
+            has_dnf=result.has_dnf,
         )
         requests: dict[str, list[str]] = {}
         for ent in economy.compute_timed_entitlements(

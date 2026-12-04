@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { layoutStream, windowRange, WINDOW_LINES } from '../../src/components/arena/layoutStream';
-import { liveWpm } from '../../src/components/arena/LocalStats';
+import { countBufferStats, liveNetWpm, liveWpm } from '../../src/components/arena/LocalStats';
 import { laneFillPercent, leaderCharsOf } from '../../src/components/arena/OpponentProgressLane';
 import PassageDisplay from '../../src/components/arena/PassageDisplay';
 import RaceTimer, { formatClock, LOW_TIME_MS, remainingMatchMs, resolveDeadlineMs } from '../../src/components/arena/RaceTimer';
@@ -144,5 +144,11 @@ describe('lanes and local stats helpers', () => {
     expect(liveWpm(100, 0, 60_000, 0, 120)).toBe(20);
     expect(liveWpm(100, 0, 600_000, 0, 120)).toBe(10);
     expect(liveWpm(100, 0, 500, 0, 120)).toBe(0);
+    // Standard Net WPM penalizes uncorrected errors without collapsing to prefix-only
+    const passage = 'the quick brown fox jumps over';
+    const buf: TypedBuffer = Array.from(passage.slice(0, 25), (c, i) => (i === 4 ? { c: 'x' } : { c }));
+    expect(countBufferStats(buf, passage)).toEqual({ typedChars: 25, uncorrectedErrors: 1 });
+    expect(liveNetWpm(25, 1, 0, 30_000, 0, 120)).toBe(8);
+    expect(liveNetWpm(25, 25, 0, 30_000, 0, 120)).toBe(0);
   });
 });

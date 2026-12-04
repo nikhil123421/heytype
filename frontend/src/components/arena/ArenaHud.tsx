@@ -62,22 +62,22 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
         {status.label}
       </p>
       {!racing && (
-        <>
-          {mode === 'AI' && level ? (
-            <p data-testid="vs-machine" className="font-mono text-xs text-ash">
-              {ai.vs.replace('{level}', ai.levels[level].toUpperCase())}
-            </p>
-          ) : (
-            <p className="font-mono text-xs text-ash">Room {roomCode}</p>
-          )}
-          <button
-            type="button"
-            onClick={onLeave}
-            className="t-fast rounded border border-maroon px-3 py-1.5 text-sm text-ash hover:border-bone hover:text-bone"
-          >
-            Leave room
-          </button>
-        </>
+        mode === 'AI' && level ? (
+          <p data-testid="vs-machine" className="font-mono text-xs text-ash">
+            {ai.vs.replace('{level}', ai.levels[level].toUpperCase())}
+          </p>
+        ) : (
+          <p className="font-mono text-xs text-ash">Room {roomCode}</p>
+        )
+      )}
+      {mode === 'AI' && (
+        <button
+          type="button"
+          onClick={onLeave}
+          className="t-fast rounded border border-maroon px-3 py-1.5 text-sm text-ash hover:border-bone hover:text-bone"
+        >
+          {hud.exitAi}
+        </button>
       )}
       <RaceTimer deadlineTime={deadlineTime} startTime={startTime} durationSeconds={durationSeconds} offsetMs={offset} />
     </header>

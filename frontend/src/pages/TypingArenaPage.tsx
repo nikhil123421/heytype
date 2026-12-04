@@ -104,7 +104,7 @@ export default function TypingArenaPage() {
       <EffectStateCue />
 
       <div className="mx-auto w-full max-w-5xl px-1">
-        <LocalStats />
+        <LocalStats buffer={session.displayed} passage={session.passage} />
       </div>
 
       <EffectsList />

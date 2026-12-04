@@ -181,6 +181,7 @@ async function bootIntoCountdown() {
   render(<App />);
   await screen.findByRole('button', { name: 'FIND MATCH' }, { timeout: 15000 });
   vi.useFakeTimers();
+  useAppStore.getState().setClockOffset(0);
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: 'FIND MATCH' }));
     await vi.advanceTimersByTimeAsync(0);
