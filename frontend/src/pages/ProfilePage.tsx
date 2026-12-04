@@ -10,7 +10,6 @@ import GuestNotice from '../components/auth/GuestNotice';
 import InventoryList from '../components/profile/InventoryList';
 import SignOutPanel from '../components/profile/SignOutPanel';
 import { useNavStore } from '../state/nav';
-import { usePrefsStore } from '../state/prefs';
 import { useAppStore } from '../state/store';
 import { validateUsername } from '../validation';
 
@@ -32,8 +31,6 @@ export default function ProfilePage() {
   const [nextName, setNextName] = useState(username ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
   const setSession = useAppStore((s) => s.setSession);
-  const jumpscares = usePrefsStore((s) => s.jumpscares);
-  const cycleJumpscares = usePrefsStore((s) => s.cycleJumpscares);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -112,21 +109,6 @@ export default function ProfilePage() {
             Temporary guest name for this session — sign in with Google to save permanently.
           </p>
         )}
-      </section>
-
-      <section aria-label="Jumpscare intensity" className="flex items-center justify-between gap-3 border border-maroon bg-surface2/50 p-4">
-        <div>
-          <p className="text-xs uppercase tracking-widest text-ash">Jumpscares</p>
-          <p className="text-sm text-ash">Control visual intensity of Nightmare powers.</p>
-        </div>
-        <button
-          type="button"
-          data-testid="jumpscare-toggle"
-          onClick={cycleJumpscares}
-          className="border border-maroon px-3 py-2 font-mono text-xs uppercase tracking-wider text-bone hover:border-bone"
-        >
-          Jumpscares: {jumpscares}
-        </button>
       </section>
       {loading && (
         <p role="status" className="text-ash">

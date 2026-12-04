@@ -135,82 +135,94 @@ export function playSfx(kind: SfxKind): void {
 
 let gpTimer: number | null = null;
 let gpMaster: GainNode | null = null;
-let gpOscLow: OscillatorNode | null = null;
-let gpOscDissonant: OscillatorNode | null = null;
 let gpStopTimeout: number | null = null;
 
-/** Tense, low-intensity rhythmic horror drone + muted pulse (500 ms fade-in). */
+function playClockBeat(ac: AudioContext, dest: AudioNode, tock: boolean): void {
+  const t = ac.currentTime;
+  // Mechanical clock escapement click (bandpassed noise transient)
+  const click = ac.createBufferSource();
+  click.buffer = getNoiseBuffer(ac);
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = tock ? 980 : 1480;
+  bp.Q.value = 4.2;
+  const cg = ac.createGain();
+  cg.gain.setValueAtTime(0.0001, t);
+  cg.gain.linearRampToValueAtTime(tock ? 0.14 : 0.17, t + 0.004);
+  cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.042);
+  click.connect(bp);
+  bp.connect(cg);
+  cg.connect(dest);
+  click.start(t);
+  click.stop(t + 0.05);
+
+  // Hollow wooden/brass grandfather clock cabinet resonance
+  const body = ac.createOscillator();
+  const bg = ac.createGain();
+  body.type = 'triangle';
+  body.frequency.setValueAtTime(tock ? 145 : 210, t);
+  body.frequency.exponentialRampToValueAtTime(tock ? 78 : 108, t + 0.09);
+  bg.gain.setValueAtTime(0.0001, t);
+  bg.gain.linearRampToValueAtTime(tock ? 0.09 : 0.08, t + 0.005);
+  bg.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+  body.connect(bg);
+  bg.connect(dest);
+  body.start(t);
+  body.stop(t + 0.12);
+
+  // Faint cold pendulum metallic shimmer
+  const ring = ac.createOscillator();
+  const rg = ac.createGain();
+  ring.type = 'sine';
+  ring.frequency.value = tock ? 466.16 : 622.25;
+  rg.gain.setValueAtTime(0.0001, t);
+  rg.gain.linearRampToValueAtTime(0.015, t + 0.008);
+  rg.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  ring.connect(rg);
+  rg.connect(dest);
+  ring.start(t);
+  ring.stop(t + 0.24);
+}
+
+/** 1 Hz horror grandfather-clock tick-tock matched to the 1-second timer, with ~500 ms fade-in. */
 export function startGameplayLoop(): void {
   if (gpStopTimeout !== null) {
     clearTimeout(gpStopTimeout);
     gpStopTimeout = null;
   }
-  if (gpOscLow || useMusicStore.getState().muted) return;
+  if (gpTimer !== null || useMusicStore.getState().muted) return;
   const ac = getAudioContext();
   if (!ac) return;
 
   const master = ac.createGain();
   master.gain.setValueAtTime(0.0001, ac.currentTime);
-  master.gain.linearRampToValueAtTime(0.055, ac.currentTime + 0.5);
-
-  const flt = ac.createBiquadFilter();
-  flt.type = 'lowpass';
-  flt.frequency.value = 180;
-  flt.connect(master);
+  master.gain.linearRampToValueAtTime(0.85, ac.currentTime + 0.5);
   master.connect(ac.destination);
-
-  const osc1 = ac.createOscillator();
-  osc1.type = 'sawtooth';
-  osc1.frequency.value = 55; // A1 sub pulse
-  osc1.connect(flt);
-
-  const osc2 = ac.createOscillator();
-  osc2.type = 'triangle';
-  osc2.frequency.value = 58.27; // Bb1 minor-2nd tension
-  const g2 = ac.createGain();
-  g2.gain.value = 0.45;
-  osc2.connect(g2);
-  g2.connect(flt);
-
-  osc1.start();
-  osc2.start();
   gpMaster = master;
-  gpOscLow = osc1;
-  gpOscDissonant = osc2;
 
-  let step = 0;
+  let tock = false;
+  playClockBeat(ac, master, tock);
   gpTimer = window.setInterval(() => {
     if (!ctx || !gpMaster) return;
-    const now = ctx.currentTime;
-    step = (step + 1) % 4;
-    if (step === 0 || step === 2) {
-      // Rhythmic muffled heartbeat thump
-      playTone(ctx, 'sine', 68, 40, now, 0.18, 0.045, 160);
-    } else {
-      // Quiet mechanical clockwork tick
-      playNoise(ctx, now, 0.035, 0.012, 950, 3.5);
-    }
-  }, 450);
+    tock = !tock;
+    playClockBeat(ctx, gpMaster, tock);
+  }, 1000);
 }
 
-/** Smooth ~400 ms fade-out and cleanup of the gameplay loop. */
+/** Smooth ~400 ms fade-out and cleanup of the gameplay clock loop. */
 export function stopGameplayLoop(): void {
   if (gpTimer !== null) {
     clearInterval(gpTimer);
     gpTimer = null;
   }
   const master = gpMaster;
-  const osc1 = gpOscLow;
-  const osc2 = gpOscDissonant;
   gpMaster = null;
-  gpOscLow = null;
-  gpOscDissonant = null;
-  if (!osc1 && !osc2) return;
+  if (!master) return;
 
-  if (master && ctx) {
+  if (ctx) {
     try {
       master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(master.gain.value || 0.055, ctx.currentTime);
+      master.gain.setValueAtTime(master.gain.value || 0.85, ctx.currentTime);
       master.gain.linearRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
     } catch {
       /* ignore */
@@ -218,14 +230,10 @@ export function stopGameplayLoop(): void {
   }
   gpStopTimeout = window.setTimeout(() => {
     gpStopTimeout = null;
-    for (const o of [osc1, osc2]) {
-      if (!o) continue;
-      try {
-        o.stop();
-        o.disconnect();
-      } catch {
-        /* ignore */
-      }
+    try {
+      master.disconnect();
+    } catch {
+      /* ignore */
     }
   }, 420);
 }

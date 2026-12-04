@@ -267,7 +267,8 @@ class RoomService:
 
     async def rename_member(self, player_id: str, username: str) -> None:
         """Update member display name inside any active room and broadcast immediately."""
-        room = self.registry.room_for_player(player_id)
+        code = self.registry.room_code_of(player_id)
+        room = self.registry.rooms.get(code) if code else None
         if room is not None and player_id in room.members:
             room.members[player_id].username = username
             await self._broadcast_room(room)
