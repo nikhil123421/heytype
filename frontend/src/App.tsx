@@ -135,7 +135,11 @@ function AppScreens() {
   }, [roomState, go]);
 
   const variant: ShellVariant = playerId === null ? 'guest' : screen === 'arena' ? 'arena' : 'player';
-  const soundMode: SoundMode = screen === 'arena' ? 'gameplay' : (playerId === null || screen === 'landing' || screen === 'lobby') ? 'menu' : 'silent';
+  const onMenuScreen =
+    playerId === null
+      ? view === 'landing'
+      : view === 'landing' && (screen === 'landing' || screen === 'lobby');
+  const soundMode: SoundMode = screen === 'arena' ? 'gameplay' : onMenuScreen ? 'menu' : 'silent';
   return (
     <><Soundtrack mode={soundMode} /><AppShell variant={variant}>{restored ? renderContent() : <Loading />}</AppShell></>
   );

@@ -59,7 +59,7 @@ export default function OpponentProgressLane({ username, player, isLocal, connec
       data-testid="progress-lane"
       data-local={isLocal ? 'true' : 'false'}
       data-leader={isLeader ? 'true' : undefined}
-      className="grid grid-cols-[9rem_1fr_3rem_4.5rem_6rem_14rem] items-center gap-3 px-1 py-0.5 font-mono text-xs"
+      className="grid grid-cols-[minmax(5.5rem,9rem)_1fr_auto_auto] items-center gap-2 px-1 py-0.5 font-mono text-xs sm:grid-cols-[9rem_1fr_3rem_4.5rem_6rem_14rem] sm:gap-3"
     >
       <span className={`truncate ${isLocal ? 'text-bone' : 'text-ash'}`}>
         {username}

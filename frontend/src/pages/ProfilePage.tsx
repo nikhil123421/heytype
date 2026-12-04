@@ -12,6 +12,7 @@ import SignOutPanel from '../components/profile/SignOutPanel';
 import { useNavStore } from '../state/nav';
 import { usePrefsStore } from '../state/prefs';
 import { useAppStore } from '../state/store';
+import { validateUsername } from '../validation';
 
 /**
  * PROFILE (Req 31.12): Username, balance and Inventory from /api/me and
@@ -62,8 +63,14 @@ export default function ProfilePage() {
 
   async function saveName() {
     setNameError(null);
+    const trimmed = nextName.trim();
+    const invalid = validateUsername(trimmed);
+    if (invalid) {
+      setNameError(invalid);
+      return;
+    }
     try {
-      const profile = await renameUsername(nextName.trim());
+      const profile = await renameUsername(trimmed);
       setSession(profile);
       setEditingName(false);
     } catch (e) {
@@ -97,8 +104,13 @@ export default function ProfilePage() {
         ) : (
           <div className="flex items-center justify-between gap-3">
             <div><p className="text-xs uppercase tracking-widest text-ash">Display name</p><p className="font-mono text-bone">{username}</p></div>
-            <button className="border border-maroon px-3 py-2 text-sm text-ash hover:border-bone hover:text-bone" onClick={() => setEditingName(true)}>Change name</button>
+            <button className="border border-maroon px-3 py-2 text-sm text-ash hover:border-bone hover:text-bone" onClick={() => { setNextName(username ?? ''); setNameError(null); setEditingName(true); }}>Change name</button>
           </div>
+        )}
+        {isGuest && (
+          <p className="mt-2 text-xs text-ash">
+            Temporary guest name for this session — sign in with Google to save permanently.
+          </p>
         )}
       </section>
 

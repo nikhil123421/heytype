@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict
 
 from app.api.registration import profile_body
@@ -29,6 +29,7 @@ async def me(
 @router.patch("/api/me/username")
 async def rename_me(
     body: RenameBody,
+    request: Request,
     player: PlayerProfile = Depends(require_player),
     auth=Depends(get_auth_service),
 ) -> dict:
@@ -38,4 +39,11 @@ async def rename_me(
         raise ApiError(400, "invalid_username", exc.rule) from exc
     except UsernameTaken as exc:
         raise ApiError(409, "username_taken", "That username is already taken.") from exc
+    pid = str(profile.player_id)
+    lifecycle = getattr(request.app.state, "lifecycle", None)
+    if lifecycle is not None:
+        lifecycle.update_username(pid, profile.username)
+    rooms = getattr(request.app.state, "room_service", None)
+    if rooms is not None:
+        await rooms.rename_member(pid, profile.username)
     return profile_body(profile, await auth.account_of(profile))

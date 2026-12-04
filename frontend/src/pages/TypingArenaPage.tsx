@@ -63,7 +63,7 @@ export default function TypingArenaPage() {
         e.preventDefault();
         refocusTypingInput();
       }}
-      className={`mx-auto flex ${racing ? 'h-dvh' : 'h-[calc(100dvh-49px)]'} min-w-app max-w-5xl flex-col justify-between gap-2 overflow-hidden px-6 py-2.5`}
+      className={`mx-auto flex ${racing ? 'h-dvh shadow-[inset_0_0_90px_rgba(179,18,31,0.14)]' : 'h-[calc(100dvh-49px)]'} min-w-app max-w-5xl flex-col justify-between gap-2 overflow-hidden px-6 py-2.5`}
     >
       <div className={racing ? 'grid grid-cols-[1fr_auto] items-start gap-4' : 'flex flex-col gap-2'}>
         <ArenaHud onLeave={leave} />
@@ -108,7 +108,6 @@ export default function TypingArenaPage() {
               armedCharacter={fx.armedCharacter}
             />
           </TypingInput>
-          <IncomingPowerCue />
         </EffectOverlay>
         <RibbonStrip side="below" />
       </div>

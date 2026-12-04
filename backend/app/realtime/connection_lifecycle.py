@@ -125,6 +125,11 @@ class ConnectionLifecycle:
         except KeyError:
             raise LookupError("player is not connected") from None
 
+    def update_username(self, player_id: str, username: str) -> None:
+        """Update cached username for a live socket so new rooms reflect renames."""
+        if player_id in self._usernames:
+            self._usernames[player_id] = username
+
     # ----------------------------------------------------------- disconnect
 
     async def on_disconnect(self, player_id: str, sid: str) -> None:

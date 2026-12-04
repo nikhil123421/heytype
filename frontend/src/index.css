@@ -118,6 +118,13 @@
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.05); }
 }
+/* 700 ms power-hit symbol cue: 120 ms enter (17%), 380 ms hold (71%), 200 ms fade-out. */
+@keyframes hex-power-cue {
+  0% { opacity: 0; transform: scale(0.92); }
+  17% { opacity: 1; transform: scale(1); }
+  71% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.02); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

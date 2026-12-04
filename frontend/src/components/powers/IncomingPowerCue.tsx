@@ -54,12 +54,12 @@ export default function IncomingPowerCue() {
       className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
     >
       <div
-        className={`flex items-center gap-2.5 rounded-md border border-blood bg-ink/90 px-4 py-2 text-bone shadow-lg ${
-          reduced ? '' : 'animate-[hex-fade_700ms_ease-out_both]'
+        className={`flex flex-col items-center gap-1 rounded-md border border-blood bg-ink/90 px-4 py-2 text-bone shadow-lg ${
+          reduced ? '' : 'animate-[hex-power-cue_700ms_linear_both]'
         }`}
       >
-        <PowerIcon power={current} className="h-6 w-6 text-blood-text" />
-        <span className="font-mono text-xs uppercase tracking-widest">{POWER_NAMES[current]}</span>
+        <PowerIcon power={current} className="h-7 w-7 text-blood-text" />
+        <span className="font-mono text-xs font-semibold uppercase tracking-widest">{POWER_NAMES[current]}</span>
       </div>
     </div>
   );

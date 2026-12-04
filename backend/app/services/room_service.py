@@ -265,6 +265,13 @@ class RoomService:
         await self._emit(room.room_code, "room_state", broadcast.room_state_view(room), [pa, pb])
         return broadcast.room_state_view(room)
 
+    async def rename_member(self, player_id: str, username: str) -> None:
+        """Update member display name inside any active room and broadcast immediately."""
+        room = self.registry.room_for_player(player_id)
+        if room is not None and player_id in room.members:
+            room.members[player_id].username = username
+            await self._broadcast_room(room)
+
     async def leave_room(self, player_id: str) -> dict[str, Any]:
         return await self._submit(self._code_of(player_id), ROOM_LEAVE, player_id)
 

@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { playSfx } from '../audio/sfx';
 import { getMatches } from '../api/stats';
 import ResultsTable, { CappedMarker } from '../components/results/ResultsTable';
 import { formatDuration } from '../components/results/format';
@@ -23,6 +24,14 @@ export default function MatchResultsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [rematchSent, setRematchSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const playedResult = useRef(false);
+
+  useEffect(() => {
+    if (results && !playedResult.current) {
+      playedResult.current = true;
+      playSfx('result');
+    }
+  }, [results]);
 
   const usernames: Record<string, string> = {};
   for (const m of members) usernames[m.player_id] = m.username;

@@ -393,6 +393,14 @@ export const useAppStore = create<AppState>()((set) => ({
         inventory: { ...profile.inventory },
         loadout: st.session.loadout,
       },
+      room: st.room.members.some((m) => m.player_id === profile.player_id)
+        ? {
+            ...st.room,
+            members: st.room.members.map((m) =>
+              m.player_id === profile.player_id ? { ...m, username: profile.username } : m,
+            ),
+          }
+        : st.room,
     })),
   applyBalances: (b) => set((st) => ({ session: applyBalancesTo(st.session, b) })),
   clearSession: () =>

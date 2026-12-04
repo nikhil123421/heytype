@@ -4,12 +4,11 @@
  */
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
-import { startGameplayLoop, stopGameplayLoop } from '../../audio/sfx';
-import { useNavStore } from '../../state/nav';
-import { currentScreen, useAppStore } from '../../state/store';
+import { getAudioContext, startGameplayLoop, stopGameplayLoop } from '../../audio/sfx';
 import { refocusTypingInput } from '../arena/TypingInput';
 
 const MUTE_KEY = 'hextype.music_muted';
+const MENU_SRC = '/audio/ambient-thriller.mp3';
 const AMBIENT_VOLUME = 0.22;
 export type SoundMode = 'menu' | 'gameplay' | 'silent';
 
@@ -107,32 +106,80 @@ export default function Soundtrack({ mode = 'menu' }: { mode?: SoundMode }) {
   const muted = useMusicStore((s) => s.muted);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const unlocked = useRef(false);
+  const modeRef = useRef(mode);
+  const fadeTimer = useRef<number | null>(null);
+  modeRef.current = mode;
 
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio) return;
-    audio.volume = mode === 'gameplay' ? 0.12 : AMBIENT_VOLUME;
-    audio.playbackRate = mode === 'gameplay' ? 0.82 : 1;
-    audio.muted = muted;
-    if (muted || mode === 'silent') {
-      if (typeof audio.pause === 'function') audio.pause();
-    } else if (unlocked.current) {
-      tryPlay(audio);
+    if (fadeTimer.current !== null) {
+      window.clearInterval(fadeTimer.current);
+      fadeTimer.current = null;
     }
+
+    if (audio) {
+      audio.muted = muted;
+      if (!muted && mode === 'menu') {
+        if (audio.getAttribute('src') !== MENU_SRC) audio.setAttribute('src', MENU_SRC);
+        audio.volume = AMBIENT_VOLUME;
+        if (unlocked.current) tryPlay(audio);
+      } else {
+        // Fade menu track out over ~400 ms, then pause & unload src outside menu.
+        const stopAndUnload = () => {
+          if (typeof audio.pause === 'function') audio.pause();
+          if (mode !== 'menu') {
+            audio.removeAttribute('src');
+            if (typeof audio.load === 'function') audio.load();
+          }
+        };
+        if (typeof audio.paused === 'boolean' && !audio.paused && !muted) {
+          const stepVol = audio.volume / 8;
+          fadeTimer.current = window.setInterval(() => {
+            if (audio.volume > stepVol) {
+              audio.volume = Math.max(0, audio.volume - stepVol);
+            } else {
+              if (fadeTimer.current !== null) window.clearInterval(fadeTimer.current);
+              fadeTimer.current = null;
+              stopAndUnload();
+            }
+          }, 50);
+        } else {
+          stopAndUnload();
+        }
+      }
+    }
+
+    if (!muted && mode === 'gameplay' && unlocked.current) {
+      startGameplayLoop();
+    } else {
+      stopGameplayLoop();
+    }
+
+    return () => {
+      if (fadeTimer.current !== null) {
+        window.clearInterval(fadeTimer.current);
+        fadeTimer.current = null;
+      }
+    };
   }, [muted, mode]);
 
   useEffect(() => {
     const unlock = () => {
       unlocked.current = true;
-      if (!useMusicStore.getState().muted && mode !== 'silent') tryPlay(audioRef.current);
+      getAudioContext();
+      if (useMusicStore.getState().muted) return;
+      const cur = modeRef.current;
+      if (cur === 'menu') tryPlay(audioRef.current);
+      else if (cur === 'gameplay') startGameplayLoop();
     };
     window.addEventListener('pointerdown', unlock, { once: true, passive: true });
     window.addEventListener('keydown', unlock, { once: true, passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
+      stopGameplayLoop();
     };
-  }, [mode]);
+  }, []);
 
-  return <audio ref={audioRef} src="/audio/ambient-thriller.mp3" loop preload="none" aria-hidden="true" />;
+  return <audio ref={audioRef} src={MENU_SRC} loop preload="none" aria-hidden="true" />;
 }

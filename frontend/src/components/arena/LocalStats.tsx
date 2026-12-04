@@ -92,6 +92,8 @@ export default function LocalStats({ buffer, passage }: { buffer?: TypedBuffer; 
   const prefix = useAppStore((s) => s.match.correctPrefixLen);
   const offset = useAppStore((s) => s.connection.clockOffsetMs);
   const racing = useAppStore((s) => s.match.matchState === 'RACING');
+  const members = useAppStore((s) => s.room.members);
+  const players = useAppStore((s) => s.match.players);
 
   const frozen = me?.status === 'FINISHED' || me?.status === 'DNF' || !racing;
   const liveChars = buffer !== undefined && passage !== undefined && (buffer.length > 0 || prefix === 0)
@@ -103,8 +105,14 @@ export default function LocalStats({ buffer, passage }: { buffer?: TypedBuffer; 
   const chars = frozen ? (me?.correctChars ?? prefix) : prefix;
   const accuracy = me?.accuracy ?? 100;
 
+  const opponents = members.filter((m) => m.player_id !== playerId);
+  const maxOpp = opponents.reduce((best, m) => Math.max(best, players[m.player_id]?.correctChars ?? 0), 0);
+  const gap = chars - maxOpp;
+  const gapLabel = opponents.length === 0 ? null : gap > 0 ? `+${gap} ch lead` : gap < 0 ? `${gap} ch behind` : 'Tied';
+  const gapTone = gap > 0 ? 'text-amber' : gap < 0 ? 'text-blood-text' : 'text-ash';
+
   return (
-    <dl data-testid="local-stats" className="flex items-end gap-6 font-mono text-bone">
+    <dl data-testid="local-stats" className="flex flex-wrap items-end gap-6 font-mono text-bone">
       <div>
         <dt className="text-[11px] uppercase tracking-widest text-ash">WPM</dt>
         <dd data-testid="local-wpm" className="text-2xl tabular-nums leading-tight">
@@ -123,6 +131,14 @@ export default function LocalStats({ buffer, passage }: { buffer?: TypedBuffer; 
           {chars}
         </dd>
       </div>
+      {gapLabel && (
+        <div>
+          <dt className="text-[11px] uppercase tracking-widest text-ash">Duel</dt>
+          <dd data-testid="local-gap" className={`text-sm tabular-nums leading-7 ${gapTone}`}>
+            {gapLabel}
+          </dd>
+        </div>
+      )}
     </dl>
   );
 }
