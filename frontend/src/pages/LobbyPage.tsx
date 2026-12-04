@@ -12,7 +12,7 @@ import { selectOwnReady, useAppStore } from '../state/store';
 
 type AnyAck = { ok: boolean; error_code?: string; message?: string };
 
-/** THE FREQUENCY ROOM: the private transmission channel before a race. */
+/** THE WAITING ROOM: the private transmission channel before a race. */
 export default function LobbyPage() {
   const roomCode = useAppStore((s) => s.room.roomCode);
   const roomState = useAppStore((s) => s.room.roomState);
@@ -75,12 +75,12 @@ export default function LobbyPage() {
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 bg-gradient-to-b from-ink to-maroon/40 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
         <p className="font-serif text-base italic text-ash">Private transmission channel</p>
-        <h1 className="font-display text-5xl tracking-wide text-bone">THE FREQUENCY ROOM</h1>
+        <h1 className="font-display text-5xl tracking-wide text-bone">THE WAITING ROOM</h1>
       </header>
 
       {locked && (
         <p role="status" className="border border-amber px-4 py-2 font-mono text-amber">
-          FREQUENCY LOCKED. Countdown starting.
+          DOOR SEALED. Countdown starting.
         </p>
       )}
 

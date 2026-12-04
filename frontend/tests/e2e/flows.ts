@@ -7,7 +7,8 @@ export async function registerPlayer(page: Page, username: string): Promise<void
   await page.getByRole('button', { name: 'TUNE IN' }).click();
   await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Enter the crypt' }).click();
-  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL DETECTED', { timeout: 15_000 });
 }
 
 /** The next characters to type: every pending character in the windowed Passage, in order. */

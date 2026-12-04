@@ -98,7 +98,7 @@ describe('App', () => {
 
     const base = { room_code: 'ABCDEF', members, current_match_id: null };
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'LOBBY' }));
-    expect(screen.getByRole('heading', { name: /frequency room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
     expect(screen.getByRole('heading', { name: /arena/i })).toBeInTheDocument();

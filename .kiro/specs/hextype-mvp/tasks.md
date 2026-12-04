@@ -683,7 +683,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - `LandingPage.tsx` with `CinematicHero`, serif headline, `BrushButton` FIND MATCH, Create room and Join with code, side rail with Coin balance and owned charges (real data only); `UsernameEntryPage.tsx` as a guest book; Playwright screenshots
     - _Requirements: 44.17, 44.18, 44.24_
 
-- [ ] 27. Searching and Match found
+- [x] 27. Searching and Match found
   - [x] 27.1 Implement the searching and match-found screens
     - `SearchingPage.tsx` with `InkRing`, server elapsed time, cancel; `MatchFoundPage.tsx` with two `PhotoCard`s, `RedThread` VS slash, automatic hand-off to the Countdown; update the matchmaking flow test; Playwright screenshots
     - _Requirements: 44.18_

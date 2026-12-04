@@ -141,7 +141,7 @@ describe('LobbyPage', () => {
       useAppStore.setState((s) => ({ room: { ...s.room, roomState: 'COUNTDOWN' } }));
     });
     render(<LobbyPage />);
-    expect(screen.getByText(/FREQUENCY LOCKED/)).toBeInTheDocument();
+    expect(screen.getByText(/DOOR SEALED/)).toBeInTheDocument();
     expect(screen.getByRole('switch')).toBeDisabled();
   });
 

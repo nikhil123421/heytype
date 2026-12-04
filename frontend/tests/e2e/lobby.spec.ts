@@ -5,17 +5,10 @@
  * readies (one ready). Each state is screenshotted at 1280x800 and 1024x768, checked for contrast and
  * flash rate, and the third-party request log must stay empty.
  */
-import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
+import type { Page } from '@playwright/test';
+import { registerPlayer } from './flows';
 import { ThirdPartyLog, checkContrast, measureFlashRate, screenshotAtViewports, uniqueUsername } from './helpers';
-
-async function register(page: Page, username: string): Promise<void> {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'TUNE IN' }).click();
-  await page.getByLabel('Username').fill(username);
-  await page.getByRole('button', { name: 'Enter the crypt' }).click();
-  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
-}
 
 async function capture(page: Page, state: string): Promise<void> {
   await screenshotAtViewports(page, `lobby-${state}`);
@@ -36,8 +29,8 @@ test('lobby with one member, two members and one ready', async ({ browser, baseU
   const a = await ctxA.newPage();
   const b = await ctxB.newPage();
   try {
-    await register(a, uniqueUsername());
-    await register(b, uniqueUsername());
+    await registerPlayer(a, uniqueUsername());
+    await registerPlayer(b, uniqueUsername());
 
     await a.getByRole('button', { name: 'CREATE PRIVATE ROOM' }).click();
     const code = (await a.getByLabel('Room code', { exact: true }).textContent())?.trim() ?? '';

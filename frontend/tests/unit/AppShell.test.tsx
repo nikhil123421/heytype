@@ -190,13 +190,13 @@ describe('AppShell arena and room screens', () => {
     await signedIn();
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'LOBBY' }));
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(screen.getByRole('heading', { name: /frequency room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
 
     fireEvent.click(within(nav).getByRole('button', { name: 'ARMORY' }));
     expect(screen.getByRole('heading', { name: /armory/i })).toBeInTheDocument();
 
     fireEvent.click(within(nav).getByRole('button', { name: 'PLAY' }));
-    expect(screen.getByRole('heading', { name: /frequency room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
   });
 
   it('a Room_State change closes a secondary view and the arena takes over', async () => {
