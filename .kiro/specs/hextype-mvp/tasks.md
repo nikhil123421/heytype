@@ -879,7 +879,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Focus rings, aria-live regions, reduced-motion pass over all screens, 1024 px layouts, Original_Art illustrations sized within budget, landing transfer at most 1.5 MB, no third-party request, remove `src/dev` fixtures from the production bundle
     - _Requirements: 44.12, 44.13, 44.26, 46.10, 46.13, 46.14_
 
-  - [-]* 32.3 Write theme conformance and component tests
+  - [x]* 32.3 Write theme conformance and component tests
     - Token contrast, Passage_Area overlay absence (including the Ribbon_Strip gap), `ASSET_CREDITS.md` consistency, no `three` or `src/scene`, no photograph file, kit component snapshots, shell and Profile tests
     - _Requirements: 44.2, 44.7, 46.2, 46.10, 46.15_
 
@@ -892,7 +892,7 @@ Work proceeds bottom-up: setup, schema, auth and rate limiting, pure engines, do
     - Screenshots of every screen at 1280x800 and 1024x768, contrast check over rendered colors, flash-rate check, third-party request check (including images); fix findings
     - _Requirements: 44.2, 44.13, 44.26, 44.28, 46.16_
 
-- [-] 34. Final checkpoint - Ensure all tests pass
+- [ ] 34. Final checkpoint - Ensure all tests pass
   - Run the backend hermetic suite, the integration suite, frontend typecheck, unit tests and build, and the Playwright suite; ensure all tests pass, ask the user if questions arise.
 
 ## Notes

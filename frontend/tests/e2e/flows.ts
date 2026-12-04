@@ -89,7 +89,9 @@ export async function pickLoadout(page: Page, powers: readonly string[]): Promis
 
 /** The Player_Token of a signed-in page. Used only as a request header; never log it. */
 export async function sessionToken(page: Page): Promise<string> {
-  const token = await page.evaluate(() => localStorage.getItem('hextype.player_token'));
+  const token = await page.evaluate(
+    () => sessionStorage.getItem('hextype.guest_token') ?? localStorage.getItem('hextype.player_token'),
+  );
   if (!token) throw new Error('no session token in the page');
   return token;
 }

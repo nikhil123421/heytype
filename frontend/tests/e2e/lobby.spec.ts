@@ -77,6 +77,7 @@ test('lobby with one member, two members and one ready', async ({ browser, baseU
     await registerPlayer(b, uniqueUsername());
 
     await a.getByRole('button', { name: 'CREATE PRIVATE ROOM' }).click();
+    await expect(a.getByLabel('Room code', { exact: true })).toHaveText(/^\s*[A-Z0-9]{6}\s*$/, { timeout: 15_000 });
     const code = (await a.getByLabel('Room code', { exact: true }).textContent())?.trim() ?? '';
     expect(code).toMatch(/^[A-Z0-9]{6}$/);
     await expect(a.getByTestId('room-code-tag')).toContainText(code);

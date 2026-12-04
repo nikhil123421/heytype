@@ -16,9 +16,9 @@ import {
   checkContrast,
   measureFlashRate,
   screenshotAtViewports,
-  uniqueUsername,
 } from './helpers';
-import { registerPlayer, startPrivateMatch, typeSome } from './flows';
+import { sessionToken, startPrivateMatch, typeSome } from './flows';
+import { signInSaved } from './savedPlayer';
 
 const POWERS = [
   'PHANTOM_FINGERS',
@@ -46,13 +46,13 @@ async function capture(page: Page, name: string): Promise<void> {
 test.describe('archive and profile in a real browser', () => {
   test.setTimeout(120_000);
 
-  test('new player: empty archive, typist poster, sign-out confirmation', async ({ page, thirdParty }) => {
+  test('new player: empty archive, typist poster, sign-out confirmation', async ({ page, context, thirdParty }) => {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
     const pageErrors: string[] = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
     await page.setViewportSize({ width: 1280, height: 800 });
-    const username = uniqueUsername();
-    await registerPlayer(page, username);
+    // A saved player: guests have no archive (guest.spec.ts covers their Google prompt).
+    const { username } = await signInSaved(context, page);
 
     // Archive: pinned stats at zero, themed empty state, no trend and no history table.
     await page.getByRole('button', { name: 'ARCHIVE', exact: true }).click();
@@ -93,7 +93,7 @@ test.describe('archive and profile in a real browser', () => {
     // Confirming returns to username entry.
     await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await page.getByRole('button', { name: /sign out and forget me/i }).click();
-    await expect(page.getByLabel('Username')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Play as guest' })).toBeVisible();
 
     expect(pageErrors, 'uncaught page errors').toEqual([]);
     expect(thirdParty.external, 'third-party requests').toEqual([]);
@@ -114,12 +114,20 @@ test.describe('archive and profile in a real browser', () => {
     const pageErrors: string[] = [];
     for (const [n, p] of [['A', a], ['B', b]] as const) p.on('pageerror', (e) => pageErrors.push(`${n}: ${e.message}`));
     try {
-      await registerPlayer(a, uniqueUsername());
-      await registerPlayer(b, uniqueUsername());
+      await signInSaved(ctxA, a);
+      await signInSaved(ctxB, b);
       await startPrivateMatch(a, b);
       await expect(a.getByTestId('countdown')).toBeHidden({ timeout: 15_000 });
       await typeSome(a, 40);
       await expect(a.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 150_000 });
+      // The Match is stored a moment after the results appear; wait for it so the Archive's first fetch sees it.
+      const token = await sessionToken(a);
+      await expect
+        .poll(async () => {
+          const res = await a.request.get(`${process.env.E2E_API_URL}/api/matches?limit=20`, { headers: { Authorization: `Bearer ${token}` } });
+          return ((await res.json()) as { matches: unknown[] }).matches.length;
+        }, { timeout: 30_000 })
+        .toBe(1);
       await a.getByRole('button', { name: 'Back to start' }).click();
       await a.getByRole('button', { name: 'ARCHIVE', exact: true }).click();
       await expect(a.getByRole('table', { name: 'Match history' })).toBeVisible({ timeout: 20_000 });

@@ -92,7 +92,11 @@ export default function PowerBar() {
         if (res.ok) {
           const s = useAppStore.getState();
           s.applyBalances({ inventory: { ...s.session.inventory, [power]: res.charges } });
-          setCooldownUntil(res.start_time + POWER_COOLDOWN_MS);
+          // A Ward-blocked ack has no start_time, but the server still starts the cooldown.
+          const startedAt = Number.isFinite(res.start_time)
+            ? res.start_time
+            : serverNowMs(Date.now(), useAppStore.getState().connection.clockOffsetMs);
+          setCooldownUntil(startedAt + POWER_COOLDOWN_MS);
           setSelected(null);
           setMessage(activationNotice(res));
         } else if ('reason' in res) {

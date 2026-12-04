@@ -15,8 +15,9 @@
 import { mkdirSync } from 'node:fs';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { test, expect } from './fixtures';
-import { SCREENSHOT_DIR, ThirdPartyLog, screenshotAtViewports, uniqueUsername } from './helpers';
-import { buyPowers, pickLoadout, registerPlayer, sessionToken, typeSome } from './flows';
+import { SCREENSHOT_DIR, ThirdPartyLog, screenshotAtViewports } from './helpers';
+import { buyPowers, pickLoadout, sessionToken, typeSome } from './flows';
+import { signInSaved } from './savedPlayer';
 
 interface MatchEntry {
   match_id: string;
@@ -87,10 +88,9 @@ test('full session: find match, play, results, rematch with a Loadout and powers
 
   try {
     // 1. Username entry and purchases.
-    const usernameA = uniqueUsername();
-    const usernameB = uniqueUsername();
-    await registerPlayer(a, usernameA);
-    await registerPlayer(b, usernameB);
+    // Saved players: a guest has no stored history, and this spec checks /api/matches and /api/stats.
+    const usernameA = (await signInSaved(ctxA, a)).username;
+    const usernameB = (await signInSaved(ctxB, b)).username;
     for (const page of [a, b]) await buyPowers(page, [OFFENSIVE, SELF]);
     await expect(a.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
 
