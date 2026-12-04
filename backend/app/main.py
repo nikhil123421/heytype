@@ -64,6 +64,8 @@ from app.services.ai_service import AiService
 from app.services.auth_service import AuthService
 from app.services.background_jobs import BackgroundJobs
 from app.services.economy_service import EconomyService
+from app.services.guest_store import is_guest_id
+from app.services.supabase_auth import SupabaseVerifier
 from app.services.match_service import MatchService
 from app.services.matchmaking_service import MatchmakingService
 from app.services.power_service import PowerService
@@ -73,6 +75,9 @@ logger = logging.getLogger("hextype.startup")
 
 # Set to "1" (tests only) to start without a database.
 SKIP_DB_ENV = "HEXTYPE_SKIP_DB"
+
+# Does not block readiness: guest play does not need it.
+OPTIONAL_MIGRATION = "0009_google_auth.sql"
 
 
 def to_epoch_ms(t: float) -> int:
@@ -98,14 +103,19 @@ async def build_services(
     """Construct and wire every service and Socket.IO handler. Returns the pieces."""
     notifier = make_notifier(sio, lambda: realtime.channels)
     holder: dict[str, Any] = {}
+    guests = app.state.auth_service.guests  # in-memory guest accounts (never in the database)
 
     # EconomyService needs the room check; MatchService needs the economy: late-bound.
     economy = EconomyService(
-        pool, game_config, is_player_in_active_match=lambda pid: holder["rooms"].is_player_in_active_match(pid)
+        pool, game_config, is_player_in_active_match=lambda pid: holder["rooms"].is_player_in_active_match(pid),
+        guests=guests,
     )
     match_service = MatchService(game_config, economy, notifier, to_epoch_ms=to_epoch_ms)
-    power_service = PowerService(match_service, pool, game_config, to_epoch_ms=to_epoch_ms)
+    power_service = PowerService(match_service, pool, game_config, to_epoch_ms=to_epoch_ms, guests=guests)
     async def owned_charges(player_id: str) -> dict[str, int]:
+        if is_guest_id(player_id):
+            guest = guests.get(player_id)
+            return dict(guest.inventory) if guest is not None else {}
         async with pool.acquire() as conn:
             return await inventory_repo.get_inventory(conn, UUID(player_id))
 
@@ -188,6 +198,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 overrides = {}
             game_config = GameConfig.from_mapping({**overrides, **test_only_config_overrides()})
             missing = await missing_migrations(pool)
+            if OPTIONAL_MIGRATION in missing:  # guests work without it; Google sign-in needs it
+                logger.warning("migration %s not applied: Google sign-in is unavailable", OPTIONAL_MIGRATION)
+                missing = [m for m in missing if m != OPTIONAL_MIGRATION]
             if missing:
                 logger.error("migrations not applied: %s", ", ".join(missing))
                 app.state.not_ready_reason = "migrations missing"
@@ -217,8 +230,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.address_limiter = AddressRateLimiter()
     # No pool (HEXTYPE_SKIP_DB): no auth service; HTTP answers 503 and the
     # Socket.IO handshake is refused as "unavailable".
+    verifier = (
+        SupabaseVerifier(settings.SUPABASE_URL, settings.SUPABASE_JWT_SECRET)
+        if settings.SUPABASE_URL.strip()
+        else None
+    )
     app.state.auth_service = (
-        AuthService(pool, settings.TOKEN_HASH_KEY, game_config) if pool is not None else None
+        AuthService(pool, settings.TOKEN_HASH_KEY, game_config, verifier=verifier)
+        if pool is not None
+        else None
     )
     try:
         if pool is not None:

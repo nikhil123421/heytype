@@ -143,6 +143,8 @@ class BackgroundJobs:
             ("heartbeat", c["heartbeat_sweep_interval_ms"] / 1000, self.heartbeat_sweep, False),
             ("idle", c["idle_room_sweep_interval_seconds"], self.idle_room_sweep, False),
         ]
+        if getattr(self._economy, "guests", None) is not None:
+            specs.append(("guests", 60.0, self.guest_sweep, False))
         if self._economy is not None:
             specs.append(
                 ("unpaid", c["unpaid_reprocessing_interval_seconds"], self.reprocess_unpaid_once, True)
@@ -349,6 +351,10 @@ class BackgroundJobs:
 
     def forget_channel(self, key: Hashable) -> None:
         self.heartbeat.forget(key)
+
+    async def guest_sweep(self) -> None:
+        """Drop in-memory guests idle for 30 minutes after their last disconnect/request."""
+        self._economy.guests.sweep()
 
     async def heartbeat_sweep(self) -> list[Hashable]:
         """Report channels silent for the drop interval to ``on_drop`` (Req 23.6)."""

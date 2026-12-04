@@ -1,5 +1,6 @@
 import type { MatchResultRow } from '../../types/domain';
 import { results as t } from '../../copy';
+import GuestTag from '../auth/GuestTag';
 import { formatChars, formatPercent, formatWpm } from './format';
 
 /** Small marker shown when the hourly Reward_Cap truncated a player's rewards (Req 31.13). */
@@ -72,6 +73,7 @@ export default function ResultsTable({
               <td className="p-2 font-mono">{r.rank}</td>
               <td className="p-2 font-sans">
                 {name}
+                {r.is_guest === true && <GuestTag />}
                 {isWinner && <span className="sr-only">{t.winnerSr}</span>}
                 {dnf && (
                   <span

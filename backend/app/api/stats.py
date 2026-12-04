@@ -29,6 +29,7 @@ class StatsResponse(BaseModel):
     total_coins_earned: int
     ai_matches_played: int = 0
     ai_wins: int = 0
+    guest: bool = False
 
 
 class MatchEntry(BaseModel):
@@ -46,6 +47,7 @@ class MatchEntry(BaseModel):
 
 class MatchesResponse(BaseModel):
     matches: list[MatchEntry]
+    guest: bool = False
 
 
 def _date(value: Any) -> str:
@@ -56,6 +58,11 @@ def _date(value: Any) -> str:
 async def get_stats(
     request: Request, player: PlayerProfile = Depends(require_player)
 ) -> StatsResponse:
+    if getattr(player, "is_guest", False):  # guests are not saved: no records
+        return StatsResponse(
+            matches_played=0, wins=0, win_rate=0.0, best_wpm=0.0, average_wpm=0.0,
+            average_accuracy=0.0, total_coins_earned=0, guest=True,
+        )
     async with request.app.state.db_pool.acquire() as conn:
         s = await stats_repo.get_lifetime_stats(conn, player.player_id)
     return StatsResponse(
@@ -77,6 +84,8 @@ async def get_matches(
     limit: int = Query(stats_repo.DEFAULT_HISTORY_LIMIT, ge=1, le=stats_repo.DEFAULT_HISTORY_LIMIT),
     player: PlayerProfile = Depends(require_player),
 ) -> MatchesResponse:
+    if getattr(player, "is_guest", False):
+        return MatchesResponse(matches=[], guest=True)
     async with request.app.state.db_pool.acquire() as conn:
         rows = await stats_repo.list_recent_matches(conn, player.player_id, limit)
     return MatchesResponse(

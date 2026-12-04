@@ -34,6 +34,7 @@ from uuid import UUID
 from app.config import SELF_POWERS, GameConfig
 from app.domain import power_engine
 from app.domain.ai import is_bot_id
+from app.services.guest_store import is_guest_id
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.power_engine import (
     Ward,
@@ -147,7 +148,9 @@ class PowerService:
         inventory: Any = inventory_repo,
         to_epoch_ms: Callable[[float], int] = _default_epoch_ms,
         loadout_lookup: Optional[Callable[[Room, str], Optional[Collection[str]]]] = None,
+        guests: Any = None,
     ) -> None:
+        self._guests = guests  # GuestStore: in-memory inventory of guest players
         self._ms = match_service
         self._pool = pool
         self._config = config
@@ -199,12 +202,16 @@ class PowerService:
     async def _read_charges(self, caster: str, power: str) -> int:
         if is_bot_id(caster):  # a bot has unlimited charges and no inventory row
             return BOT_CHARGES
+        if is_guest_id(caster):
+            return self._guests.charges(caster, power) if self._guests is not None else 0
         async with self._pool.acquire() as conn:
             return await self._inv.get_charges(conn, UUID(caster), power)
 
     async def _deduct(self, caster: str, power: str) -> Optional[int]:
         if is_bot_id(caster):  # no deduction, no database access for a bot
             return BOT_CHARGES
+        if is_guest_id(caster):  # in-memory inventory, no database access
+            return self._guests.deduct_one_charge(caster, power) if self._guests is not None else None
 
         async def op(conn: Any) -> Optional[int]:
             return await self._inv.deduct_one_charge(conn, UUID(caster), power)

@@ -38,6 +38,7 @@ from uuid import UUID
 from app.config import GameConfig
 from app.domain import ranking, typing_engine
 from app.domain.ai import is_bot_id
+from app.services.guest_store import is_guest_id
 from app.domain.errors import DomainError
 from app.domain.match import Match, MatchState, close_reason
 from app.domain.power_engine import Effect
@@ -511,13 +512,17 @@ class MatchService:
             logger.exception("close_and_pay failed for match %s", result.match_id)
             return
         payment = getattr(outcome, "payment", None)
-        if payment is None or frozen_payload is None:
+        guest_rewards = list(getattr(outcome, "guest_rewards", None) or [])
+        if frozen_payload is None:
+            return
+        if payment is None and result.players:
             return  # unpaid or unpersisted: client keeps the pending state
         if room_code not in self._runtimes:
             return
         totals: dict[str, int] = {}
         capped: dict[str, bool] = {}
-        for r in payment.rewards:
+        all_rewards = (list(payment.rewards) if payment is not None else []) + guest_rewards
+        for r in all_rewards:
             totals[str(r.player_id)] = totals.get(str(r.player_id), 0) + int(r.granted)
             capped[str(r.player_id)] = capped.get(str(r.player_id), False) or bool(r.capped)
         # Same frozen ranks/results (Req 9.12); only coins_granted is filled in.
@@ -560,10 +565,23 @@ def build_closed_result(
     """Map the closed timed Match to the economy dataclasses (exact integer counts)."""
     started_at = closed_at - timedelta(seconds=max(0.0, now - (match.start_time or now)))
     players = []
+    guest_players = []
     for r in ranked:
         if is_bot_id(r.player_id):  # a bot is not a DB player: only the broadcast carries its row
             continue
         p = match.players[r.player_id]
+        if is_guest_id(r.player_id):  # a guest is in-memory only: rewarded there, never persisted
+            guest_players.append(TimedPlayerMatchResult(
+                player_id=r.player_id,  # type: ignore[arg-type]  # "guest-<uuid>" string
+                rank=r.rank,
+                result=r.result,
+                correct_chars=_player_correct_chars(match, r.player_id),
+                counted_correct=p.typing.counted_correct,
+                counted_total=p.typing.counted_total,
+                present_at_start=p.present_at_start,
+                elapsed_typing_seconds=last_accept.get(r.player_id),
+            ))
+            continue
         players.append(TimedPlayerMatchResult(
             player_id=UUID(r.player_id),
             rank=r.rank,
@@ -580,8 +598,12 @@ def build_closed_result(
         passage_ids=list(match.passage_ids) or [match.passage_id],
         # A bot winner is stored as no winner (the human then earns no win reward).
         winner_id=(
-            UUID(match.winner_id) if match.winner_id and not is_bot_id(match.winner_id) else None
+            UUID(match.winner_id)
+            if match.winner_id and not is_bot_id(match.winner_id) and not is_guest_id(match.winner_id)
+            else None
         ),
+        guest_players=guest_players,
+        guest_winner_id=match.winner_id if is_guest_id(match.winner_id) else None,
         started_at=started_at,
         closed_at=closed_at,
         duration_seconds=int(match.duration_seconds or 0),
@@ -615,6 +637,7 @@ def results_payload(
             "coins_granted": 0 if bot else None,  # known only after background payment
             "coins_capped": False if bot else None,  # likewise (Req 31.13)
             "is_bot": bot,
+            "is_guest": is_guest_id(r.player_id),
         })
     return {
         "match_id": match.match_id,

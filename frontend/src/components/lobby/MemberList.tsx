@@ -2,6 +2,7 @@ import type { Member } from '../../types/domain';
 import type { IllustrationName } from '../../illustrations';
 import { lobby as t } from '../../copy';
 import { IllustrationCard } from '../kit';
+import GuestTag from '../auth/GuestTag';
 
 export const ROOM_SLOTS = 4;
 
@@ -36,6 +37,7 @@ export default function MemberList({ members, selfId, slots = ROOM_SLOTS }: Memb
                 <span className="flex flex-col items-center gap-1">
                   <span className="min-w-0 break-words font-sans text-base font-semibold">
                     {m.username}
+                    {m.is_guest === true && <GuestTag />}
                     {m.player_id === selfId && <span> {t.you}</span>}
                   </span>
                   {m.host && (

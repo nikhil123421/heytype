@@ -31,6 +31,7 @@ import type {
   OwnStateView,
   PlayerConnectionView,
   PlayerProfileBody,
+  AccountKind,
   PlayerProgress,
   Power,
   PowerBlockedView,
@@ -54,6 +55,8 @@ import type {
 
 export interface SessionState {
   playerToken: string | null;
+  /** Account kind from the server; guests are never saved. */
+  account?: AccountKind | null;
   playerId: string | null;
   username: string | null;
   coinBalance: number;
@@ -383,6 +386,7 @@ export const useAppStore = create<AppState>()((set) => ({
     set((st) => ({
       session: {
         playerToken: token ?? profile.player_token ?? st.session.playerToken,
+        account: profile.account ?? st.session.account ?? null,
         playerId: profile.player_id,
         username: profile.username,
         coinBalance: profile.coin_balance,

@@ -43,6 +43,7 @@ from app.repositories import (
     rewards_repo,
 )
 from app.repositories.matches_repo import MatchPlayerRow
+from app.services.guest_store import GuestStore, is_guest_id
 
 logger = logging.getLogger("hextype.economy")
 
@@ -152,6 +153,10 @@ class TimedClosedMatchResult:
     players: Sequence[TimedPlayerMatchResult]
     mode: str = "MULTIPLAYER"  # "AI": only human rows are persisted, AI reward table applies
     ai_difficulty: str | None = None
+    # Guests (in-memory accounts, ids "guest-<uuid>") are never persisted; they are rewarded
+    # in memory from the same entitlement rules. ``guest_winner_id`` is set if a guest won.
+    guest_players: Sequence[TimedPlayerMatchResult] = ()
+    guest_winner_id: str | None = None
 
     @property
     def passage_id(self) -> str:
@@ -163,6 +168,7 @@ class CloseResult:
     match_id: UUID
     persisted: bool  # False: kept in memory for retry_unpersisted (Req 39.8)
     payment: rewards_repo.PaymentResult | None  # None: not paid yet (stays UNPAID)
+    guest_rewards: list[rewards_repo.RewardOutcome] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -231,7 +237,9 @@ class EconomyService:
         *,
         clock: Callable[[], float] = time.monotonic,
         retry_backoff: float | None = None,
+        guests: GuestStore | None = None,
     ) -> None:
+        self.guests = guests if guests is not None else GuestStore()
         self._pool = pool
         self._config = config
         self._in_match = is_player_in_active_match
@@ -260,6 +268,11 @@ class EconomyService:
 
     async def get_shop(self, player_id: UUID) -> ShopView:
         """Catalog plus the Player's balance and owned charges (Req 28.1)."""
+        if is_guest_id(player_id):
+            guest = self.guests.get(player_id)
+            if guest is None:
+                raise EconomyError(players_repo.PlayerNotFound.code, "player not found")
+            return ShopView(self.catalog(), guest.coin_balance, dict(guest.inventory))
         async with self._pool.acquire() as conn:
             balances = await players_repo.get_balances(conn, [player_id])
             inventory = await inventory_repo.get_inventory(conn, player_id)
@@ -299,6 +312,18 @@ class EconomyService:
             raise EconomyError(RATE_LIMITED, "too many purchase requests")
         if self._in_match(player_id):  # Req 28.12
             raise EconomyError(IN_MATCH, "purchases are not allowed during a match")
+        if is_guest_id(player_id):  # in-memory account, same rules, no database
+            try:
+                balance, inventory, replayed = self.guests.purchase(
+                    player_id, purchase_id, power, quantity,
+                    price_table=self._config.price_table,
+                    quantity_min=self._config["purchase_quantity_min"],
+                    quantity_max=self._config["purchase_quantity_max"],
+                    inventory_cap=self._config["inventory_cap"],
+                )
+            except players_repo.PurchaseError as exc:
+                raise EconomyError(exc.code, str(exc)) from exc
+            return PurchaseOutcome(balance, inventory, replayed)
         kwargs: dict[str, Any] = {}
         if self._backoff is not None:
             kwargs["backoff"] = self._backoff
@@ -377,6 +402,9 @@ class EconomyService:
         the Match stays UNPAID for ``reprocess_unpaid``. Each reward type is
         paid at most once per Player per Match by the ledger key (Req 25.10).
         """
+        guest_rewards = self._pay_guests(result)
+        if not result.players:  # only guests and/or bots: nothing is persisted
+            return CloseResult(result.match_id, True, None, guest_rewards)
         rows = self._rows_for(result)
         try:
             await self._persist(result, rows)
@@ -386,10 +414,51 @@ class EconomyService:
                 result.match_id, type(exc).__name__,
             )
             self._unpersisted[result.match_id] = (result, rows)
-            return CloseResult(result.match_id, False, None)
+            return CloseResult(result.match_id, False, None, guest_rewards)
         self._unpersisted.pop(result.match_id, None)
         payment = await self._try_pay(result.match_id)
-        return CloseResult(result.match_id, True, payment)
+        return CloseResult(result.match_id, True, payment, guest_rewards)
+
+    def _pay_guests(self, result: TimedClosedMatchResult) -> list[rewards_repo.RewardOutcome]:
+        """Pay guest players in memory with the same entitlement and Reward_Cap rules."""
+        if not result.guest_players:
+            return []
+        table = self._config.reward_table
+        view = economy.TimedMatchResultView(
+            players=[
+                economy.TimedPlayerResult(
+                    player_id=str(p.player_id),
+                    correct_chars=p.correct_chars,
+                    correct_counted=p.counted_correct,
+                    total_counted=p.counted_total,
+                    result="FINISHED" if p.result == "FINISHED" else "DNF",
+                    present_at_start=p.present_at_start,
+                )
+                for p in result.guest_players
+            ]
+        )
+        requests: dict[str, list[str]] = {}
+        for ent in economy.compute_timed_entitlements(
+            view, result.guest_winner_id, table, result.duration_seconds,
+            self._config["reward_min_wpm"],
+        ):
+            requests.setdefault(ent.player_id, []).append(ent.reward_type)
+        cap = economy.reward_cap_for(table, result.mode)
+        window = self._config["reward.cap_window_minutes"]
+        out: list[rewards_repo.RewardOutcome] = []
+        for pid, types in requests.items():
+            for rtype in economy.REWARD_ORDER:
+                if rtype not in types:
+                    continue
+                requested = economy.reward_amount(table, rtype, result.mode, result.ai_difficulty)
+                paid = self.guests.pay_reward(
+                    pid, rtype, requested, mode=result.mode, cap=cap, window_minutes=window
+                )
+                if paid is not None:
+                    out.append(
+                        rewards_repo.RewardOutcome(pid, rtype, requested, paid[0], paid[1])  # type: ignore[arg-type]
+                    )
+        return out
 
     @property
     def unpersisted_match_ids(self) -> list[UUID]:

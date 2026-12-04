@@ -38,9 +38,12 @@ def register_shop_handlers(realtime: RealtimeServer, deps: Any) -> None:
     async def purchase(ctx: HandlerContext, payload: PurchaseRequest) -> dict[str, Any]:
         from uuid import UUID
 
+        from app.services.guest_store import is_guest_id
+
         try:
             outcome = await deps.economy_service.purchase(
-                UUID(ctx.player_id), payload.purchase_id, payload.power, payload.quantity
+                ctx.player_id if is_guest_id(ctx.player_id) else UUID(ctx.player_id),
+                payload.purchase_id, payload.power, payload.quantity
             )
         except EconomyError as exc:
             message = _MESSAGES.get(exc.code)

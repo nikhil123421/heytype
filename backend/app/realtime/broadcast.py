@@ -14,6 +14,7 @@ from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from app.domain import typing_engine
 from app.domain.ai import is_bot_id
+from app.services.guest_store import is_guest_id
 from app.domain.match import Match, MatchPlayerState
 from app.domain.power_engine import IRON_WILL, Effect, Ward
 from app.domain.room import Room
@@ -37,6 +38,7 @@ def member_view(room: Room, player_id: str) -> dict[str, Any]:
         "host": m.player_id == room.host_id,
         "connected": m.sid is not None,
         "is_bot": bool(getattr(m, "is_bot", False)),
+        "is_guest": is_guest_id(m.player_id),
     }
 
 
@@ -94,6 +96,7 @@ def player_progress_view(
         ),
         "status": p.status,
         "is_bot": is_bot_id(player_id),
+        "is_guest": is_guest_id(player_id),
     }
     if room is not None and player_id in room.members:
         view["connected"] = room.members[player_id].sid is not None
@@ -276,7 +279,7 @@ def match_results_view(
 ) -> dict[str, Any]:
     """``match_results``; rows carry rank/result/wpm/accuracy/coins only."""
     keys = ("player_id", "rank", "result", "wpm", "score", "correct_chars", "accuracy",
-            "progress", "coins_granted", "coins_capped", "is_bot")
+            "progress", "coins_granted", "coins_capped", "is_bot", "is_guest")
     return {
         "match_id": match_id,
         "winner_id": winner_id,

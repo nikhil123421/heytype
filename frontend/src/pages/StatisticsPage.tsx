@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getMatches, getStats } from '../api/stats';
 import { InkBleed } from '../components/kit';
+import GuestArchive from '../components/stats/GuestArchive';
+import { useAppStore } from '../state/store';
 import { archive as t } from '../copy';
 import EmptyState from '../components/stats/EmptyState';
 import MatchHistoryTable from '../components/stats/MatchHistoryTable';
@@ -17,8 +19,10 @@ type Loaded = { stats: StatsBody; matches: MatchHistoryEntry[] };
 export default function StatisticsPage() {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const isGuest = useAppStore((s) => s.session.account === 'guest');
 
   useEffect(() => {
+    if (isGuest) return;
     let alive = true;
     Promise.all([getStats(), getMatches(LIMIT)])
       .then(([stats, m]) => {
@@ -35,7 +39,7 @@ export default function StatisticsPage() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [isGuest]);
 
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-8 p-8">
@@ -43,7 +47,9 @@ export default function StatisticsPage() {
         <p className="font-sans text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
         <InkBleed as="h1" className="font-display text-5xl tracking-wide text-bone">{t.heading}</InkBleed>
       </header>
-      {error ? (
+      {isGuest ? (
+        <GuestArchive />
+      ) : error ? (
         <p role="alert" className="border border-blood-text p-4 text-blood-text">
           {error}
         </p>

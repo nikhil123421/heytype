@@ -1,0 +1,57 @@
+# Render Blueprint for HEYTYPE: the game server (Python web service) and the frontend (static site).
+# Create both from the Render dashboard: New > Blueprint > pick this repo.
+# Secrets marked `sync: false` are asked for once in the dashboard and never stored in git.
+services:
+  - type: web
+    name: heytype-api
+    runtime: python
+    plan: free            # free instances sleep after 15 min idle; a match in progress is lost then
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install .
+    # ONE worker only: rooms and matches live in this process's memory.
+    startCommand: uvicorn app.main:asgi_app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips "*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.7"
+      - key: DATABASE_URL          # Supabase session pooler URL (port 5432)
+        sync: false
+      - key: TOKEN_HASH_KEY        # long random string; changing it signs every saved player out
+        generateValue: true
+      - key: CORS_ORIGINS          # the static site's URL, e.g. https://heytype-web.onrender.com
+        sync: false
+      - key: SUPABASE_URL          # https://<project-ref>.supabase.co (enables Google sign-in)
+        sync: false
+      - key: TRUSTED_FORWARDED_HEADER
+        value: x-forwarded-for
+
+  - type: web
+    name: heytype-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=604800
+    routes:
+      - type: rewrite        # single-page app: every path serves index.html
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL     # the API service URL, e.g. https://heytype-api.onrender.com
+        sync: false
+      - key: VITE_SOCKET_URL       # same as VITE_API_BASE_URL
+        sync: false
+      - key: VITE_SUPABASE_URL     # https://<project-ref>.supabase.co
+        sync: false
+      - key: VITE_SUPABASE_PUBLISHABLE_KEY   # Supabase publishable (or anon) key; safe to expose
+        sync: false

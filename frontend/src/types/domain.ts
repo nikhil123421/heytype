@@ -150,6 +150,8 @@ export interface Member {
   connected: boolean;
   /** True for the AI opponent. */
   is_bot?: boolean;
+  /** True for a guest (unsaved) account. */
+  is_guest?: boolean;
 }
 
 /** `room_state` event, and the body of create_room / join_room acks (plus `ok`). */
@@ -204,6 +206,8 @@ export interface PlayerProgress {
   /** Present when the server could resolve room membership. */
   connected?: boolean;
   is_bot?: boolean;
+  /** True for a guest (unsaved) account. */
+  is_guest?: boolean;
 }
 export interface ProgressUpdateView {
   players: PlayerProgress[];
@@ -297,6 +301,8 @@ export interface MatchResultRow {
   accuracy?: number | null;
   progress?: number;
   is_bot?: boolean;
+  /** True for a guest (unsaved) account. */
+  is_guest?: boolean;
   /** null until the background payment completes. */
   coins_granted?: number | null;
   /** True when the hourly Reward_Cap truncated any reward; null until payment completes. */
@@ -429,7 +435,11 @@ export interface PlayerProfileBody {
   coin_balance: number;
   inventory: Inventory;
   player_token?: string;
+  account?: AccountKind;
 }
+
+export type AccountKind = 'guest' | 'google' | 'legacy';
+
 
 export interface ShopItemBody {
   power: Power;

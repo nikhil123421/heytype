@@ -21,7 +21,7 @@
 import type { ReactNode } from 'react';
 import Grain from '../kit/Grain';
 import Vignette from '../kit/Vignette';
-import { brand, signal } from '../../copy';
+import { brand, guest, signal } from '../../copy';
 import { useAppStore } from '../../state/store';
 import BalanceBadge from './BalanceBadge';
 import Logo from './Logo';
@@ -75,6 +75,7 @@ const headerClass =
   'relative z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-maroon bg-surface-1 px-4 py-2';
 
 export default function AppShell({ variant, children }: AppShellProps) {
+  const isGuest = useAppStore((s) => s.session.account === 'guest');
   const racing = useAppStore((s) => s.room.roomState === 'RACING' || s.match.matchState === 'RACING');
 
   if (variant === 'arena') {
@@ -105,6 +106,11 @@ export default function AppShell({ variant, children }: AppShellProps) {
         <div className="order-1">
           <Logo />
         </div>
+        {variant === 'player' && isGuest && (
+          <span data-testid="guest-badge" title={guest.notice} className="order-1 border border-amber px-2 py-0.5 font-mono text-xs tracking-widest text-amber">
+            {guest.badge}
+          </span>
+        )}
         {variant === 'player' && (
           <>
             <div className="order-3 w-full md:order-2 md:w-auto md:flex-1">
@@ -119,6 +125,11 @@ export default function AppShell({ variant, children }: AppShellProps) {
           </>
         )}
       </header>
+      {variant === 'player' && isGuest && (
+        <p data-testid="guest-strip" className="relative z-20 border-b border-maroon bg-surface-1 px-4 py-1 text-xs text-amber">
+          {guest.notice}
+        </p>
+      )}
       <div id="main-content" tabIndex={-1} className="relative z-20 focus:outline-none">
         {children}
       </div>

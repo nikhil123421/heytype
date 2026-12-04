@@ -1,10 +1,13 @@
 /**
  * Name entry (Req 44.18): a torn paper sheet on the hero with the title and one
- * signature line. Behaviour is unchanged (Req 1.2, 1.3).
+ * signature line. Two modes: a guest name (not saved) or, after a first Google
+ * sign-in, the name the saved account will carry.
  */
 import { useId, useState, type FormEvent } from 'react';
-import { register } from '../api/auth';
+import { registerGuest } from '../api/auth';
 import { ApiError } from '../api/client';
+import { cancelPendingGoogle, completeGoogleSignIn, usePendingGoogle } from '../auth/googleFlow';
+import GuestNotice from '../components/auth/GuestNotice';
 import BrushButton from '../components/kit/BrushButton';
 import CinematicHero from '../components/kit/CinematicHero';
 import InkBleed from '../components/kit/InkBleed';
@@ -19,6 +22,7 @@ function serverMessage(e: unknown): string {
     if (e.errorCode === 'username_taken' || e.status === 409) {
       return t.taken;
     }
+    if (e.errorCode === 'invalid_google_token') return t.invalidToken;
     if (e.status === 429) return t.rateLimited;
     if (e.status === 0) return t.unreachable;
     return e.message;
@@ -29,6 +33,7 @@ function serverMessage(e: unknown): string {
 export default function UsernameEntryPage() {
   const go = useNavStore((s) => s.go);
   const setSession = useAppStore((s) => s.setSession);
+  const pendingToken = usePendingGoogle((s) => s.accessToken);
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,8 +51,12 @@ export default function UsernameEntryPage() {
     setError(null);
     setBusy(true);
     try {
-      const profile = await register(value);
-      setSession(profile);
+      if (pendingToken !== null) {
+        await completeGoogleSignIn(pendingToken, value);
+      } else {
+        const profile = await registerGuest(value);
+        setSession(profile);
+      }
       go('landing');
     } catch (e) {
       setError(serverMessage(e));
@@ -55,13 +64,24 @@ export default function UsernameEntryPage() {
     }
   }
 
+  function back() {
+    if (pendingToken !== null) void cancelPendingGoogle();
+    go('landing');
+  }
+
+  const googleMode = pendingToken !== null;
+
   return (
     <CinematicHero illustration="door" className="min-h-[calc(100vh-48px)]">
       <main className="mx-auto flex min-h-[calc(100vh-48px)] w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 p-8">
         <TornPanel edges={['top', 'bottom']} className="w-full max-w-md px-8 py-12" data-testid="name-sheet">
-          <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
-          <InkBleed as="h1" className="mt-2 font-display text-5xl leading-none text-bone">{t.heading}</InkBleed>
-          <p className="mt-3 font-serif text-lg italic text-ash">{t.lede}</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-ash">
+            {googleMode ? t.googleKicker : t.guestKicker}
+          </p>
+          <InkBleed as="h1" className="mt-2 font-display text-5xl leading-none text-bone">
+            {googleMode ? t.googleHeading : t.guestHeading}
+          </InkBleed>
+          <p className="mt-3 font-serif text-lg italic text-ash">{googleMode ? t.googleLede : t.guestLede}</p>
           <form onSubmit={onSubmit} noValidate className="mt-8 flex w-full flex-col gap-3">
             <label htmlFor={inputId} className="text-bone">
               {t.label}
@@ -84,6 +104,7 @@ export default function UsernameEntryPage() {
               </p>
             )}
             <p className="text-sm text-ash">{t.hint}</p>
+            {!googleMode && <GuestNotice />}
             <BrushButton type="submit" disabled={busy} className="mt-2 self-start">
               {t.submit}
             </BrushButton>
@@ -92,7 +113,7 @@ export default function UsernameEntryPage() {
         <button
           type="button"
           className="text-sm text-ash underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
-          onClick={() => go('landing')}
+          onClick={back}
         >
           {t.back}
         </button>

@@ -4,7 +4,9 @@ import { ApiError } from '../api/client';
 import { getInventory } from '../api/shop';
 import { InkBleed } from '../components/kit';
 import TypistPoster from '../components/profile/TypistPoster';
-import { profile as t } from '../copy';
+import { guest as g, profile as t } from '../copy';
+import GoogleButton from '../components/auth/GoogleButton';
+import GuestNotice from '../components/auth/GuestNotice';
 import InventoryList from '../components/profile/InventoryList';
 import SignOutPanel from '../components/profile/SignOutPanel';
 import { useNavStore } from '../state/nav';
@@ -20,6 +22,8 @@ export default function ProfilePage() {
   const inventory = useAppStore((s) => s.session.inventory);
   const applyBalances = useAppStore((s) => s.applyBalances);
   const go = useNavStore((s) => s.go);
+  const account = useAppStore((s) => s.session.account);
+  const isGuest = account === 'guest';
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -46,7 +50,7 @@ export default function ProfilePage() {
 
   function signOut() {
     logout(); // clears the stored token and resets the store; App then drops the socket
-    go('username');
+    go('landing');
   }
 
   return (
@@ -78,7 +82,15 @@ export default function ProfilePage() {
         <InventoryList inventory={inventory} />
       </section>
 
-      <SignOutPanel onConfirm={signOut} />
+      {isGuest && (
+        <section aria-label={g.profileCta} className="flex flex-col items-start gap-3 border border-amber p-5">
+          <GuestNotice />
+          <GoogleButton label={g.profileCta} />
+          <p className="text-sm text-ash">{g.profileNote}</p>
+        </section>
+      )}
+
+      <SignOutPanel onConfirm={signOut} kind={isGuest ? 'guest' : account === 'google' ? 'google' : 'legacy'} />
     </main>
   );
 }

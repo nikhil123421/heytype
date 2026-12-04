@@ -10,6 +10,8 @@
  */
 import { useEffect, useState } from 'react';
 import { logout, restoreSession } from './api/auth';
+import { resumeGoogleSession, usePendingGoogle } from './auth/googleFlow';
+import { supabase } from './auth/supabase';
 import { app } from './copy';
 import { useClockOffset } from './hooks/useClockOffset';
 import CreateJoinRoomPage from './pages/CreateJoinRoomPage';
@@ -54,12 +56,16 @@ function AppScreens() {
   const view = useNavStore((s) => s.view);
   const go = useNavStore((s) => s.go);
   const roomState = useAppStore((s) => s.room.roomState);
+  const pendingGoogle = usePendingGoogle((s) => s.accessToken !== null);
 
   // Token restore (Req 1.4, 1.5). An invalid token is cleared by restoreSession.
   useEffect(() => {
     let alive = true;
     restoreSession()
       .catch(() => null)
+      .then(async (profile) => {
+        if (!profile) await resumeGoogleSession();
+      })
       .finally(() => {
         if (alive) setRestored(true);
       });
@@ -67,6 +73,18 @@ function AppScreens() {
       alive = false;
     };
   }, []);
+
+  // Returning from Google: the Supabase session arrives after the first render.
+  useEffect(() => {
+    if (!supabase) return;
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_IN' && useAppStore.getState().session.playerId === null) void resumeGoogleSession();
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  // Guest sessions: the token lives in sessionStorage only, so closing the tab loses it and
+  // the server drops the unreachable guest 30 minutes later. A reload keeps the guest.
 
   // Realtime channel lives exactly as long as the session.
   useEffect(() => {
@@ -103,7 +121,7 @@ function AppScreens() {
 
   function renderContent() {
     if (playerId === null) {
-      return view === 'username' ? <UsernameEntryPage /> : <LandingPage username={null} />;
+      return view === 'username' || pendingGoogle ? <UsernameEntryPage /> : <LandingPage username={null} />;
     }
 
     // Server-driven screens take precedence. The arena always wins. Lobby and

@@ -147,6 +147,8 @@ class RealtimeServer:
         player_id = str(profile.player_id)
         displaced = self.channels.bind(sid, player_id)
         self.handshakes[sid] = (profile, auth)
+        if getattr(profile, "is_guest", False):
+            self.state.auth_service.guests.mark_connected(player_id)
         cfg = self.state.game_config
         self._budgets[sid] = EventBudget(
             self._clock(),
@@ -168,6 +170,9 @@ class RealtimeServer:
         player_id = self.channels.unbind(sid)
         if player_id is None:  # stale or unknown sid: the live binding is untouched
             return
+        auth_service = getattr(self.state, "auth_service", None)
+        if auth_service is not None and player_id.startswith("guest-"):
+            auth_service.guests.mark_disconnected(player_id)
         jobs = self.jobs
         if jobs is not None:
             forget = getattr(jobs, "forget_channel", None)

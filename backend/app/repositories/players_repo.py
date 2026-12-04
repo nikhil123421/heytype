@@ -37,6 +37,8 @@ class PlayerProfile:
     username: str
     coin_balance: int
     inventory: dict[str, int] = field(default_factory=dict)
+    is_guest: bool = False
+    account: str = "legacy"  # "google" is resolved by the session endpoint (needs migration 0009)
 
 
 def _record(row: Any) -> PlayerRecord:
@@ -66,6 +68,51 @@ async def create_player_with_starting_balance(
     record = _record(row)
     await ledger_repo.insert_starting_balance(conn, record.player_id, starting_balance)
     return record
+
+
+async def get_by_auth_user_id(conn: Any, auth_user_id: UUID) -> PlayerRecord | None:
+    """Lookup by Supabase user id (migration 0009)."""
+    row = await conn.fetchrow(
+        "SELECT player_id, username, token_hash, coin_balance FROM players "
+        "WHERE auth_user_id = $1",
+        auth_user_id,
+    )
+    return _record(row) if row else None
+
+
+async def get_auth_user_id(conn: Any, player_id: UUID) -> UUID | None:
+    """Supabase user id of a player; None for legacy rows or if 0009 is not applied."""
+    try:
+        return await conn.fetchval(
+            "SELECT auth_user_id FROM players WHERE player_id = $1", player_id
+        )
+    except asyncpg.UndefinedColumnError:
+        return None
+
+
+async def create_google_player(
+    conn: Any, username: str, token_hash: str, starting_balance: int, auth_user_id: UUID
+) -> PlayerRecord:
+    """Insert a Google-linked player and its starting-balance credit (one transaction)."""
+    row = await conn.fetchrow(
+        "INSERT INTO players (username, token_hash, coin_balance, auth_user_id) "
+        "VALUES ($1, $2, $3, $4) "
+        "RETURNING player_id, username, token_hash, coin_balance",
+        username,
+        token_hash,
+        starting_balance,
+        auth_user_id,
+    )
+    record = _record(row)
+    await ledger_repo.insert_starting_balance(conn, record.player_id, starting_balance)
+    return record
+
+
+async def set_token_hash(conn: Any, player_id: UUID, token_hash: str) -> None:
+    """Rotate the session token hash (signs out other devices)."""
+    await conn.execute(
+        "UPDATE players SET token_hash = $2 WHERE player_id = $1", player_id, token_hash
+    )
 
 
 async def get_by_username(conn: Any, username: str) -> PlayerRecord | None:

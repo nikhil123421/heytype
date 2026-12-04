@@ -117,6 +117,8 @@ class Settings(BaseSettings):
     TOKEN_HASH_KEY: str = ""
     CORS_ORIGINS: str = ""  # comma-separated list of allowed origins
     TRUSTED_FORWARDED_HEADER: str = ""  # empty means: use the socket peer address
+    SUPABASE_URL: str = ""  # https://<ref>.supabase.co ; enables Google sign-in
+    SUPABASE_JWT_SECRET: str = ""  # optional: legacy HS256 projects
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -140,7 +142,7 @@ class Settings(BaseSettings):
 
     def secret_values(self) -> list[str]:
         """Secret values that log redaction must remove."""
-        return [v for v in (self.DATABASE_URL, self.TOKEN_HASH_KEY) if v.strip()]
+        return [v for v in (self.DATABASE_URL, self.TOKEN_HASH_KEY, self.SUPABASE_JWT_SECRET) if v.strip()]
 
 
 TEST_OVERRIDES_ENV = "HEXTYPE_TEST_CONFIG_OVERRIDES"

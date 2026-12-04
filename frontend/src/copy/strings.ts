@@ -68,6 +68,40 @@ export const landing = {
   aiHint: 'Solo practice. No waiting, no rival. Multiplayer pays far more: up to 200 coins a race.',
   aiPicker: 'Machine difficulty',
   aiPending: 'Seating the Machine...',
+  googleCta: 'Continue with Google',
+  guestPlay: 'Play as guest',
+  googleStarting: 'Opening Google...',
+  googleFailed: 'Google sign-in failed. Try again, or play as a guest.',
+  modesRegion: 'Game modes',
+  mp: {
+    title: 'MULTIPLAYER',
+    pitch: 'Race live typists. Win coins.',
+    photoAlt: 'A long hallway',
+    privateHeading: 'Private room \u00b7 2\u20134 typists',
+    footer: 'Up to 200 coins a race',
+  },
+  vsAi: {
+    title: 'VS AI',
+    pitch: 'Face the Machine. No waiting.',
+    photoAlt: 'A doll in the dark',
+    footer: 'Practice. Pays far less than multiplayer.',
+  },
+} as const;
+
+/** Guest play: nothing is saved. */
+export const guest = {
+  notice:
+    'Guest: nothing is saved. Close this tab and your coins and powerups are gone. Sign in with Google to keep them.',
+  tag: 'GUEST',
+  badge: 'GUEST, NOT SAVED',
+  leave: 'Leave',
+  leaveTitle: 'Leave as guest?',
+  leaveWarning: 'Your guest name, coins and powerups are deleted. They cannot be recovered.',
+  leaveConfirm: 'Leave and delete',
+  archiveHeading: 'NOTHING INKED',
+  archiveLine: 'Guests leave no record. Sign in with Google and the Machine keeps your pages.',
+  profileCta: 'Sign in with Google',
+  profileNote: 'This starts a new Google account. Guest coins and powerups are not transferred.',
 } as const;
 
 /** Play vs AI: difficulty labels, speeds and rewards. */
@@ -93,6 +127,13 @@ export const username = {
   rateLimited: 'Too many attempts. Wait a minute, then try again.',
   unreachable: 'The server is unreachable. Check your connection and try again.',
   generic: 'Something went wrong. Try again.',
+  googleKicker: 'Signed in with Google',
+  googleHeading: 'Choose your name',
+  googleLede: 'The Machine inks one name per typist. It is how rivals will see you.',
+  guestKicker: 'Guest',
+  guestHeading: 'Name your keys',
+  guestLede: 'A guest name lasts only while this tab is open.',
+  invalidToken: 'Google sign-in expired. Try again.',
 } as const;
 
 export const createJoin = {
@@ -228,6 +269,9 @@ export const profile = {
     'Signing out forgets your guest identity on this browser. Your username, coins and powers cannot be recovered afterward.',
   signOutConfirm: 'Sign out and forget me',
   stay: 'Stay',
+  googleSignOutWarning:
+    'This ends your session on this browser. Sign in with Google again to return to your coins and powers.',
+  googleSignOutConfirm: 'Sign out',
 } as const;
 
 export const archive = {
