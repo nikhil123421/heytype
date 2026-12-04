@@ -43,7 +43,7 @@ describe('ProfilePage', () => {
     expect(screen.getByTestId('charges-MIRROR_CURSE')).toHaveTextContent('3');
     expect(screen.getByTestId('charges-SHADOW_FLICKER')).toHaveTextContent('1');
     expect(screen.getByTestId('charges-DOUBLE_TAP_CURSE')).toHaveTextContent('0');
-    expect(screen.getAllByTestId(/^icon-/)).toHaveLength(10);
+    expect(screen.getAllByTestId(/^icon-/)).toHaveLength(11);
     expect(useAppStore.getState().session.coinBalance).toBe(140);
   });
 

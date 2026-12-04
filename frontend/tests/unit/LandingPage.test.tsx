@@ -150,7 +150,7 @@ describe('LandingPage (signed out)', () => {
     expect(google).toBeDisabled();
     expect(google).toHaveAccessibleDescription(/not switched on/i);
     expect(screen.getByTestId('race-preview')).toBeInTheDocument();
-    expect(screen.getByTestId('power-showcase').querySelectorAll('li')).toHaveLength(10);
+    expect(screen.getByTestId('power-showcase').querySelectorAll('li')).toHaveLength(11);
     fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }));
     expect(useNavStore.getState().view).toBe('username');
   });

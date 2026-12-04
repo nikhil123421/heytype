@@ -32,6 +32,7 @@ const TREATMENT: Record<Power, string> = {
   IRON_WILL: 'warded against curses',
   BLOOD_TAX: 'every typo costs two words',
   ADRENALINE_RUSH: 'small typos fix themselves',
+  INVERT_CURSE: 'the passage is upside down',
 };
 
 export function stateCueText(p: Power): string {

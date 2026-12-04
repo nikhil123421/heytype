@@ -265,11 +265,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="HEYTYPE", lifespan=lifespan)
+app.state.game_config = GameConfig.defaults()
+app.state.address_limiter = AddressRateLimiter()
 install_error_handlers(app)
 _settings_at_import = Settings()
+_cors_origins = allowed_origins(_settings_at_import)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins(_settings_at_import),  # never "*" (Req 35.5)
+    allow_origins=_cors_origins,  # never "*" (Req 35.5)
     allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type"],
 )
@@ -284,4 +287,11 @@ sio = create_sio(_settings_at_import)
 # Handshake auth, sid binding and the Event_Budget; handlers register in the lifespan.
 realtime = RealtimeServer(sio, app.state)
 
-asgi_app = socketio.ASGIApp(sio, other_asgi_app=app)
+# Outer CORSMiddleware ensures even unhandled FastAPI ServerErrorMiddleware 500s keep CORS headers.
+_http_with_cors = CORSMiddleware(
+    app,
+    allow_origins=_cors_origins,
+    allow_methods=["GET", "POST", "HEAD", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+asgi_app = socketio.ASGIApp(sio, other_asgi_app=_http_with_cors)

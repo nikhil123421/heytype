@@ -13,6 +13,7 @@ export const POWER_NAMES: Record<Power, string> = {
   IRON_WILL: 'Iron Will',
   BLOOD_TAX: 'Blood Tax',
   ADRENALINE_RUSH: 'Adrenaline Rush',
+  INVERT_CURSE: 'Invert Curse',
 };
 
 /** Interim single-stroke glyphs for powers whose final art lands in task 42.2. */
@@ -27,6 +28,7 @@ const GLYPHS: Record<Power, string> = {
   IRON_WILL: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
   BLOOD_TAX: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z',
   ADRENALINE_RUSH: 'M13 2L5 14h6l-1 8 8-12h-6z',
+  INVERT_CURSE: 'M3 12h18M8 8l4-5 4 5M8 16l4 5 4-5',
 };
 
 const common = {

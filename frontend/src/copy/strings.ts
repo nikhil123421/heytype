@@ -113,7 +113,7 @@ export const welcome = {
   mpReward: 'Up to 200 coins a race',
   aiBlurb: 'Easy, Medium or Hard. The Machine types back, and on Hard it curses you too.',
   aiReward: 'Practice: up to 41 coins',
-  powersHeading: 'Ten curses in the drawer',
+  powersHeading: 'Eleven curses in the drawer',
   powersLede: 'Spend your winnings in the Armory. Pack four for every race.',
   powers: {
     PHANTOM_FINGERS: 'Their keys type ghosts.',
@@ -126,6 +126,7 @@ export const welcome = {
     IRON_WILL: 'A ward that blocks the next curse.',
     BLOOD_TAX: 'Each typo eats two words.',
     ADRENALINE_RUSH: 'Small slips fix themselves.',
+    INVERT_CURSE: 'Their page flips upside down.',
   },
   compareHeading: 'Keep your keys',
   savedStamp: 'SAVED',

@@ -10,7 +10,12 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { logout, restoreSession } from './api/auth';
-import { checkOAuthUrlError, resumeGoogleSession, usePendingGoogle } from './auth/googleFlow';
+import {
+  checkOAuthUrlError,
+  hasOAuthCallbackParams,
+  resumeGoogleSession,
+  usePendingGoogle,
+} from './auth/googleFlow';
 import { supabase } from './auth/supabase';
 import { app } from './copy';
 import { useClockOffset } from './hooks/useClockOffset';
@@ -61,19 +66,24 @@ function AppScreens() {
   const pendingGoogle = usePendingGoogle((s) => s.accessToken !== null);
   const bootSettled = useRef(false);
 
-  // Token restore (Req 1.4, 1.5). An invalid token is cleared by restoreSession.
+  // Token restore (Req 1.4, 1.5). Returning Google OAuth callbacks take precedence over stored guest tokens.
   useEffect(() => {
     let alive = true;
-    checkOAuthUrlError();
-    restoreSession()
-      .catch(() => null)
-      .then(async (profile) => {
-        if (!profile) await resumeGoogleSession();
-      })
-      .finally(() => {
-        bootSettled.current = true;
-        if (alive) setRestored(true);
-      });
+    const oauthErr = checkOAuthUrlError();
+    const oauthCallback = !oauthErr && hasOAuthCallbackParams();
+    (oauthCallback
+      ? resumeGoogleSession().then(async (r) => {
+          if (r === 'failed') await restoreSession().catch(() => null);
+        })
+      : restoreSession()
+          .catch(() => null)
+          .then(async (profile) => {
+            if (!profile) await resumeGoogleSession();
+          })
+    ).finally(() => {
+      bootSettled.current = true;
+      if (alive) setRestored(true);
+    });
     return () => {
       alive = false;
     };
@@ -84,9 +94,10 @@ function AppScreens() {
     if (!supabase) return;
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       if (
-        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
+        event === 'SIGNED_IN' &&
         bootSettled.current &&
         useAppStore.getState().session.playerId === null &&
+        usePendingGoogle.getState().accessToken === null &&
         session?.access_token
       ) {
         void resumeGoogleSession(session.access_token);

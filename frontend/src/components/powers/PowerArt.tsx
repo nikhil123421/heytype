@@ -142,6 +142,15 @@ const DRAW: Record<Power, Drawing> = {
       </g>
     </>
   ),
+  // A horizontal horizon mirror splitting an upright bone glyph above from its inverted blood reflection below.
+  INVERT_CURSE: () => (
+    <>
+      <path d="M12 10h40L44 26H20z" fill={C.bone} />
+      <path d="M12 54h40L44 38H20z" fill={C.blood} />
+      <rect x="6" y="30" width="52" height="4" rx="2" fill={C.ash} />
+      <path d="M32 6v20M26 12l6-6 6 6M32 58V38M26 52l6 6 6-6" fill="none" stroke={C.ink} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
 };
 
 export default function PowerArt({ power, className = 'h-12 w-12' }: { power: Power; className?: string }): ReactElement {

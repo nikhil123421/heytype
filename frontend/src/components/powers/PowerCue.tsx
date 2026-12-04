@@ -26,6 +26,7 @@ export const START_MOTION: Record<Power, MotionKind> = {
   IRON_WILL: 'fade',
   BLOOD_TAX: 'pulse',
   ADRENALINE_RUSH: 'pulse',
+  INVERT_CURSE: 'flash',
 };
 
 const TONE: Record<Power, string> = {
@@ -39,6 +40,7 @@ const TONE: Record<Power, string> = {
   IRON_WILL: 'border-l-accent',
   BLOOD_TAX: 'border-l-danger',
   ADRENALINE_RUSH: 'border-l-warn',
+  INVERT_CURSE: 'border-l-warn',
 };
 
 interface Cue {

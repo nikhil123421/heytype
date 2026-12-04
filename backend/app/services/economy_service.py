@@ -61,6 +61,7 @@ POWER_DESCRIPTIONS: dict[str, str] = {
     "IRON_WILL": "Grants a protective ward that blocks the next incoming curse.",
     "BLOOD_TAX": "Every typo deletes the target's previous two words.",
     "ADRENALINE_RUSH": "Auto-corrects minor typos instantly so your momentum never breaks.",
+    "INVERT_CURSE": "Flips the target's typing arena upside down.",
 }
 
 
@@ -75,6 +76,7 @@ POWER_NAMES: dict[str, str] = {
     "IRON_WILL": "Iron Will",
     "BLOOD_TAX": "Blood Tax",
     "ADRENALINE_RUSH": "Adrenaline Rush",
+    "INVERT_CURSE": "Invert Curse",
 }
 
 

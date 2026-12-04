@@ -28,6 +28,7 @@ export interface LocalEffects {
   phantom: boolean;
   shadow: boolean;
   mirror: boolean;
+  invert: boolean;
   /** Armed_Character reported by the last ack, or null. */
   armedCharacter: string | null;
 }
@@ -48,6 +49,7 @@ export function useLocalEffects(): LocalEffects {
     IRON_WILL: null,
     BLOOD_TAX: null,
     ADRENALINE_RUSH: null,
+    INVERT_CURSE: null,
   };
   for (const e of effects) if (e.target_id === myId) active[e.power] = e;
   return {
@@ -56,6 +58,7 @@ export function useLocalEffects(): LocalEffects {
     phantom: active.PHANTOM_FINGERS !== null,
     shadow: active.SHADOW_FLICKER !== null,
     mirror: active.MIRROR_CURSE !== null,
+    invert: active.INVERT_CURSE !== null,
     armedCharacter: active.DOUBLE_TAP_CURSE !== null ? armedCharacter : null,
   };
 }
@@ -78,7 +81,7 @@ export function shadowMask(x: number, y: number, radius = SHADOW_CLEAR_RADIUS_PX
  * Shadow Flicker layer: a dark mask with a clear circle that follows the caret.
  */
 export default function EffectOverlay({ children }: { children: ReactNode }) {
-  const { doubleTap, phantom, shadow, mirror } = useLocalEffects();
+  const { doubleTap, phantom, shadow, mirror, invert } = useLocalEffects();
   const reduced = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(shadow);
@@ -126,6 +129,7 @@ export default function EffectOverlay({ children }: { children: ReactNode }) {
       data-phantom={phantom ? 'true' : undefined}
       data-shadow={shadow ? 'true' : undefined}
       data-mirror={mirror ? 'true' : undefined}
+      data-invert={invert ? 'true' : undefined}
       // .no-texture lifts it above the grain overlay so the Passage is never textured.
       className="no-texture relative rounded-lg"
     >

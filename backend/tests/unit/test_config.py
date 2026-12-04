@@ -18,11 +18,13 @@ def test_defaults_match_requirements() -> None:
         "PHANTOM_FINGERS": 100, "SHADOW_FLICKER": 100, "SUDDEN_SHIFT": 100,
         "DOUBLE_TAP_CURSE": 150, "MIRROR_CURSE": 150, "BACKSPACE_BAN": 150,
         "EXORCISM": 150, "IRON_WILL": 150, "BLOOD_TAX": 200, "ADRENALINE_RUSH": 200,
+        "INVERT_CURSE": 150,
     }
     assert cfg.power_durations == {
         "PHANTOM_FINGERS": 5, "SHADOW_FLICKER": 6, "SUDDEN_SHIFT": 7,
         "DOUBLE_TAP_CURSE": 6, "MIRROR_CURSE": 5, "BACKSPACE_BAN": 5,
         "EXORCISM": 0, "IRON_WILL": 8, "BLOOD_TAX": 6, "ADRENALINE_RUSH": 5,
+        "INVERT_CURSE": 5,
     }
     r = cfg.reward_table
     assert (r["participation"], r["win"], r["accuracy_bonus"]) == (40, 120, 40)

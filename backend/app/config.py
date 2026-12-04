@@ -28,6 +28,7 @@ POWERS: tuple[str, ...] = (
     "IRON_WILL",
     "BLOOD_TAX",
     "ADRENALINE_RUSH",
+    "INVERT_CURSE",
 )
 
 # Self_Powers target the Caster; every other Power is an Offensive_Power (Req 45.2).
@@ -45,6 +46,7 @@ POWER_CATEGORY: dict[str, str] = {
     "IRON_WILL": "Proactive Defense",
     "BLOOD_TAX": "Punisher",
     "ADRENALINE_RUSH": "Self-Buff",
+    "INVERT_CURSE": "Heavy Offense",
 }
 
 # Roster defaults: constant -> (price in Coins, duration in seconds). EXORCISM is
@@ -60,6 +62,7 @@ _ROSTER_DEFAULTS: dict[str, tuple[int, int]] = {
     "IRON_WILL": (150, 8),
     "BLOOD_TAX": (200, 6),
     "ADRENALINE_RUSH": (200, 5),
+    "INVERT_CURSE": (150, 5),
 }
 
 
@@ -123,7 +126,7 @@ class Settings(BaseSettings):
     @property
     def cors_origins_list(self) -> list[str]:
         """Allowed origins parsed from the comma-separated ``CORS_ORIGINS``."""
-        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     @property
     def trusted_forwarded_header(self) -> str | None:

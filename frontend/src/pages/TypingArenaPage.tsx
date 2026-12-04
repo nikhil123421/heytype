@@ -101,6 +101,7 @@ export default function TypingArenaPage() {
               passage={session.passage}
               buffer={session.displayed}
               mirrored={fx.mirror}
+              inverted={fx.invert}
               armedCharacter={fx.armedCharacter}
             />
           </TypingInput>

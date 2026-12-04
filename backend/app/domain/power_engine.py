@@ -38,6 +38,7 @@ from app.domain.typing_engine import (
     IRON_WILL,
     BLOOD_TAX,
     ADRENALINE_RUSH,
+    INVERT_CURSE,
 ) = POWERS
 
 # Req 45.1 defaults (seconds); EXORCISM is instant (0). Callers may pass

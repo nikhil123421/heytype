@@ -28,7 +28,13 @@ function Arena({ buffer = [] as TypedBuffer, passage = 'abc' }) {
     <>
       <PowerCue />
       <EffectOverlay>
-        <PassageDisplay passage={passage} buffer={buffer} mirrored={fx.mirror} armedCharacter={fx.armedCharacter} />
+        <PassageDisplay
+          passage={passage}
+          buffer={buffer}
+          mirrored={fx.mirror}
+          inverted={fx.invert}
+          armedCharacter={fx.armedCharacter}
+        />
       </EffectOverlay>
       <EffectStateCue />
     </>
@@ -360,5 +366,18 @@ describe('one-off power cues', () => {
     act(() => useAppStore.getState().applyEffectStarted(eff('BLOOD_TAX')));
     act(() => useAppStore.setState((s) => ({ match: { ...s.match, lastRemoval: { count: 1, id: 1 } } })));
     for (const c of screen.getAllByTestId('power-cue')) expect((c as HTMLElement).style.animation).not.toContain('infinite');
+  });
+
+  it('flips only the passage upside down under INVERT_CURSE and composes with MIRROR_CURSE', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('INVERT_CURSE')));
+    expect(root()).toHaveAttribute('data-invert', 'true');
+    const passage = screen.getByTestId('passage');
+    expect(passage).toHaveAttribute('data-inverted', 'true');
+    expect(passage.style.transform).toBe('scaleY(-1)');
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE')));
+    expect(passage.style.transform).toBe('scaleX(-1) scaleY(-1)');
+    act(() => useAppStore.getState().applyEffectExpired(eff('INVERT_CURSE')));
+    expect(passage.style.transform).toBe('scaleX(-1)');
   });
 });

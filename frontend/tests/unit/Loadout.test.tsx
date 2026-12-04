@@ -130,7 +130,7 @@ describe('Loadout picker', () => {
   it('is keyboard operable: choices are checkboxes reachable by Tab and toggled by click/Space', () => {
     render(<Harness send={okEcho()} />);
     const boxes = screen.getAllByRole('checkbox');
-    expect(boxes).toHaveLength(10);
+    expect(boxes).toHaveLength(11);
     for (const b of boxes) expect(b).not.toHaveAttribute('tabindex', '-1');
     expect(boxes[0].tagName).toBe('BUTTON');
   });

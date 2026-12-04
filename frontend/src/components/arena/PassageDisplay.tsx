@@ -161,11 +161,19 @@ export interface PassageDisplayProps {
   buffer: TypedBuffer;
   /** Mirror Curse: flip the Passage_Area (and only it) horizontally (Req 45.18). */
   mirrored?: boolean;
+  /** Invert Curse: flip the Passage_Area (and only it) vertically upside down. */
+  inverted?: boolean;
   /** Double Tap: the pending Armed_Character from the last ack; marks the cursor position (Req 19.12). */
   armedCharacter?: string | null;
 }
 
-export default function PassageDisplay({ passage, buffer, mirrored = false, armedCharacter = null }: PassageDisplayProps) {
+export default function PassageDisplay({
+  passage,
+  buffer,
+  mirrored = false,
+  inverted = false,
+  armedCharacter = null,
+}: PassageDisplayProps) {
   const layout = useMemo(() => layoutStream(passage, COLUMNS), [passage]);
   const { from, to } = windowRange(layout, buffer.length);
 
@@ -195,12 +203,15 @@ export default function PassageDisplay({ passage, buffer, mirrored = false, arme
     );
   }
 
+  const transform = [mirrored ? 'scaleX(-1)' : '', inverted ? 'scaleY(-1)' : ''].filter(Boolean).join(' ');
+
   return (
     <div
       data-slot="passage"
       data-testid="passage"
       data-mirrored={mirrored ? 'true' : undefined}
-      style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
+      data-inverted={inverted ? 'true' : undefined}
+      style={transform ? { transform } : undefined}
       role="group"
       aria-label={`Passage, ${correctPrefix} of ${passage.length} characters correct, ${mistakes} mistakes`}
       className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-6 py-3 font-mono text-xl tracking-normal"

@@ -27,6 +27,7 @@ export const POWERS = [
   'IRON_WILL',
   'BLOOD_TAX',
   'ADRENALINE_RUSH',
+  'INVERT_CURSE',
 ] as const;
 export type Power = (typeof POWERS)[number];
 

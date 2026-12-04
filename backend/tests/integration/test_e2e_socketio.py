@@ -608,14 +608,14 @@ async def test_winner_rule_one_types_one_does_not(base_url):
 
 
 async def test_below_threshold_declares_winner_but_pays_nothing(base_url):
-    """43.12 vs 43.16: 8 chars (< 9) each: a Winner exists (score > 0) but nobody is paid."""
+    """43.12 vs 43.16: 2 chars each stays < 10 avg held WPM over 10 s -> Winner exists (score > 0) but nobody is paid."""
     t0 = time.monotonic()
-    race, i_res, closed, res, paid = await run_timed_scenario(
-        base_url, MIN_CHARS - 1, MIN_CHARS - 1)
+    race, i_res, closed, res, paid = await run_timed_scenario(base_url, 2, 2)
     assert res["winner_id"] in (race.a.player_id, race.b.player_id)
     await assert_closure_events(race, i_res, res["winner_id"])
     rows = rows_of(res)
     assert sorted(r["rank"] for r in rows.values()) == [1, 2]
+    assert all(0 < r["wpm"] < 10.0 for r in rows.values()), rows
     pr = rows_of(paid)
     assert all(r["coins_granted"] == 0 for r in pr.values()), pr
     print(f"[below_threshold] closure {closed}s, {time.monotonic() - t0:.1f}s")

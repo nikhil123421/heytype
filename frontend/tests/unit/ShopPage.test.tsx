@@ -15,7 +15,7 @@ import { resetNav } from '../../src/state/nav';
 import { resetStore, useAppStore } from '../../src/state/store';
 import type { ShopBody, ShopItemBody } from '../../src/types/domain';
 
-/** Server-shaped items for the ten Powers; prices and durations are arbitrary server values. */
+/** Server-shaped items for the eleven Powers; prices and durations are arbitrary server values. */
 const ROSTER: ShopItemBody[] = [
   { power: 'PHANTOM_FINGERS', name: 'Phantom Fingers', category: 'Disruption', target: 'opponent', description: 'Ghost keys.', duration_seconds: 5, price: 50 },
   { power: 'SHADOW_FLICKER', name: 'Shadow Flicker', category: 'Disruption', target: 'opponent', description: 'Darkness but the caret.', duration_seconds: 6, price: 50 },
@@ -27,6 +27,7 @@ const ROSTER: ShopItemBody[] = [
   { power: 'IRON_WILL', name: 'Iron Will', category: 'Proactive Defense', target: 'self', description: 'Ward.', duration_seconds: 8, price: 78 },
   { power: 'BLOOD_TAX', name: 'Blood Tax', category: 'Punisher', target: 'opponent', description: 'Typos cost words.', duration_seconds: 6, price: 100 },
   { power: 'ADRENALINE_RUSH', name: 'Adrenaline Rush', category: 'Self-Buff', target: 'self', description: 'Auto-correct.', duration_seconds: 4, price: 101 },
+  { power: 'INVERT_CURSE', name: 'Invert Curse', category: 'Heavy Offense', target: 'opponent', description: 'Flips upside down.', duration_seconds: 5, price: 150 },
 ];
 
 const shopBody = (over: Partial<ShopBody> = {}): ShopBody => ({
@@ -63,10 +64,10 @@ describe('ShopPage', () => {
     expect(screen.getByRole('heading', { name: /key cabinet/i })).toBeInTheDocument();
   });
 
-  it('lists all ten Powers with category, description, duration, price and art from server data', async () => {
+  it('lists all eleven Powers with category, description, duration, price and art from server data', async () => {
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    expect(screen.getAllByTestId(/^art-/)).toHaveLength(10);
+    expect(screen.getAllByTestId(/^art-/)).toHaveLength(11);
     for (const r of ROSTER) {
       const card = within(screen.getByTestId(`shop-item-${r.power}`));
       expect(card.getByRole('heading', { name: r.name! })).toBeInTheDocument();

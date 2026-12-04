@@ -34,8 +34,8 @@ beforeEach(() => {
 });
 
 describe('roster', () => {
-  it('has the ten powers and three self powers', () => {
-    expect(POWERS).toHaveLength(10);
+  it('has the eleven powers and three self powers', () => {
+    expect(POWERS).toHaveLength(11);
     expect([...SELF_POWERS]).toEqual(['EXORCISM', 'IRON_WILL', 'ADRENALINE_RUSH']);
     expect(POWERS.filter(isSelfPower)).toHaveLength(3);
     expect(POWERS as readonly string[]).not.toContain('FLIP_CURSE');
