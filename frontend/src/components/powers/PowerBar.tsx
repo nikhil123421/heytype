@@ -6,6 +6,7 @@
  * server enforces it.
  */
 import { useCallback, useRef, useState } from 'react';
+import { fmt, powerBar as copy } from '../../copy';
 import { useKeyboardShortcuts, type PowerSlot } from '../../hooks/useKeyboardShortcuts';
 import { serverNowMs } from '../../realtime/clockSync';
 import { getSocketClient } from '../../realtime/socket';
@@ -17,31 +18,14 @@ import TargetSelector, { eligibleTargets, effectiveTarget } from './TargetSelect
 
 export const POWER_COOLDOWN_MS = 5000;
 
-/** Minimal themed copy (to be unified with the shared error copy of task 15.8). */
-export const ACTIVATION_REJECTION_COPY: Record<string, string> = {
-  NOT_MEMBER: 'You are not part of this room.',
-  WRONG_MATCH: 'That race is not the current one.',
-  MATCH_CLOSED: 'That race is over.',
-  DUPLICATE_REQUEST: 'That curse was already cast.',
-  RATE_LIMITED: 'Too many curses at once. Wait a moment.',
-  INVALID_POWER: 'That power does not exist.',
-  NOT_RACING: 'Curses can only be cast during a race.',
-  CASTER_FINISHED: 'You already finished. The curse cannot be cast.',
-  CASTER_DNF: 'You are out of the race. The curse cannot be cast.',
-  INVALID_TARGET: 'That is not a valid target.',
-  TARGET_UNAVAILABLE: 'That opponent cannot be cursed right now.',
-  COOLDOWN: 'Your dark magic is still recovering.',
-  NO_CHARGE: 'You have no charges of that curse. Visit the shop.',
-  ALREADY_ACTIVE: 'That curse already afflicts this opponent.',
-  NOT_IN_LOADOUT: 'That power is not in your loadout.',
-  NO_ACTIVE_CURSE: 'No curse clings to you. Keep the charge.',
-};
+/** Themed copy lives in src/copy (Req 46.9). */
+export const ACTIVATION_REJECTION_COPY: Record<string, string> = copy.rejections;
 
 /** Notice text for a successful activation (blocked by a Ward / cleansed count), or null. */
 export function activationNotice(res: { blocked?: boolean; cleansed?: number }): string | null {
-  if (res.blocked) return 'Blocked. Your victim was warded.';
+  if (res.blocked) return copy.blocked;
   if (res.cleansed !== undefined) {
-    return res.cleansed === 1 ? 'Exorcism cleansed 1 curse.' : `Exorcism cleansed ${res.cleansed} curses.`;
+    return res.cleansed === 1 ? copy.cleansedOne : fmt(copy.cleansedMany, { n: res.cleansed });
   }
   return null;
 }
@@ -78,10 +62,10 @@ export default function PowerBar() {
   const canAct = racing && myStatus === 'ACTIVE' && connected;
 
   const disabledReason = (power: Power): string | null => {
-    if (!racing) return 'Curses can only be cast during a race.';
-    if (myStatus !== 'ACTIVE') return 'You are no longer racing.';
-    if ((inventory[power] ?? 0) <= 0) return 'No charges left.';
-    if (cooldownMs > 0) return `Recovering: ${Math.ceil(cooldownMs / 1000)}s`;
+    if (!racing) return copy.notRacing;
+    if (myStatus !== 'ACTIVE') return copy.notActive;
+    if ((inventory[power] ?? 0) <= 0) return copy.noCharges;
+    if (cooldownMs > 0) return fmt(copy.recovering, { s: Math.ceil(cooldownMs / 1000) });
     return null;
   };
 
@@ -93,7 +77,7 @@ export default function PowerBar() {
       if ((st.session.inventory[power] ?? 0) <= 0) return;
       const needsTarget = !isSelfPower(power);
       if (needsTarget && target === null) {
-        setMessage(candidates.length === 0 ? 'No living opponent to curse.' : 'Choose a target first.');
+        setMessage(candidates.length === 0 ? copy.noOpponent : copy.chooseTarget);
         return;
       }
       busy.current = true;
@@ -113,12 +97,12 @@ export default function PowerBar() {
           setMessage(activationNotice(res));
         } else if ('reason' in res) {
           useAppStore.getState().applyActivationRejected(res.reason);
-          setMessage(ACTIVATION_REJECTION_COPY[res.reason] ?? 'The curse failed.');
+          setMessage(ACTIVATION_REJECTION_COPY[res.reason] ?? copy.failed);
         } else {
-          setMessage(res.message || 'The curse failed.');
+          setMessage(res.message || copy.failed);
         }
       } catch {
-        setMessage('The curse was lost in the void. Try again.');
+        setMessage(copy.lost);
       } finally {
         busy.current = false;
       }
@@ -138,7 +122,7 @@ export default function PowerBar() {
 
   return (
     <section
-      aria-label="Powers"
+      aria-label={copy.region}
       data-testid="power-bar"
       data-match-id={matchId ?? undefined}
       className="space-y-3 rounded-lg border border-maroon bg-surface-1 p-4 text-bone"
@@ -149,22 +133,22 @@ export default function PowerBar() {
           candidates.length > 0 ? (
             <TargetSelector candidates={candidates} selected={selected} onSelect={setSelected} />
           ) : (
-            <p className="text-sm text-ash">No living opponent to curse.</p>
+            <p className="text-sm text-ash">{copy.noOpponent}</p>
           )
         ) : (
           <span />
         )}
         {cooldownMs > 0 && (
           <p data-testid="power-cooldown" className="font-mono text-sm tabular-nums text-ash">
-            Recovering: {Math.ceil(cooldownMs / 1000)}s
+            {fmt(copy.recovering, { s: Math.ceil(cooldownMs / 1000) })}
           </p>
         )}
       </div>
-      {slots.length === 0 && <p className="text-sm text-ash">No loadout. Choose powers in the lobby before the race.</p>}
+      {slots.length === 0 && <p className="text-sm text-ash">{copy.noLoadout}</p>}
       <ul className="grid grid-cols-4 gap-3">
         {slots.map((power, i) => {
           const charges = inventory[power] ?? 0;
-          const reason = disabledReason(power) ?? (!connected ? 'Reconnecting...' : null);
+          const reason = disabledReason(power) ?? (!connected ? copy.reconnecting : null);
           const disabled = reason !== null;
           return (
             <li key={power}>

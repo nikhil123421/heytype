@@ -64,7 +64,10 @@ export const ERROR_COPY: Record<string, ErrorCopy> = {
   // ---- keystroke rejection reasons
   not_member: copy('You are not part of this match.', 'Return to the lobby and rejoin.'),
   wrong_match: copy('That input belonged to a different match.', 'Wait for the next race to begin.'),
-  match_closed: copy('That race has already ended.', 'Check the results or start a rematch.'),
+  match_closed: copy(
+    'The page is closed. Those keys came in after the deadline.',
+    'The Machine takes no more ink for that race. Check the results or ask for a rematch.',
+  ),
   not_racing: copy('The race has not started yet.', 'Wait for the countdown to finish.'),
   player_finished: copy('You have already crossed the finish line.', 'Wait for the others to finish.'),
   player_dnf: copy('You were removed from this race.', 'Wait for the results, then rejoin.'),

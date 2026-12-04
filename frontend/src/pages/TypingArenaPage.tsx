@@ -23,6 +23,7 @@ import EffectStateCue from '../components/powers/EffectStateCue';
 import PowerBar from '../components/powers/PowerBar';
 import PowerCue from '../components/powers/PowerCue';
 import TypingInput from '../components/arena/TypingInput';
+import { RIBBON_GAP_CLASS, RibbonStrip } from '../components/kit';
 import { useKeystrokeSession } from '../hooks/useKeystrokeSession';
 import { getSocketClient } from '../realtime/socket';
 import { useAppStore } from '../state/store';
@@ -81,16 +82,21 @@ export default function TypingArenaPage() {
         Shadow Flicker (mask inside EffectOverlay), Mirror Curse (scaleX(-1) on the passage box)
         and Sudden Shift (session.passage already holds the uppercase expected characters).
       */}
-      <EffectOverlay>
-        <TypingInput disabled={!session.enabled} onKey={session.press}>
-          <PassageDisplay
-            passage={session.passage}
-            buffer={session.displayed}
-            mirrored={fx.mirror}
-            armedCharacter={fx.armedCharacter}
-          />
-        </TypingInput>
-      </EffectOverlay>
+      {/* Ribbon_Strip frame (Req 46.6): in-flow siblings of the passage, 16 px apart, never overlapping it. */}
+      <div data-testid="passage-frame" className={`flex flex-col ${RIBBON_GAP_CLASS}`}>
+        <RibbonStrip side="above" />
+        <EffectOverlay>
+          <TypingInput disabled={!session.enabled} onKey={session.press}>
+            <PassageDisplay
+              passage={session.passage}
+              buffer={session.displayed}
+              mirrored={fx.mirror}
+              armedCharacter={fx.armedCharacter}
+            />
+          </TypingInput>
+        </EffectOverlay>
+        <RibbonStrip side="below" />
+      </div>
 
       {/* Upright, in-flow row under the Passage_Area: effect state cue and the "press again" marker. */}
       <EffectStateCue />

@@ -21,7 +21,7 @@ export default function BalanceBadge() {
         <circle cx="8" cy="8" r="2" fill="currentColor" />
       </svg>
       <span className="sr-only">{nav.coins}</span>
-      <span className="tabular-nums" data-testid="balance-value">
+      <span className="tabular-nums" data-testid="balance-value" aria-live="polite">
         {balance}
       </span>
     </span>

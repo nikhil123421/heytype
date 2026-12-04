@@ -1,5 +1,5 @@
 /**
- * Real-browser check of the Armory "cursed relics" (task 30.1; Req 44.23, 44.13, 44.28).
+ * Real-browser check of the Armory "key cabinet" (task 30.1; Req 44.23, 44.13, 44.28).
  *
  * One player registers through the real UI, opens the ARMORY, and the test captures screenshots at
  * 1280x800 and 1024x768 of the default shop, after a purchase (ACQUIRED stamp, new balance) and when
@@ -59,7 +59,7 @@ async function capture(page: Page, state: string): Promise<void> {
 test.describe('armory in a real browser', () => {
   test.setTimeout(120_000);
 
-  test('cursed relics: default, after a purchase, insufficient coins', async ({ page, thirdParty }) => {
+  test('key cabinet: default, after a purchase, insufficient coins', async ({ page, thirdParty }) => {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
     const pageErrors: string[] = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -68,9 +68,9 @@ test.describe('armory in a real browser', () => {
     try {
       await register(page, uniqueUsername());
       await page.getByRole('button', { name: 'ARMORY', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'CURSED RELICS' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'THE KEY CABINET' })).toBeVisible();
 
-      // Default: four relics, each with its own SVG illustration and a torn price tag.
+      // Default: ten keys, each with its own SVG illustration and a torn price tag.
       for (const power of POWERS) {
         const item = page.getByTestId(`shop-item-${power}`);
         await expect(item).toBeVisible();
@@ -88,7 +88,7 @@ test.describe('armory in a real browser', () => {
       await expect.poll(() => balanceOf(page)).toBeLessThan(before);
       await capture(page, 'after-purchase');
 
-      // Insufficient coins: buy ten at a time until the purse cannot pay (or the satchel cap answers).
+      // Insufficient coins: buy ten at a time until the purse cannot pay (or the carry cap answers).
       const fog = page.getByTestId('shop-item-FOG_OF_FEAR');
       const quantity = fog.getByLabel('Fog of Fear quantity value');
       const buy = fog.getByRole('button', { name: /^Buy for/ });

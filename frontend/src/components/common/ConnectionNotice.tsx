@@ -53,7 +53,7 @@ export default function ConnectionNotice() {
       </p>
       <button
         type="button"
-        className="mt-2 text-sm text-ash underline focus:outline-none focus:ring-2 focus:ring-accent"
+        className="mt-2 text-sm text-ash underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         onClick={dismiss}
       >
         {connection.dismiss}

@@ -10,17 +10,6 @@ const ENTRIES: string[] = [...blocklist.headings, ...blocklist.echoes, ...blockl
   e.toLowerCase(),
 );
 
-/** Files owned by the Shop/Powers/Arena-effects work. They are checked in a later pass (see the todo below). */
-const EXCLUDED = [
-  `components${sep}powers${sep}`,
-  `components${sep}shop${sep}`,
-  `pages${sep}ShopPage.tsx`,
-  `pages${sep}TypingArenaPage.tsx`,
-  `components${sep}arena${sep}EffectOverlay.tsx`,
-  `components${sep}arena${sep}EffectStateCue.tsx`,
-  `components${sep}arena${sep}PowerCue.tsx`,
-];
-
 function hit(text: string): string | null {
   const low = text.toLowerCase();
   return ENTRIES.find((e) => low.includes(e)) ?? null;
@@ -141,12 +130,9 @@ describe('copy blocklist (Req 46.9)', () => {
     expect(lits.join('|')).not.toMatch(/case closed/);
   });
 
-  it('no string literal in src/**/*.tsx contains a blocklist entry (Shop and effect files excluded)', () => {
+  it('no string literal in any src/**/*.tsx file contains a blocklist entry', () => {
     const root = join(__dirname, '..', '..', 'src');
-    const files = walk(root).filter((f) => {
-      const rel = relative(root, f);
-      return !EXCLUDED.some((x) => rel === x || rel.startsWith(x));
-    });
+    const files = walk(root);
     expect(files.length).toBeGreaterThan(30);
     const bad: string[] = [];
     for (const f of files) {
@@ -157,7 +143,4 @@ describe('copy blocklist (Req 46.9)', () => {
     }
     expect(bad).toEqual([]);
   });
-
-  // The excluded files are scanned once the Shop and effect work has landed.
-  it.todo('scan src/components/powers, src/components/shop, ShopPage, TypingArenaPage and the effect cues');
 });

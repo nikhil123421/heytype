@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
+import { fmt, shop as copy } from '../../copy';
 import { useMotionPresets } from '../../hooks/useMotionPresets';
 import type { PurchaseBody, PurchaseRequestBody, ShopItemBody } from '../../types/domain';
 import { BrushButton, Stamp, TornPanel } from '../kit';
@@ -9,34 +10,26 @@ import PriceTag from './PriceTag';
 import QuantityPicker, { clampQuantity } from './QuantityPicker';
 import RelicArt from './RelicArt';
 
-/** Themed copy per error code (Req 32.7). */
-export const PURCHASE_ERROR_MESSAGES: Record<string, string> = {
-  insufficient_balance: 'Your purse is too light. Win more souls (Coins) before bargaining here.',
-  purchase_id_conflict: 'That bargain was already struck differently. Choose again to start a new one.',
-  in_match: 'The shop is sealed while a race is under way. Return after the match.',
-  rate_limited: 'Too many offers at once. Wait a moment, then try again.',
-  inventory_cap_exceeded: 'Your satchel cannot hold that many charges. Buy fewer.',
-  invalid_purchase_request: 'The crypt keeper did not understand that request. Adjust it and try again.',
-  network_error: 'The spirits could not be reached. Try again; you will not be charged twice.',
-};
+/** Themed copy per error code (Req 32.7); the wording lives in src/copy. */
+export const PURCHASE_ERROR_MESSAGES: Record<string, string> = copy.purchaseErrors;
 
 export function purchaseErrorMessage(e: unknown): string {
   if (e instanceof ApiError) {
-    return PURCHASE_ERROR_MESSAGES[e.errorCode] ?? 'The ritual failed. Please try again.';
+    return PURCHASE_ERROR_MESSAGES[e.errorCode] ?? copy.purchaseFailed;
   }
-  return 'The ritual failed. Please try again.';
+  return copy.purchaseFailed;
 }
 
 /** A Power with no duration (the server sends 0) acts at once. */
 export function durationLabel(seconds: number): string {
-  return seconds <= 0 ? 'Instant' : `${seconds} s`;
+  return seconds <= 0 ? copy.instant : fmt(copy.seconds, { n: seconds });
 }
 
 export function newPurchaseId(): string {
   return crypto.randomUUID().replace(/[{}]/g, '');
 }
 
-/** One cursed relic: illustration, torn price tag, quantity, purchase and feedback (Req 44.23). */
+/** One key: illustration, torn price tag, quantity, purchase and feedback (Req 44.23). */
 export default function ShopItem({
   item,
   owned,
@@ -106,7 +99,7 @@ export default function ShopItem({
           <p className="font-sans text-sm leading-relaxed text-bone">{item.description}</p>
           <dl className="grid grid-cols-3 gap-2 border-y border-maroon py-3 font-sans text-xs uppercase tracking-widest text-ash">
             <div>
-              <dt>Duration</dt>
+              <dt>{copy.duration}</dt>
               <dd
                 data-testid={`duration-${item.power}`}
                 className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone"
@@ -116,17 +109,17 @@ export default function ShopItem({
             </div>
             {item.target && (
               <div>
-                <dt>Target</dt>
+                <dt>{copy.target}</dt>
                 <dd
                   data-testid={`target-kind-${item.power}`}
                   className="mt-1 font-mono text-sm normal-case tracking-normal text-bone"
                 >
-                  {item.target === 'self' ? 'Self' : 'Opponent'}
+                  {item.target === 'self' ? copy.targetSelf : copy.targetOpponent}
                 </dd>
               </div>
             )}
             <div>
-              <dt>Owned</dt>
+              <dt>{copy.owned}</dt>
               <dd className="mt-1 font-mono text-sm tracking-normal tabular-nums text-bone">
                 <span aria-hidden="true" className="sr-only">
                   OWNED{' '}
@@ -149,12 +142,12 @@ export default function ShopItem({
             disabled={busy || disabled || !affordable}
             onClick={() => void buy()}
           >
-            {busy ? 'Bargaining...' : `Buy for ${total} Coins`}
+            {busy ? copy.buying : fmt(copy.buy, { total })}
           </BrushButton>
           <p className="font-sans text-xs uppercase tracking-widest text-ash">
-            Balance <span className="font-mono tabular-nums text-bone">{balance}</span>
+            {copy.balance} <span className="font-mono tabular-nums text-bone">{balance}</span>
           </p>
-          {!affordable && <p className="text-sm text-ash">Not enough Coins.</p>}
+          {!affordable && <p className="text-sm text-ash">{copy.cannotAfford}</p>}
           {acquired && (
             <motion.div
               role="status"
@@ -164,9 +157,9 @@ export default function ShopItem({
               animate="visible"
             >
               <Stamp className="!border-2 !px-3 !text-base" rotate={-4}>
-                ACQUIRED
+                {copy.acquired}
               </Stamp>
-              <span className="sr-only"> {name} added to your satchel.</span>
+              <span className="sr-only"> {fmt(copy.acquiredSr, { name })}</span>
             </motion.div>
           )}
           {error && (
@@ -176,7 +169,7 @@ export default function ShopItem({
           )}
           {blocked && (
             <p className="text-xs uppercase tracking-widest text-amber">
-              Armory sealed during a race. Return after the match.
+              {copy.sealed}
             </p>
           )}
         </div>

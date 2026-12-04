@@ -60,7 +60,7 @@ describe('ShopPage', () => {
     expect(flip.getByText('50 Coins')).toBeInTheDocument();
     expect(flip.getByTestId('owned-MIRROR_CURSE')).toHaveTextContent('2');
     expect(item('Double Tap Curse').getByText('6 s')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /cursed relics/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /key cabinet/i })).toBeInTheDocument();
   });
 
   it('lists all ten Powers with category, description, duration, price and art from server data', async () => {
@@ -158,10 +158,10 @@ describe('ShopPage', () => {
 
   it.each([
     ['insufficient_balance', 402, /purse is too light/i],
-    ['purchase_id_conflict', 409, /already struck differently/i],
-    ['in_match', 423, /sealed while a race/i],
+    ['purchase_id_conflict', 409, /already used for something else/i],
+    ['in_match', 423, /locked while a race/i],
     ['rate_limited', 429, /too many offers/i],
-    ['inventory_cap_exceeded', 400, /cannot hold that many/i],
+    ['inventory_cap_exceeded', 400, /cannot carry that many/i],
     ['invalid_purchase_request', 400, /did not understand/i],
   ])('shows themed message for %s', async (code, status, re) => {
     purchaseMock.mockRejectedValue(new ApiError(status, code, 'raw'));
@@ -175,7 +175,7 @@ describe('ShopPage', () => {
   it('shows an error with retry when the shop fails to load', async () => {
     getShopMock.mockRejectedValueOnce(new ApiError(500, 'http_error', 'x'));
     render(<ShopPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/shrouded in fog/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cabinet is jammed/i);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('Coins: 120')).toBeInTheDocument();
   });

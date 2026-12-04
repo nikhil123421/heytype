@@ -21,7 +21,7 @@ const rejections: RejectionReason[] = [
 const activations: ActivationRejectionReason[] = [
   'NOT_MEMBER', 'WRONG_MATCH', 'MATCH_CLOSED', 'DUPLICATE_REQUEST', 'RATE_LIMITED', 'INVALID_POWER',
   'NOT_RACING', 'CASTER_FINISHED', 'CASTER_DNF', 'INVALID_TARGET', 'TARGET_UNAVAILABLE', 'COOLDOWN',
-  'NO_CHARGE', 'ALREADY_ACTIVE',
+  'NO_CHARGE', 'ALREADY_ACTIVE', 'NOT_IN_LOADOUT', 'NO_ACTIVE_CURSE',
 ];
 const rooms: RoomErrorCode[] = [
   'room_not_found', 'room_full', 'match_in_progress', 'already_in_room', 'not_a_member',
@@ -33,6 +33,7 @@ const others = [
   'timeout', 'in_match', 'insufficient_balance', 'invalid_purchase_id', 'invalid_purchase_request',
   'inventory_cap_exceeded', 'purchase_id_conflict', 'purchase_error', 'player_not_found',
   'room_lost', 'removed_from_room', 'already_searching', 'search_lost', 'not_searching', 'opponent_left', 'not_found', 'method_not_allowed', 'unavailable',
+  'loadout_invalid', 'not_in_lobby',
 ];
 
 describe('errorCopy', () => {
@@ -44,6 +45,13 @@ describe('errorCopy', () => {
       expect(c.action.length, code).toBeGreaterThan(5);
     }
     expect(ERROR_CODES.length).toBeGreaterThan(40);
+  });
+
+  it('MATCH_CLOSED after the deadline is in the Machine voice and names the deadline', () => {
+    const c = getErrorCopy('MATCH_CLOSED');
+    expect(c.title).toMatch(/page is closed/i);
+    expect(c.title).toMatch(/deadline/i);
+    expect(getErrorCopy('match_closed')).toBe(c);
   });
 
   it('falls back to generic copy for unknown or missing codes', () => {

@@ -11,3 +11,4 @@ export { default as Splatter } from './Splatter';
 export { default as CinematicHero } from './CinematicHero';
 export { default as InkRing } from './InkRing';
 export { default as RedThread } from './RedThread';
+export { default as RibbonStrip, RIBBON_GAP_PX, RIBBON_GAP_CLASS, RIBBON_HEIGHT_PX } from './RibbonStrip';

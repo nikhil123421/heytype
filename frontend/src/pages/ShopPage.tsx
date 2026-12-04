@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getShop, purchase } from '../api/shop';
+import { fmt, shop as copy } from '../copy';
 import { groupByCategory } from '../components/shop/groupByCategory';
 import ShopItem from '../components/shop/ShopItem';
 import { useNavStore } from '../state/nav';
@@ -25,8 +26,8 @@ export default function ShopPage() {
     } catch (e) {
       setLoadError(
         e instanceof ApiError && e.errorCode === 'network_error'
-          ? 'The spirits could not be reached. Check your connection and try again.'
-          : 'The shop is shrouded in fog. Try again in a moment.',
+          ? copy.loadOffline
+          : copy.loadFailed,
       );
     } finally {
       setLoading(false);
@@ -50,8 +51,8 @@ export default function ShopPage() {
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-6 p-8">
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-maroon pb-4">
         <div>
-          <p className="font-sans text-xs uppercase tracking-widest text-ash">Armory</p>
-          <h1 className="font-display text-5xl tracking-wide text-bone">CURSED RELICS<span className="sr-only"> — Armory</span></h1>
+          <p className="font-sans text-xs uppercase tracking-widest text-ash">{copy.kicker}</p>
+          <h1 className="font-display text-5xl tracking-wide text-bone">{copy.heading}<span className="sr-only">{copy.headingSr}</span></h1>
         </div>
         {shop && (
           <p
@@ -59,21 +60,21 @@ export default function ShopPage() {
             data-testid="coin-balance"
             aria-live="polite"
           >
-            Coins: {shop.coin_balance}
+            {fmt(copy.coins, { n: shop.coin_balance })}
           </p>
         )}
       </header>
 
       {loading && (
         <p role="status" className="text-ash">
-          Summoning wares...
+          {copy.loading}
         </p>
       )}
       {loadError && (
         <div role="alert" className="flex flex-col items-start gap-2 text-danger">
           <p>{loadError}</p>
           <button type="button" className="underline hover:text-bone focus-visible:text-bone" onClick={() => void load()}>
-            Try again
+            {copy.retry}
           </button>
         </div>
       )}
@@ -83,7 +84,7 @@ export default function ShopPage() {
           {groupByCategory(shop.items).map((group) => (
             <section
               key={group.category}
-              aria-label={group.category || 'Relics'}
+              aria-label={group.category || copy.otherGroup}
               data-testid={`shop-group-${group.category || 'other'}`}
               className="flex flex-col gap-4"
             >
@@ -109,7 +110,7 @@ export default function ShopPage() {
       )}
 
       <button type="button" className="self-start text-ash underline hover:text-bone focus-visible:text-bone" onClick={() => go('landing')}>
-        Back
+        {copy.back}
       </button>
     </main>
   );

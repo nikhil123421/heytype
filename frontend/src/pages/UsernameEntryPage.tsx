@@ -76,7 +76,7 @@ export default function UsernameEntryPage() {
               onChange={(e) => setValue(e.target.value)}
               aria-invalid={error !== null}
               aria-describedby={error ? errorId : undefined}
-              className="border-0 border-b-2 border-bone bg-transparent px-1 py-2 font-serif text-2xl italic text-bone focus:outline-none focus-visible:border-b-4"
+              className="border-0 border-b-2 border-bone bg-transparent px-1 py-2 font-serif text-2xl italic text-bone focus:outline-none focus-visible:border-b-4 focus-visible:ring-2 focus-visible:ring-bone"
             />
             {error && (
               <p id={errorId} role="alert" className="text-sm text-blood-text">
