@@ -42,7 +42,7 @@ test.describe('start screen and name entry', () => {
     await page.getByLabel('Username').fill(uniqueUsername());
     await page.getByRole('button', { name: 'Ink my name' }).click();
     await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
-    await expect(page.getByTestId('landing-signal')).toContainText(/RIBBON LOADED/);
+    await expect(page.getByTestId('landing-signal')).toContainText(/SIGNAL LIVE/);
     await expect(page.getByTestId('landing-coins')).toHaveText(/^\d+$/);
     await expect(page.getByTestId('landing-charges')).toHaveText(/^\d+$/);
     await expect(page.getByRole('button', { name: 'CREATE PRIVATE ROOM' })).toBeVisible();

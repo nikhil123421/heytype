@@ -26,8 +26,10 @@ class InvalidGoogleToken(Exception):
 
 
 class SupabaseVerifier:
-    def __init__(self, supabase_url: str, jwt_secret: str = "", *, timeout: float = 5.0) -> None:
+    def __init__(self, supabase_url: str, jwt_secret: str = "", *, timeout: float = 10.0) -> None:
         base = supabase_url.strip().rstrip("/")
+        if base.endswith("/auth/v1"):
+            base = base[: -len("/auth/v1")]
         self._issuer = f"{base}/auth/v1"
         self._secret = jwt_secret.strip()
         self._jwks = PyJWKClient(

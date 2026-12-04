@@ -226,7 +226,7 @@ _SPEC: dict[str, tuple[int, str]] = {
     "unpaid_reprocessing_interval_seconds": (60, _POS),
     "payment_retries": (3, _POS),
     "fog_blur_radius_px": (4, _POS),
-    "match_duration_seconds": (120, _POS),  # Req 43.1
+    "match_duration_seconds": (90, _POS),
     "min_stream_length": (3700, _POS),  # Req 43.2
     "racing_disconnect_grace_seconds": (20, _POS),  # Req 43.13
     "reward_min_wpm": (10, _POS),  # Req 43.15

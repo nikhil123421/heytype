@@ -5,9 +5,10 @@
  * cut, composition and beforeinput are discarded, as are auto-repeat events
  * (including a held Backspace) and Backspace with Ctrl/Alt/Meta (no word
  * deletion). Printable ASCII (32-126) is sent as the character, Backspace as
- * the wire value "BACKSPACE". Alt+digit is left for the power shortcuts.
+ * the wire value "BACKSPACE". Unmodified 1-4 are reserved for power shortcuts.
  */
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, type SyntheticEvent } from 'react';
+import { slotFromEvent } from '../../hooks/useKeyboardShortcuts';
 import { BACKSPACE_KEY } from '../../realtime/reconciliation';
 
 export interface TypingInputProps {
@@ -20,6 +21,12 @@ export function isPrintableAscii(key: string): boolean {
   if (key.length !== 1) return false;
   const code = key.charCodeAt(0);
   return code >= 32 && code <= 126;
+}
+
+/** Return focus to the active arena typing input if mounted and enabled. */
+export function refocusTypingInput(): void {
+  const el = document.querySelector<HTMLInputElement>('[data-testid="typing-input"]');
+  if (el && !el.disabled) el.focus({ preventScroll: true });
 }
 
 const discard = (e: SyntheticEvent) => e.preventDefault();
@@ -45,6 +52,10 @@ export default function TypingInput({ disabled, onKey, children }: TypingInputPr
       return;
     }
     if (!isPrintableAscii(e.key)) return; // other keys (Tab, arrows, F-keys) are ignored
+    if (slotFromEvent(e.nativeEvent) !== null) {
+      e.preventDefault();
+      return; // let window power-shortcut handler fire 1..4 without typing a digit
+    }
     e.preventDefault();
     if (disabled || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     onKey(e.key);
@@ -59,7 +70,7 @@ export default function TypingInput({ disabled, onKey, children }: TypingInputPr
       onClick={() => ref.current?.focus()}
     >
       {/* In-flow row above the Passage_Area (fixed height, so nothing shifts and nothing covers the text). */}
-      <div className="flex h-7 items-center justify-center">
+      <div className="flex h-5 items-center justify-center">
         {!disabled && !focused && (
           <p role="status" data-testid="focus-hint" className="font-sans text-sm text-ash">
             Click to focus and keep typing

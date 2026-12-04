@@ -14,13 +14,16 @@ from app.domain.match import (
     MatchClosedError,
     MatchPlayerState,
     MatchState,
+    average_held_wpm,
     cancel_match,
     close_reason,
     close_timed_match,
     mark_dnf,
+    record_wpm_samples,
     start_racing,
     transition_match,
 )
+from app.domain.typing_engine import TypedEntry
 
 
 def make_match(n=3, state=MatchState.COUNTDOWN) -> Match:
@@ -141,3 +144,17 @@ def test_forfeit_declares_staying_player_winner_even_with_zero_chars():
     assert ranked[0].player_id == "p1" and ranked[0].result == "FINISHED"
     assert ranked[1].player_id == "p0" and ranked[1].result == "DNF"
     assert m.winner_id == "p1"
+
+
+def test_average_held_wpm_samples_each_second():
+    m = make_match(1)
+    m.passage_text = "hello world test"
+    start_racing(m, 100.0, 10.0)
+    p = m.players["p0"]
+    # Before 2s elapsed, player holds "hello" (5 chars) -> s=1: 60.0, s=2: 30.0
+    p.typing = type(p.typing)(typed_buffer=tuple(TypedEntry.of_char(c) for c in "hello"))
+    record_wpm_samples(m, p, 102.5)
+    assert p.wpm_samples == [60.0, 30.0]
+    # Close at 104.0 fills seconds 3 and 4 with the current buffer: s=3: 20.0, s=4: 15.0
+    close_timed_match(m, now=104.0)
+    assert average_held_wpm(m, p, 4.0) == round((60.0 + 30.0 + 20.0 + 15.0) / 4, 1)

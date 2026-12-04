@@ -12,6 +12,8 @@ from app.domain.typing_engine import (
     buffer_net_wpm,
     correct_prefix_length,
     count_uncorrected_errors,
+    monkeytype_correct_chars,
+    monkeytype_wpm,
     progress_percent,
     progress_ratio,
     wpm,
@@ -154,3 +156,24 @@ def test_buffer_net_wpm_standard_formula():
     # Under 1 second is 0 during live racing, but allowed with min_elapsed=0 at closure
     assert buffer_net_wpm(clean, passage, 0.5, min_elapsed=1.0) == 0.0
     assert buffer_net_wpm(clean, passage, 0.5, min_elapsed=0.0) == 600.0
+
+
+def test_monkeytype_word_based_wpm():
+    passage = "the quick brown fox"
+    # Clean completed + active partial word: "the qu" (6 chars)
+    partial = tuple(TypedEntry.of_char(c) for c in "the qu")
+    assert monkeytype_correct_chars(partial, passage) == 6
+    # Error in "quick" disqualifies the whole word ("quick " = 6 chars), leaving "the " (4) + "brown fox" (9) = 13
+    broken = tuple(
+        TypedEntry.of_char("X") if i == 5 else TypedEntry.of_char(c)
+        for i, c in enumerate(passage)
+    )
+    assert monkeytype_correct_chars(broken, passage) == 13
+    assert monkeytype_wpm(broken, passage, 30.0) == round((13 / 5) / 0.5, 1)
+    # Phantom inside a word also invalidates that word
+    with_phantom = tuple(
+        TypedEntry.phantom() if i == 1 else TypedEntry.of_char(c)
+        for i, c in enumerate("the quick")
+    )
+    assert monkeytype_correct_chars(with_phantom, passage) == 5  # "quick" (5) only
+    assert monkeytype_wpm(partial, passage, 0.5, min_elapsed=1.0) == 0.0

@@ -66,3 +66,9 @@ The emblem, the wordmark, the favicon (`public/favicon.svg`) and the power art a
 | @fontsource/playfair-display | 5.3.0 | OFL-1.1 |
 
 OFL-1.1 is the SIL Open Font License, Version 1.1. Each package ships its license text in `node_modules/@fontsource/<name>/LICENSE`. The font files are served from the application's own origin.
+
+## Audio
+
+| File | Source URL | Artist | License | Date |
+|---|---|---|---|---|
+| ambient-thriller.mp3 | https://opengameart.org/content/ambient-horror-track-01 | CleytonKauffman | CC0 1.0 | 2026-12-04 |

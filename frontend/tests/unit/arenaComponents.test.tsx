@@ -49,8 +49,10 @@ describe('TypingInput', () => {
     expect(onKey).not.toHaveBeenCalled();
   });
 
-  it('ignores Alt+digit, non-printable keys and composing keydowns', () => {
+  it('ignores 1..4 power shortcuts, Alt+digit, non-printable keys and composing keydowns', () => {
     const { onKey, input } = setup();
+    fireEvent.keyDown(input, { key: '1', code: 'Digit1' });
+    fireEvent.keyDown(input, { key: '4', code: 'Digit4' });
     fireEvent.keyDown(input, { key: '1', altKey: true });
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.keyDown(input, { key: 'ArrowLeft' });

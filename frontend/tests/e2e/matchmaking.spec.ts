@@ -27,7 +27,7 @@ async function register(page: Page, username: string): Promise<void> {
   // Registration writes to the database; allow for a slow round trip.
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
   // FIND MATCH needs the realtime channel; clicking before it connects is rejected locally.
-  await expect(page.getByTestId('landing-signal')).toHaveText('RIBBON LOADED', { timeout: 15_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL LIVE', { timeout: 15_000 });
 }
 
 const SEARCHING = 'THE MACHINE IS LISTENING';

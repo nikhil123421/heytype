@@ -33,12 +33,14 @@ import Texture from './components/common/Texture';
 import AppShell, { type ShellVariant } from './components/shell/AppShell';
 import ProfilePage from './pages/ProfilePage';
 import ReconnectingBanner from './components/common/ReconnectingBanner';
+import Soundtrack from './components/common/Soundtrack';
 
 export default function App() {
   return (
     <>
       <SvgDefs />
       <Texture />
+      <Soundtrack />
       <ReconnectingBanner />
       <AppScreens />
     </>

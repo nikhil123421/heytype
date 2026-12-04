@@ -36,15 +36,15 @@ def test_defaults_match_requirements() -> None:
 
 def test_timed_defaults_and_legacy_keys_accepted() -> None:
     cfg = GameConfig.defaults()
-    assert cfg["match_duration_seconds"] == 120 and cfg["min_stream_length"] == 3700
+    assert cfg["match_duration_seconds"] == 90 and cfg["min_stream_length"] == 3700
     assert cfg["racing_disconnect_grace_seconds"] == 20 and cfg["reward_min_wpm"] == 10
     GameConfig.from_mapping({"max_race_duration_seconds": 99, "post_finish_window_seconds": 9})
 
 
 def test_min_stream_length_must_exceed_bucket_budget() -> None:
-    # 30 * 120 + 45 = 3645
-    GameConfig.from_mapping({"min_stream_length": 3646})
-    for v in (3645, 100):
+    # 30 * 90 + 45 = 2745
+    GameConfig.from_mapping({"min_stream_length": 2746})
+    for v in (2745, 100):
         with pytest.raises(ConfigError) as ei:
             GameConfig.from_mapping({"min_stream_length": v})
         assert ei.value.keys == ["min_stream_length"]

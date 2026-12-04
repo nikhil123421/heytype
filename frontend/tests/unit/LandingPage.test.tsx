@@ -83,7 +83,7 @@ describe('LandingPage (player)', () => {
     render(<LandingPage username="alice" coinBalance={120} />);
     expect(screen.getByTestId('landing-coins')).toHaveTextContent('120');
     expect(screen.getByTestId('landing-charges')).toHaveTextContent('5');
-    expect(screen.getByTestId('landing-signal')).toHaveTextContent('RIBBON LOADED');
+    expect(screen.getByTestId('landing-signal')).toHaveTextContent('SIGNAL LIVE');
   });
 
   it('calls onSignOut', () => {
@@ -118,14 +118,14 @@ describe('LandingPage mode cards', () => {
     expect(mm.findMatch).not.toHaveBeenCalled();
   });
 
-  it('shows the GUEST tag and notice for a guest account, not for others', () => {
+  it('shows the GUEST tag for a guest account without a landing banner, and omits it for google accounts', () => {
     useAppStore.getState().setSession(
       { player_id: 'g', username: 'ghost', coin_balance: 1, inventory: {}, account: 'guest' },
       't',
     );
     const { unmount } = render(<LandingPage username="ghost" onSignOut={() => undefined} />);
     expect(screen.getByText('GUEST')).toBeInTheDocument();
-    expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('guest-notice')).toBeNull();
     expect(screen.getByRole('button', { name: 'Leave' })).toBeInTheDocument();
     unmount();
     resetStore();
@@ -144,7 +144,7 @@ describe('LandingPage (signed out)', () => {
     render(<LandingPage username={null} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/types back/i);
     expect(screen.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
-    expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
+    expect(screen.queryByTestId('guest-notice')).toBeNull();
     // Supabase is not configured in tests: the Google button is shown disabled, with the reason.
     const google = screen.getByRole('button', { name: /continue with google/i });
     expect(google).toBeDisabled();

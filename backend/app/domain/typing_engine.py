@@ -348,6 +348,80 @@ def compact_buffer_fields(
     }
 
 
+def monkeytype_correct_chars(
+    buffer: Sequence[TypedEntry], passage: str, shifted: Collection[int] = NO_SHIFT
+) -> int:
+    """Monkeytype WPM character count: characters in error-free words (including spaces).
+
+    Space-delimited words in ``passage`` contribute their length (plus trailing space when
+    typed past the space) only if every character in that word matches ``Expected_Character``.
+    An in-progress active word at the end of ``buffer`` contributes its typed length while
+    all typed characters in it are error-free; any typo or phantom zeroes that word.
+    """
+    n_buf = len(buffer)
+    n_pas = len(passage)
+    if n_buf == 0 or n_pas == 0:
+        return 0
+    total = 0
+    i = 0
+    while i < n_pas and i < n_buf:
+        if passage[i] == " ":
+            e = buffer[i]
+            if e.kind == "char" and e.char == " ":
+                total += 1
+            i += 1
+            continue
+        w_start = i
+        while i < n_pas and passage[i] != " ":
+            i += 1
+        w_end = i  # exclusive end of word characters
+        has_space = w_end < n_pas and passage[w_end] == " "
+        limit = min(n_buf, w_end + (1 if has_space else 0))
+        word_ok = True
+        for j in range(w_start, limit):
+            e = buffer[j]
+            if e.kind != "char" or e.char != expected_char(passage, j, shifted):
+                word_ok = False
+                break
+        if word_ok:
+            total += limit - w_start
+        if has_space:
+            i = w_end + 1
+    return total
+
+
+def monkeytype_wpm_unrounded(
+    buffer: Sequence[TypedEntry],
+    passage: str,
+    elapsed_seconds: float,
+    shifted: Collection[int] = NO_SHIFT,
+    *,
+    min_elapsed: float = 1.0,
+) -> float:
+    """Monkeytype WPM: (chars_in_correct_words / 5) / (elapsed_seconds / 60)."""
+    if elapsed_seconds <= 0 or elapsed_seconds < min_elapsed:
+        return 0.0
+    chars = monkeytype_correct_chars(buffer, passage, shifted)
+    return (chars / 5.0) / (elapsed_seconds / 60.0)
+
+
+def monkeytype_wpm(
+    buffer: Sequence[TypedEntry],
+    passage: str,
+    elapsed_seconds: float,
+    shifted: Collection[int] = NO_SHIFT,
+    *,
+    min_elapsed: float = 1.0,
+) -> float:
+    """Monkeytype WPM rounded to one decimal."""
+    return round(
+        monkeytype_wpm_unrounded(
+            buffer, passage, elapsed_seconds, shifted, min_elapsed=min_elapsed
+        ),
+        1,
+    )
+
+
 def count_uncorrected_errors(
     buffer: Sequence[TypedEntry], passage: str, shifted: Collection[int] = NO_SHIFT
 ) -> int:

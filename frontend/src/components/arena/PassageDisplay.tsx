@@ -150,7 +150,7 @@ const Line = memo(function Line({ index, text, entries, cursorAt, armed }: LineP
     nodes.push(cached.el);
   }
   return (
-    <div data-line={index} className="h-10 leading-10">
+    <div data-line={index} className="h-8 leading-8">
       {nodes}
     </div>
   );
@@ -203,12 +203,12 @@ export default function PassageDisplay({ passage, buffer, mirrored = false, arme
       style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
       role="group"
       aria-label={`Passage, ${correctPrefix} of ${passage.length} characters correct, ${mistakes} mistakes`}
-      className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-8 pb-6 pt-7 font-mono text-2xl tracking-normal"
+      className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-6 py-3 font-mono text-xl tracking-normal"
     >
       <div
         data-layer="text"
         style={{ width: `${COLUMNS}ch` }}
-        className="mx-auto h-[7.5rem] max-w-full overflow-hidden whitespace-pre"
+        className="mx-auto h-[6rem] max-w-full overflow-hidden whitespace-pre"
       >
         {lines}
       </div>

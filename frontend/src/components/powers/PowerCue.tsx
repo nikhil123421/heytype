@@ -149,7 +149,7 @@ export default function PowerCue() {
   );
 
   return (
-    <div role="status" aria-live="polite" data-testid="power-cues" className="flex h-10 items-center justify-center gap-2 overflow-hidden">
+    <div role="status" aria-live="polite" data-testid="power-cues" className="flex h-8 items-center justify-center gap-2 overflow-hidden">
       {cues.map((c) => {
         const token = getMotion(c.kind === 'expire' ? 'fade' : START_MOTION[c.power], reduced);
         const animated = token.animation !== 'none';

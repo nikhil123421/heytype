@@ -2,17 +2,48 @@
  * Local WPM, Accuracy and correct characters (Req 44.15), shown next to the
  * Passage_Area and re-rendered every second.
  *
- * While racing, WPM uses the standard Net WPM formula:
- * max(0, ((typedChars / 5) - uncorrectedErrors) / (elapsedMs / 60000)),
- * capped at Match_Duration (0 before 1 s), so it keeps moving between server
- * updates. After Finish or DNF, or once the Match is no longer racing, the
- * server values are shown. Accuracy is always the server value.
+ * While racing, WPM uses Monkeytype's word-based Net WPM formula:
+ * (chars in error-free words including spaces / 5) / (elapsedMs / 60000),
+ * capped at Match_Duration (0 before 1 s). After Finish or DNF, or once the
+ * Match is no longer racing, the server's average held WPM is shown.
  */
 import { serverNowMs } from '../../realtime/clockSync';
 import { useAppStore } from '../../state/store';
 import { isPhantom, type TypedBuffer } from '../../types/domain';
 import { DEFAULT_MATCH_DURATION_S } from './RaceTimer';
 import { useNow } from './useNow';
+
+export function monkeytypeCorrectChars(buffer: TypedBuffer, passage: string): number {
+  const nBuf = buffer.length;
+  const nPas = passage.length;
+  if (nBuf === 0 || nPas === 0) return 0;
+  let total = 0;
+  let i = 0;
+  while (i < nPas && i < nBuf) {
+    if (passage[i] === ' ') {
+      const e = buffer[i];
+      if (!isPhantom(e) && e.c === ' ') total += 1;
+      i += 1;
+      continue;
+    }
+    const wStart = i;
+    while (i < nPas && passage[i] !== ' ') i += 1;
+    const wEnd = i;
+    const hasSpace = wEnd < nPas && passage[wEnd] === ' ';
+    const limit = Math.min(nBuf, wEnd + (hasSpace ? 1 : 0));
+    let wordOk = true;
+    for (let j = wStart; j < limit; j++) {
+      const e = buffer[j];
+      if (isPhantom(e) || e.c !== passage[j]) {
+        wordOk = false;
+        break;
+      }
+    }
+    if (wordOk) total += limit - wStart;
+    if (hasSpace) i = wEnd + 1;
+  }
+  return total;
+}
 
 export function countBufferStats(
   buffer: TypedBuffer,
@@ -29,8 +60,8 @@ export function countBufferStats(
 }
 
 export function liveNetWpm(
-  typedChars: number,
-  uncorrectedErrors: number,
+  correctChars: number,
+  _unusedErrors: number,
   startTimeServerMs: number | null,
   clientNowMs: number,
   offsetMs: number,
@@ -39,8 +70,7 @@ export function liveNetWpm(
   if (startTimeServerMs === null) return 0;
   const elapsedMs = Math.min(serverNowMs(clientNowMs, offsetMs) - startTimeServerMs, durationSeconds * 1000);
   if (elapsedMs < 1000) return 0;
-  const net = Math.max(0, (typedChars / 5 - uncorrectedErrors) / (elapsedMs / 60000));
-  return Math.round(net * 10) / 10;
+  return Math.round(((correctChars / 5) / (elapsedMs / 60000)) * 10) / 10;
 }
 
 export function liveWpm(
@@ -64,32 +94,32 @@ export default function LocalStats({ buffer, passage }: { buffer?: TypedBuffer; 
   const racing = useAppStore((s) => s.match.matchState === 'RACING');
 
   const frozen = me?.status === 'FINISHED' || me?.status === 'DNF' || !racing;
-  const stats = buffer !== undefined && passage !== undefined && (buffer.length > 0 || prefix === 0)
-    ? countBufferStats(buffer, passage)
-    : { typedChars: prefix, uncorrectedErrors: 0 };
+  const liveChars = buffer !== undefined && passage !== undefined && (buffer.length > 0 || prefix === 0)
+    ? monkeytypeCorrectChars(buffer, passage)
+    : prefix;
   const wpm = frozen
     ? (me?.wpm ?? 0)
-    : liveNetWpm(stats.typedChars, stats.uncorrectedErrors, startTime, now, offset, duration);
+    : liveWpm(liveChars, startTime, now, offset, duration);
   const chars = frozen ? (me?.correctChars ?? prefix) : prefix;
   const accuracy = me?.accuracy ?? 100;
 
   return (
-    <dl data-testid="local-stats" className="flex items-end gap-8 font-mono text-bone">
+    <dl data-testid="local-stats" className="flex items-end gap-6 font-mono text-bone">
       <div>
-        <dt className="text-xs uppercase tracking-widest text-ash">WPM</dt>
-        <dd data-testid="local-wpm" className="text-3xl tabular-nums">
+        <dt className="text-[11px] uppercase tracking-widest text-ash">WPM</dt>
+        <dd data-testid="local-wpm" className="text-2xl tabular-nums leading-tight">
           {wpm.toFixed(1)}
         </dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-widest text-ash">Accuracy</dt>
-        <dd data-testid="local-accuracy" className="text-3xl tabular-nums">
+        <dt className="text-[11px] uppercase tracking-widest text-ash">Accuracy</dt>
+        <dd data-testid="local-accuracy" className="text-2xl tabular-nums leading-tight">
           {accuracy.toFixed(1)}%
         </dd>
       </div>
       <div>
-        <dt className="text-xs uppercase tracking-widest text-ash">Chars</dt>
-        <dd data-testid="local-chars" className="text-3xl tabular-nums">
+        <dt className="text-[11px] uppercase tracking-widest text-ash">Chars</dt>
+        <dd data-testid="local-chars" className="text-2xl tabular-nums leading-tight">
           {chars}
         </dd>
       </div>

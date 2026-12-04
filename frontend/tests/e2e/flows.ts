@@ -8,7 +8,7 @@ export async function registerPlayer(page: Page, username: string): Promise<void
   await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Ink my name' }).click();
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('landing-signal')).toHaveText('RIBBON LOADED', { timeout: 15_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL LIVE', { timeout: 15_000 });
 }
 
 /** The next characters to type: every pending character in the windowed Passage, in order. */
@@ -75,7 +75,7 @@ export async function buyPowers(page: Page, powers: readonly string[], quantitie
   await page.getByRole('button', { name: 'PLAY', exact: true }).click();
 }
 
-/** Picks the Loadout in the Lobby, in Alt+1..4 order, and waits for the server's confirmation of each slot. */
+/** Picks the Loadout in the Lobby, in 1..4 key order, and waits for the server's confirmation of each slot. */
 export async function pickLoadout(page: Page, powers: readonly string[]): Promise<void> {
   for (const [i, power] of powers.entries()) {
     const pick = page.getByTestId(`loadout-pick-${power}`);

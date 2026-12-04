@@ -198,9 +198,9 @@ async def test_grace_expiry_after_closure_is_noop(env):
     code, room = await env.racing(3)
     match = room.current_match
     await env.type_text(code, uid(1), match, count=5)  # the Winner at the deadline
-    await env.ft.advance(match.start_time + 110 - env.ft.t)
+    await env.ft.advance(match.start_time + 80 - env.ft.t)
     await env.jobs.on_disconnect(code, uid(3))  # 20 s grace would end 10 s after closure
-    await env.ft.advance(10)  # Match_Deadline at Start_Time + 120: closure, grace had 10 s left
+    await env.ft.advance(10)  # Match_Deadline at Start_Time + 90: closure, grace had 10 s left
     assert room.state is RoomState.FINISHED
     assert match.players[uid(3)].status == "DNF"  # by closure (Req 23.9)
     assert not env.jobs.is_in_grace(code, uid(3))  # grace timer cancelled
@@ -366,7 +366,7 @@ async def test_effect_expired_for_every_effect_at_match_close(env):
     now = env.ft.t
     match.players[uid(1)].active_effects.append(Effect("FLIP_CURSE", uid(2), uid(1), now, now + 1000))
     match.players[uid(2)].active_effects.append(Effect("FOG_OF_FEAR", uid(1), uid(2), now, now + 1000))
-    await env.ft.advance(match.start_time + 120 - env.ft.t)
+    await env.ft.advance(match.start_time + 90 - env.ft.t)
     assert room.state is RoomState.FINISHED
     assert sorted(x["power"] for x in env.rec.payloads("effect_expired")) == ["FLIP_CURSE", "FOG_OF_FEAR"]
     # nothing is reported twice by the sweep afterwards

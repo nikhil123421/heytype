@@ -7,7 +7,7 @@
  * Coins). Both players buy Powers in the ARMORY and pick a Loadout in the Lobby:
  *   B: SHADOW_FLICKER, MIRROR_CURSE, SUDDEN_SHIFT, BLOOD_TAX   (all Offensive_Powers)
  *   A: EXORCISM, IRON_WILL, BACKSPACE_BAN                      (two Self_Powers and one Offensive_Power)
- * The Powers are cast with Alt+1..4 (Loadout order) in a sequence that shows every new Effect state:
+ * The Powers are cast with 1..4 (Loadout order) in a sequence that shows every new Effect state:
  * Shadow Flicker, Mirror Curse, Backspace Ban (cast by A on B), Iron Will blocking a cast, Blood Tax
  * and the Exorcism cleanse, then Sudden Shift. In every state the test takes screenshots at 1280x800
  * and 1024x768, checks contrast, the flash rate and that nothing paints over the Passage_Area (Shadow
@@ -78,10 +78,10 @@ async function capture(
   return report;
 }
 
-/** Waits until the card is ready and presses its Alt+slot shortcut (slot = position in the Loadout). */
+/** Waits until the card is ready and presses its 1..4 slot shortcut (slot = position in the Loadout). */
 async function cast(page: Page, power: string, slot: number): Promise<void> {
   await expect(page.getByTestId(`power-${power}`)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
-  await page.keyboard.press(`Alt+${slot}`);
+  await page.keyboard.press(`${slot}`);
 }
 
 test.describe('arena in a real browser', () => {
@@ -132,15 +132,21 @@ test.describe('arena in a real browser', () => {
       await capture(a, 'A', 'countdown', { flashMs: 600 });
       await capture(b, 'B', 'countdown', { flashMs: 600 });
 
-      // RACING: the power bars show the Loadout Snapshots in Alt+1..4 order.
+      // RACING: the power bars show the Loadout Snapshots in 1..4 order and fit without scrolling.
       await expect(a.getByTestId('countdown')).toBeHidden({ timeout: 15_000 });
       await expect(a.getByTestId('app-shell')).toHaveAttribute('data-racing', 'true');
       await expect(b.getByTestId('app-shell')).toHaveAttribute('data-racing', 'true');
       await expect(a.getByTestId('power-bar').locator('[data-testid^="power-"][data-status]')).toHaveCount(LOADOUT_A.length);
       await expect(b.getByTestId('power-bar').locator('[data-testid^="power-"][data-status]')).toHaveCount(LOADOUT_B.length);
       for (const [i, p] of LOADOUT_B.entries()) {
-        await expect(b.getByTestId(`power-${p}`)).toContainText(`Alt+${i + 1}`);
+        await expect(b.getByTestId(`power-${p}`)).toContainText(`${i + 1}`);
       }
+      for (const vp of [{ width: 1280, height: 800 }, { width: 1024, height: 768 }]) {
+        await b.setViewportSize(vp);
+        const fits = await b.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+        expect.soft(fits, `arena fits without scroll at ${vp.width}x${vp.height}`).toBe(true);
+      }
+      await b.setViewportSize({ width: 1280, height: 800 });
       await typeSome(a, 20);
       await typeSome(b, 12);
       await capture(a, 'A', 'racing');
@@ -148,7 +154,7 @@ test.describe('arena in a real browser', () => {
 
       const startedAt = Date.now();
 
-      // 1. SHADOW_FLICKER (B Alt+1): the dark mask with a lit circle around the caret.
+      // 1. SHADOW_FLICKER (B 1): the dark mask with a lit circle around the caret.
       await cast(b, 'SHADOW_FLICKER', 1);
       await expect(a.getByTestId('state-cue-SHADOW_FLICKER')).toHaveText('Shadow', { timeout: 10_000 });
       await expect(a.getByTestId('arena-root')).toHaveAttribute('data-shadow', 'true');
@@ -160,7 +166,7 @@ test.describe('arena in a real browser', () => {
       await expect(a.getByTestId('state-cue-SHADOW_FLICKER')).toBeHidden({ timeout: 20_000 });
       await expect(a.getByTestId('shadow-mask')).toHaveCount(0, { timeout: 5_000 });
 
-      // 2. MIRROR_CURSE (B Alt+2): the Passage box is mirrored.
+      // 2. MIRROR_CURSE (B 2): the Passage box is mirrored.
       await cast(b, 'MIRROR_CURSE', 2);
       await expect(a.getByTestId('state-cue-MIRROR_CURSE')).toBeVisible({ timeout: 10_000 });
       await expect(a.getByTestId('arena-root')).toHaveAttribute('data-mirror', 'true');
@@ -168,14 +174,14 @@ test.describe('arena in a real browser', () => {
       await capture(a, 'A', 'effect-MIRROR_CURSE', { skipOverlay: true });
       await expect(a.getByTestId('state-cue-MIRROR_CURSE')).toBeHidden({ timeout: 20_000 });
 
-      // 3. BACKSPACE_BAN (A Alt+3, an Offensive_Power from the other seat): "Backspace sealed" on B.
+      // 3. BACKSPACE_BAN (A 3, an Offensive_Power from the other seat): "Backspace sealed" on B.
       await cast(a, 'BACKSPACE_BAN', 3);
       await expect(b.getByTestId('state-cue-BACKSPACE_BAN')).toHaveText('Backspace sealed', { timeout: 10_000 });
       await typeSome(b, 4);
       await capture(b, 'B', 'effect-BACKSPACE_BAN');
       await expect(b.getByTestId('state-cue-BACKSPACE_BAN')).toBeHidden({ timeout: 20_000 });
 
-      // 4. IRON_WILL (A Alt+2, a Self_Power: no target): "Ward up", then it blocks B's next cast.
+      // 4. IRON_WILL (A 2, a Self_Power: no target): "Ward up", then it blocks B's next cast.
       await cast(a, 'IRON_WILL', 2);
       await expect(a.getByTestId('state-cue-IRON_WILL')).toHaveText('Ward up', { timeout: 10_000 });
       await capture(a, 'A', 'effect-IRON_WILL-ward', { flashMs: 800 });
@@ -185,7 +191,7 @@ test.describe('arena in a real browser', () => {
       await expect(a.getByTestId('state-cue-SUDDEN_SHIFT')).toHaveCount(0);
       await capture(b, 'B', 'iron-will-block-notice', { flashMs: 600 });
 
-      // 5. BLOOD_TAX (B Alt+4) shows its cue on A; EXORCISM (A Alt+1, instant Self_Power) cleanses it.
+      // 5. BLOOD_TAX (B 4) shows its cue on A; EXORCISM (A 1, instant Self_Power) cleanses it.
       await cast(b, 'BLOOD_TAX', 4);
       await expect(a.getByTestId('state-cue-BLOOD_TAX')).toBeVisible({ timeout: 10_000 });
       await capture(a, 'A', 'effect-BLOOD_TAX', { flashMs: 800 });
@@ -194,7 +200,7 @@ test.describe('arena in a real browser', () => {
       await expect(a.getByTestId('state-cue-BLOOD_TAX')).toBeHidden({ timeout: 10_000 });
       await capture(a, 'A', 'exorcism-cleanse', { flashMs: 800 });
 
-      // 6. SUDDEN_SHIFT (B Alt+3, the Ward is gone): some letters must be capitals.
+      // 6. SUDDEN_SHIFT (B 3, the Ward is gone): some letters must be capitals.
       await cast(b, 'SUDDEN_SHIFT', 3);
       await expect(a.getByTestId('state-cue-SUDDEN_SHIFT')).toBeVisible({ timeout: 10_000 });
       await a.waitForTimeout(300);

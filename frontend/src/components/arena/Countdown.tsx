@@ -34,14 +34,14 @@ export default function Countdown({
       aria-live="polite"
       aria-label="Race starts in"
       data-testid="countdown"
-      className="flex h-10 items-center justify-center gap-4"
+      className="flex h-8 items-center justify-center gap-4"
     >
       <p className="font-sans text-sm uppercase tracking-[0.3em] text-ash">{hud.countdownLabel}</p>
       <span
         key={digit ?? 'none'}
         data-testid="countdown-digit"
         style={token.animation !== 'none' ? { animation: `${token.animation} ${token.durationMs}ms ease-out` } : undefined}
-        className="font-mono text-4xl font-bold tabular-nums leading-none text-bone"
+        className="font-mono text-3xl font-bold tabular-nums leading-none text-bone"
       >
         {digit ?? '…'}
       </span>

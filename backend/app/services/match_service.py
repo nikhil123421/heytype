@@ -40,7 +40,7 @@ from app.domain import ranking, typing_engine
 from app.domain.ai import is_bot_id
 from app.services.guest_store import is_guest_id
 from app.domain.errors import DomainError
-from app.domain.match import Match, MatchState, close_reason
+from app.domain.match import Match, MatchState, average_held_wpm, close_reason, record_wpm_samples
 from app.domain.power_engine import Effect
 from app.domain.rate_limit import TokenBucketState
 from app.realtime import broadcast
@@ -439,6 +439,8 @@ class MatchService:
             shifted_positions=mp.shifted_positions if mp is not None else frozenset(),
         )
         if mp is not None and is_member:
+            if match is not None and match.state is MatchState.RACING and mp.status == "ACTIVE":
+                record_wpm_samples(match, mp, ctx.now)
             mp.typing = res.state
             mp.shifted_positions = res.shifted_positions
             mp.rate_bucket = res.bucket
@@ -567,13 +569,7 @@ def _player_net_wpm(match: Match, pid: str, duration: float) -> float:
     p = match.players[pid]
     if p.status == "DNF" and p.dnf_wpm is not None:
         return p.dnf_wpm
-    return typing_engine.buffer_net_wpm(
-        p.typing.typed_buffer,
-        match.passage_text,
-        duration,
-        p.shifted_positions,
-        min_elapsed=0.0,
-    )
+    return average_held_wpm(match, p, duration)
 
 
 def build_closed_result(

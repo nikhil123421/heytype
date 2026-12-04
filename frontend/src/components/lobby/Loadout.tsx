@@ -73,7 +73,7 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
             data-testid={`loadout-slot-${i + 1}`}
             className="flex items-center gap-2 border border-dashed border-maroon px-3 py-1 text-sm text-bone"
           >
-            <kbd className="rounded border border-ash px-1 font-mono text-xs text-ash">Alt+{i + 1}</kbd>
+            <kbd className="rounded border border-ash px-1 font-mono text-xs text-ash">{i + 1}</kbd>
             <span>{chosen[i] ? POWER_NAMES[chosen[i]] : t.empty}</span>
           </li>
         ))}

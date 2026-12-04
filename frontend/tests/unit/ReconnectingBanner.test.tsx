@@ -32,7 +32,7 @@ describe('ReconnectingBanner', () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByTestId('reconnecting-banner')).toHaveTextContent(/ribbon snapped/i);
+    expect(screen.getByTestId('reconnecting-banner')).toHaveTextContent(/signal lost/i);
     expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
 
     act(() => useAppStore.getState().setConnectionStatus('connected'));

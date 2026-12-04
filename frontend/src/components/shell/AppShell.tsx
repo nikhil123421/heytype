@@ -26,6 +26,7 @@ import { useAppStore } from '../../state/store';
 import BalanceBadge from './BalanceBadge';
 import Logo from './Logo';
 import NavBar from './NavBar';
+import { MusicToggle } from '../common/Soundtrack';
 
 export type ShellVariant = 'guest' | 'player' | 'arena';
 
@@ -117,6 +118,7 @@ export default function AppShell({ variant, children }: AppShellProps) {
               <NavBar />
             </div>
             <div className="order-2 ml-auto flex items-center gap-3 md:order-3">
+              <MusicToggle />
               <span className="hidden sm:inline">
                 <SignalStatus inMatch={false} />
               </span>
@@ -125,11 +127,6 @@ export default function AppShell({ variant, children }: AppShellProps) {
           </>
         )}
       </header>
-      {variant === 'player' && isGuest && (
-        <p data-testid="guest-strip" className="relative z-20 border-b border-maroon bg-surface-1 px-4 py-1 text-xs text-amber">
-          {guest.notice}
-        </p>
-      )}
       <div id="main-content" tabIndex={-1} className="relative z-20 focus:outline-none">
         {children}
       </div>

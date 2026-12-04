@@ -140,11 +140,11 @@ describe('AppShell header', () => {
   it('labels the signal by connection status', async () => {
     await signedIn();
     const status = screen.getByTestId('signal-status');
-    expect(status).toHaveTextContent('RIBBON SNAPPED');
+    expect(status).toHaveTextContent('SIGNAL LOST');
     act(() => useAppStore.getState().setConnectionStatus('connected'));
-    expect(status).toHaveTextContent('RIBBON LOADED');
+    expect(status).toHaveTextContent('SIGNAL LIVE');
     act(() => useAppStore.getState().setConnectionStatus('reconnecting'));
-    expect(status).toHaveTextContent('RE-THREADING');
+    expect(status).toHaveTextContent('RECONNECTING');
   });
 
   it('shows the HEYTYPE logo', async () => {

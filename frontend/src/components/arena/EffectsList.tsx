@@ -13,7 +13,7 @@ export default function EffectsList() {
   const name = (id: string) => (id === myId ? 'you' : (members.find((m) => m.player_id === id)?.username ?? 'unknown'));
 
   return (
-    <section aria-label="Active effects" data-slot="effects-list" className="min-h-8">
+    <section aria-label="Active effects" data-slot="effects-list" className="min-h-6">
       <ul className="flex flex-wrap gap-2 font-mono text-xs text-bone">
         {effects.map((e) => {
           const remaining = Math.max(0, Math.ceil((e.expiry_time - serverNowMs(now, offset)) / 1000));

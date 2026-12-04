@@ -314,10 +314,10 @@ async def test_reconnect_after_countdown_cancel_shows_lobby_not_ready(env):
 async def test_reconnect_after_finished_sends_results(env):
     code, room = await env.racing(2)
     match = room.current_match
-    await env.advance_alive(match.start_time + 110 - env.ft.t)
+    await env.advance_alive(match.start_time + 80 - env.ft.t)
     await env.disconnect(2)
     await settle()
-    await env.advance_alive(11)  # Match_Deadline (Start_Time + 120) closes the match inside the 20 s grace
+    await env.advance_alive(11)  # Match_Deadline (Start_Time + 90) closes the match inside the 20 s grace
     assert room.state is RoomState.FINISHED
     sid = await env.connect(2, "s2-new")
     await settle()
@@ -359,7 +359,7 @@ async def test_plain_connect_emits_nothing(env):
 async def test_member_disconnected_across_match_is_removed_after_return_to_lobby(env):
     code, room = await env.racing(2)
     match = room.current_match
-    await env.advance_alive(match.start_time + 110 - env.ft.t)
+    await env.advance_alive(match.start_time + 80 - env.ft.t)
     await env.disconnect(2)
     await settle()
     await env.advance_alive(11)

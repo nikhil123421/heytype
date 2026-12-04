@@ -17,7 +17,7 @@ from tests.unit import test_power_service as tps
 
 CODE = "ABCDEF"
 P1, P2, MATCH_ID = tms.P1, tms.P2, tms.MATCH_ID
-START, DEADLINE = 3.0, 123.0  # Start_Time and Start_Time + match_duration_seconds
+START, DEADLINE = 3.0, 93.0  # Start_Time and Start_Time + match_duration_seconds
 
 
 class ManualSleep:
@@ -50,7 +50,7 @@ async def timed_service(economy=None):
 
 async def test_timer_is_armed_for_the_full_duration_and_closes_the_match():
     svc, room, rec, clock, sleep = await timed_service()
-    assert [d for d, _ in sleep.calls] == [120.0]
+    assert [d for d, _ in sleep.calls] == [90.0]
     clock.t = DEADLINE
     sleep.release()
     for _ in range(10):
@@ -63,13 +63,13 @@ async def test_timer_is_armed_for_the_full_duration_and_closes_the_match():
 
 async def test_timer_waking_early_rearms_for_the_remainder():
     svc, room, rec, clock, sleep = await timed_service()
-    clock.t = 100.0
+    clock.t = 70.0
     sleep.release()  # woke 23 s early
     for _ in range(10):
         await asyncio.sleep(0)
     assert room.current_match.state.value == "RACING"
     assert "match_results" not in rec.names()
-    assert [d for d, _ in sleep.calls] == [120.0, 23.0]
+    assert [d for d, _ in sleep.calls] == [90.0, 23.0]
     clock.t = DEADLINE
     sleep.release()
     for _ in range(10):
@@ -133,7 +133,7 @@ async def test_keystroke_one_tick_before_deadline_applies_and_at_deadline_is_clo
 
 async def test_activation_at_the_deadline_is_match_closed_and_closes_the_match():
     ps, ms, room, log, notifier, inv, clock = await tps.setup()
-    clock.t = DEADLINE  # Start_Time 3 + 120
+    clock.t = DEADLINE  # Start_Time 3 + 90
     out = await ps.activate(CODE, P1, tps.req("r-late001"))
     assert out == {"ok": False, "reason": "MATCH_CLOSED"}
     assert room.current_match.state.value == "FINISHED"
@@ -148,8 +148,8 @@ async def test_resync_reply_carries_stream_times_duration_and_full_buffer():
     res = await s.sio.handlers["resync"]("s1", {"match_id": hm.MATCH_ID})
     assert res["ok"] is True
     assert res["passage_text"] == "abcdef"
-    assert res["deadline_time"] - res["start_time"] == 120_000  # epoch-ms, wall-clock based
-    assert res["match_duration_seconds"] == 120
+    assert res["deadline_time"] - res["start_time"] == 90_000  # epoch-ms, wall-clock based
+    assert res["match_duration_seconds"] == 90
     assert res["typed_buffer"] == [{"c": "a"}, {"c": "x"}]  # full buffer, not a tail
     assert res["correct_prefix_len"] == 1
     await s.handlers.close()

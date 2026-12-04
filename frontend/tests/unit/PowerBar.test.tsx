@@ -51,14 +51,14 @@ describe('PowerBar', () => {
     expect(btn('PHANTOM_FINGERS')).toBeDisabled();
   });
 
-  it('renders a cursed-item card per power with art, name, Alt+N and a text status', () => {
+  it('renders a cursed-item card per power with art, name, 1..4 shortcut and a text status', () => {
     seed();
     render(<PowerBar />);
     const powers = ['MIRROR_CURSE', 'DOUBLE_TAP_CURSE', 'SHADOW_FLICKER', 'PHANTOM_FINGERS'];
     powers.forEach((p, i) => {
       expect(btn(p)).toContainElement(screen.getByTestId(`art-${p}`));
-      expect(btn(p)).toHaveAttribute('aria-keyshortcuts', `Alt+${i + 1}`);
-      expect(btn(p)).toHaveTextContent(`Alt+${i + 1}`);
+      expect(btn(p)).toHaveAttribute('aria-keyshortcuts', `${i + 1}`);
+      expect(btn(p)).toHaveTextContent(`${i + 1}`);
     });
     expect(btn('MIRROR_CURSE')).toHaveTextContent('Mirror Curse');
     expect(screen.getByTestId('status-MIRROR_CURSE')).toHaveTextContent('Ready');
@@ -186,25 +186,25 @@ describe('PowerBar', () => {
     expect(screen.getByTestId('target-p3')).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('activates with Alt+1 but not with a plain digit or Ctrl+1', async () => {
+  it('activates with plain 1 but not with Alt+1 or Ctrl+1', async () => {
     seed();
     mockClient.activatePower.mockResolvedValue({ ok: false, reason: 'COOLDOWN' });
     render(<PowerBar />);
-    fireEvent.keyDown(window, { key: '1', code: 'Digit1' });
+    fireEvent.keyDown(window, { key: '1', code: 'Digit1', altKey: true });
     fireEvent.keyDown(window, { key: '1', code: 'Digit1', ctrlKey: true });
     expect(mockClient.activatePower).not.toHaveBeenCalled();
     await act(async () => {
-      fireEvent.keyDown(window, { key: '1', code: 'Digit1', altKey: true });
+      fireEvent.keyDown(window, { key: '1', code: 'Digit1' });
     });
     expect(mockClient.activatePower).toHaveBeenCalledTimes(1);
     expect(mockClient.activatePower.mock.calls[0][0].power).toBe('MIRROR_CURSE');
   });
 
-  it('Alt+2 does nothing for a power with zero charges', async () => {
+  it('key 2 does nothing for a power with zero charges', async () => {
     seed();
     render(<PowerBar />);
     await act(async () => {
-      fireEvent.keyDown(window, { key: '2', code: 'Digit2', altKey: true });
+      fireEvent.keyDown(window, { key: '2', code: 'Digit2' });
     });
     expect(mockClient.activatePower).not.toHaveBeenCalled();
   });
@@ -215,8 +215,8 @@ describe('PowerBar loadout and self powers', () => {
     seed({ inventory: { EXORCISM: 1, BLOOD_TAX: 2 } });
     useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: ['BLOOD_TAX', 'EXORCISM'] } }));
     render(<PowerBar />);
-    expect(btn('BLOOD_TAX')).toHaveAttribute('aria-keyshortcuts', 'Alt+1');
-    expect(btn('EXORCISM')).toHaveAttribute('aria-keyshortcuts', 'Alt+2');
+    expect(btn('BLOOD_TAX')).toHaveAttribute('aria-keyshortcuts', '1');
+    expect(btn('EXORCISM')).toHaveAttribute('aria-keyshortcuts', '2');
     expect(screen.queryByTestId('power-MIRROR_CURSE')).toBeNull();
     act(() => useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: [] } })));
     expect(screen.getByText(/No loadout/)).toBeInTheDocument();
@@ -251,18 +251,18 @@ describe('PowerBar loadout and self powers', () => {
     expect(screen.getByTestId('target-selector')).toBeInTheDocument();
   });
 
-  it('binds Alt+1..4 to the Loadout_Snapshot order, ignoring empty slots', async () => {
+  it('binds 1..4 to the Loadout_Snapshot order, ignoring empty slots', async () => {
     seed({ inventory: { BLOOD_TAX: 1, EXORCISM: 1 } });
     useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: ['EXORCISM', 'BLOOD_TAX'] } }));
     mockClient.activatePower.mockResolvedValue({ ok: false, reason: 'COOLDOWN' });
     render(<PowerBar />);
     await act(async () => {
-      fireEvent.keyDown(window, { key: '2', code: 'Digit2', altKey: true });
+      fireEvent.keyDown(window, { key: '2', code: 'Digit2' });
     });
     expect(mockClient.activatePower.mock.calls[0][0]).toMatchObject({ power: 'BLOOD_TAX', target_player_id: 'p2' });
     await act(async () => {
-      fireEvent.keyDown(window, { key: '3', code: 'Digit3', altKey: true });
-      fireEvent.keyDown(window, { key: '4', code: 'Digit4', altKey: true });
+      fireEvent.keyDown(window, { key: '3', code: 'Digit3' });
+      fireEvent.keyDown(window, { key: '4', code: 'Digit4' });
     });
     expect(mockClient.activatePower).toHaveBeenCalledTimes(1);
   });

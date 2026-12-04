@@ -46,6 +46,6 @@ export async function signInSaved(ctx: BrowserContext, page: Page): Promise<Save
   }, player.token);
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('landing-signal')).toHaveText('RIBBON LOADED', { timeout: 15_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL LIVE', { timeout: 15_000 });
   return player;
 }

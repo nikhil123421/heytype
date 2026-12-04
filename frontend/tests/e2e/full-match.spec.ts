@@ -7,7 +7,7 @@
  *  2. FIND MATCH (public matchmaking) -> match found -> countdown -> both type -> deadline -> results
  *     with a Winner. Public matches skip the Lobby, so the server's default Loadout applies (checked);
  *  3. Rematch returns the room to the Lobby; both pick a Loadout, ready up -> countdown -> A casts the
- *     Offensive_Power on B (Alt+1), B casts the Self_Power (Alt+2) -> deadline -> results with a Winner;
+ *     Offensive_Power on B (1), B casts the Self_Power (2) -> deadline -> results with a Winner;
  *  4. Find new match (A searches, B goes back to the start screen, A cancels).
  * Server-visible results are read with the session token from the page through the HTTP API
  * (/api/stats, /api/matches, /api/inventory); the token is only sent as a header and never logged.
@@ -112,8 +112,8 @@ test('full session: find match, play, results, rematch with a Loadout and powers
     await playToDeadline(a, b, 36, 12);
     // A public match skips the Lobby, so nobody picked a Loadout: the server falls back to the owned
     // Powers in roster order (Req 45.9), here SHADOW_FLICKER then IRON_WILL.
-    await expect(a.getByTestId(`power-${OFFENSIVE}`)).toContainText('Alt+1');
-    await expect(a.getByTestId(`power-${SELF}`)).toContainText('Alt+2');
+    await expect(a.getByTestId(`power-${OFFENSIVE}`)).toContainText('1');
+    await expect(a.getByTestId(`power-${SELF}`)).toContainText('2');
 
     // Deadline -> results with a Winner (A typed more).
     await expectResults(a, b, usernameA);
@@ -140,7 +140,7 @@ test('full session: find match, play, results, rematch with a Loadout and powers
     await expect(a.getByRole('region', { name: 'Loadout' })).toBeVisible();
     await expect(a.getByTestId('loadout-count')).toContainText('0 of 4 chosen');
 
-    // Pick the Loadout (Alt+1 offensive, Alt+2 self), then ready.
+    // Pick the Loadout (1 offensive, 2 self), then ready.
     await pickLoadout(a, [OFFENSIVE, SELF]);
     await pickLoadout(b, [OFFENSIVE, SELF]);
     await screenshotAtViewports(a, 'full-match-lobby-loadout-A', { fullPage: true });
@@ -150,14 +150,14 @@ test('full session: find match, play, results, rematch with a Loadout and powers
     await playToDeadline(a, b, 24, 8);
 
     // One Offensive_Power (A on B) and one Self_Power (B on itself).
-    await expect(a.getByTestId(`power-${OFFENSIVE}`)).toContainText('Alt+1');
-    await expect(b.getByTestId(`power-${SELF}`)).toContainText('Alt+2');
+    await expect(a.getByTestId(`power-${OFFENSIVE}`)).toContainText('1');
+    await expect(b.getByTestId(`power-${SELF}`)).toContainText('2');
     await expect(a.getByTestId(`power-${OFFENSIVE}`)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
-    await a.keyboard.press('Alt+1');
+    await a.keyboard.press('1');
     await expect(b.getByTestId(`state-cue-${OFFENSIVE}`)).toHaveText('Shadow', { timeout: 10_000 });
     await expect(a.getByTestId(`charges-${OFFENSIVE}`)).toHaveText('×0', { timeout: 10_000 });
     await expect(b.getByTestId(`power-${SELF}`)).toHaveAttribute('data-status', 'ready', { timeout: 20_000 });
-    await b.keyboard.press('Alt+2');
+    await b.keyboard.press('2');
     await expect(b.getByTestId(`state-cue-${SELF}`)).toHaveText('Ward up', { timeout: 10_000 });
     await expect(b.getByTestId(`charges-${SELF}`)).toHaveText('×0', { timeout: 10_000 });
     await screenshotAtViewports(b, 'full-match-powers-B');

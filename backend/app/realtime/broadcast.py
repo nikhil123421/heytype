@@ -91,7 +91,7 @@ def player_progress_view(
     if p.status == "DNF" and p.dnf_wpm is not None:
         wpm_val = p.dnf_wpm
     else:
-        wpm_val = typing_engine.buffer_net_wpm(
+        wpm_val = typing_engine.monkeytype_wpm(
             p.typing.typed_buffer, passage, elapsed, p.shifted_positions
         )
     view: dict[str, Any] = {

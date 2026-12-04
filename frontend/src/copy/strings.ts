@@ -31,11 +31,11 @@ export const nav = {
 
 /** Connection label in the header and on the start screen. */
 export const signal = {
-  offline: 'RIBBON SNAPPED',
-  reconnecting: 'RE-THREADING',
+  offline: 'SIGNAL LOST',
+  reconnecting: 'RECONNECTING',
   raceLive: 'RACE LIVE',
-  online: 'RIBBON LOADED',
-  bannerOffline: 'RIBBON SNAPPED. Re-threading…',
+  online: 'SIGNAL LIVE',
+  bannerOffline: 'SIGNAL LOST. Reconnecting…',
 } as const;
 
 export const app = {
@@ -92,7 +92,7 @@ export const landing = {
 export const welcome = {
   heroLede:
     'A two-minute typing duel with a cursed typewriter. Out-type a stranger, a friend or the Machine itself, then curse them mid-sentence.',
-  perks: ['Free', 'No download', '2-minute races', 'Live 1 v 1 or up to 4 friends'],
+  perks: ['Free', 'No download', '90-second races', 'Live 1 v 1 or up to 4 friends'],
   googleUnavailable: 'Google sign-in is not switched on for this server yet. Play as a guest for now.',
   orGuest: 'or',
   previewLabel: 'A race in progress',
@@ -105,8 +105,8 @@ export const welcome = {
   stepsHeading: 'How a race works',
   steps: [
     { title: 'Pick a table', body: 'Race live typists in multiplayer, open a private room for up to 4 friends, or face the Machine alone.' },
-    { title: 'Type for 120 seconds', body: 'Everyone gets the same page. Net words per minute decides the winner, so mistakes cost you.' },
-    { title: 'Curse your rival', body: 'Alt+1 to Alt+4 fire the powerups you packed: flip their page, seal their Backspace, double their keys.' },
+    { title: 'Type for 90 seconds', body: 'Everyone gets the same page. Net words per minute decides the winner, so mistakes cost you.' },
+    { title: 'Curse your rival', body: 'Press 1 to 4 to fire the powerups you packed: flip their page, seal their Backspace, double their keys.' },
   ],
   modesHeading: 'Two ways to play',
   mpBlurb: 'Matched with the next typist in seconds, or share a 6-letter room code with up to 3 friends.',
@@ -143,12 +143,11 @@ export const welcome = {
   finalGuest: 'Start as guest',
 } as const;
 
-/** Guest play: nothing is saved. */
+/** Guest play: temporary session info. */
 export const guest = {
-  notice:
-    'Guest: nothing is saved. Close this tab and your coins and powerups are gone. Sign in with Google to keep them.',
+  notice: 'Temporary session — progress is not saved once you close this tab.',
   tag: 'GUEST',
-  badge: 'GUEST, NOT SAVED',
+  badge: 'GUEST',
   leave: 'Leave',
   leaveTitle: 'Leave as guest?',
   leaveWarning: 'Your guest name, coins and powerups are deleted. They cannot be recovered.',
@@ -237,7 +236,7 @@ export const loadout = {
   region: 'Loadout',
   heading: 'Loadout',
   openArmory: 'Open ARMORY',
-  count: '{n} of {max} chosen. Alt+1 to Alt+{max} fire them in this order.',
+  count: '{n} of {max} chosen. Keys 1 to {max} fire them in this order.',
   order: 'Loadout order',
   empty: 'Empty',
   slot: 'Slot {n}',

@@ -18,7 +18,7 @@ async function capture(page: Page, state: string): Promise<void> {
   expect.soft(flash.maxPerSecond, `luminance transitions per second in lobby ${state}`).toBeLessThanOrEqual(3);
 }
 
-test('loadout picker: owned Powers only, up to four in Alt+1..4 order, server-confirmed', async ({ page, thirdParty }) => {
+test('loadout picker: owned Powers only, up to four in 1..4 order, server-confirmed', async ({ page, thirdParty }) => {
   test.setTimeout(300_000);
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));

@@ -7,6 +7,7 @@
  */
 import { ai, hud } from '../../copy';
 import { useAppStore } from '../../state/store';
+import { MusicToggle } from '../common/Soundtrack';
 import RaceTimer from './RaceTimer';
 
 export type StatusTone = 'warn' | 'accent' | 'danger' | 'muted';
@@ -73,12 +74,14 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
       {mode === 'AI' && (
         <button
           type="button"
+          data-testid="exit-match"
           onClick={onLeave}
           className="t-fast rounded border border-maroon px-3 py-1.5 text-sm text-ash hover:border-bone hover:text-bone"
         >
           {hud.exitAi}
         </button>
       )}
+      <MusicToggle compact />
       <RaceTimer deadlineTime={deadlineTime} startTime={startTime} durationSeconds={durationSeconds} offsetMs={offset} />
     </header>
   );

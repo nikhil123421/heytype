@@ -249,13 +249,13 @@ async def test_closure_calls_economy_with_exact_counts():
         await svc.submit_keystroke("ABCDEF", ks(P1, seq, key))
     await svc.submit_keystroke("ABCDEF", ks(P2, 1, "a"))
     await svc.submit_keystroke("ABCDEF", ks(P2, 2, "b"))
-    clock.t = 3.0 + 120
+    clock.t = 3.0 + 90
     assert await svc.check_closure("ABCDEF") is True
     await svc.drain()
     assert room.current_match.state.value == "FINISHED"
     assert room.state.value == "FINISHED"
     (result,) = econ.results
-    assert result.match_id == uuid.UUID(MATCH_ID) and result.duration_seconds == 120
+    assert result.match_id == uuid.UUID(MATCH_ID) and result.duration_seconds == 90
     p1 = next(p for p in result.players if p.player_id == uuid.UUID(P1))
     assert (p1.correct_chars, p1.counted_correct, p1.counted_total) == (2, 2, 3)
     assert p1.result == "FINISHED" and p1.rank == 2  # same score, lower accuracy than P2
@@ -407,10 +407,10 @@ async def test_results_rows_carry_score_and_no_finish_time():
     svc, room, rec, clock = await started(FakeEconomy())
     clock.t = 4.0
     await svc.submit_keystroke("ABCDEF", ks(P2, 1, "a"))
-    clock.t = 3.0 + 120
+    clock.t = 3.0 + 90
     await svc.check_closure("ABCDEF")
     payload = rec.payloads("match_results")[0]
-    assert payload["match_duration_seconds"] == 120
+    assert payload["match_duration_seconds"] == 90
     for r in payload["players"]:
         assert "finish_time_ms" not in r and r["wpm"] == r["score"]
     assert [r["correct_chars"] for r in payload["players"]] == [1, 0]

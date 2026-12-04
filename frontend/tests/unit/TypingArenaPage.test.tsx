@@ -15,6 +15,7 @@ const mockClient = vi.hoisted(() => ({
   keystroke: vi.fn(),
   resync: vi.fn(),
   leaveRoom: vi.fn(),
+  activatePower: vi.fn(),
 }));
 vi.mock('../../src/realtime/socket', () => ({ getSocketClient: () => mockClient }));
 
@@ -266,5 +267,38 @@ describe('TypingArenaPage', () => {
     expect(btn).toBeVisible();
     fireEvent.click(btn);
     expect(mockClient.leaveRoom).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps typing focus when a powerup card is clicked', async () => {
+    mockClient.activatePower.mockResolvedValue({
+      ok: true,
+      power: 'EXORCISM',
+      start_time: 1_000_000,
+      expiry_time: 1_000_000,
+      charges: 0,
+      cleansed: 0,
+    });
+    useAppStore.setState({
+      session: { ...initialSession(), playerId: 'p1', username: 'me', inventory: { EXORCISM: 1 } },
+      room: { roomCode: 'ABC234', roomState: 'RACING', members, currentMatchId: 'm1', matchmade: false },
+      match: {
+        ...initialMatch(),
+        matchId: 'm1',
+        matchState: 'RACING',
+        passageText: 'abc',
+        startTime: 1_000_000,
+        loadoutSnapshot: ['EXORCISM'],
+      },
+      connection: { ...initialConnection(), status: 'connected', clockOffsetMs: 0 },
+    });
+    render(<TypingArenaPage />);
+    const powerBtn = screen.getByTestId('power-EXORCISM');
+    act(() => powerBtn.focus());
+    expect(powerBtn).toHaveFocus();
+    await act(async () => {
+      fireEvent.click(powerBtn);
+    });
+    expect(input()).toHaveFocus();
+    expect(screen.queryByTestId('focus-hint')).toBeNull();
   });
 });

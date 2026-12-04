@@ -5,6 +5,7 @@
  */
 import type { PlayerView } from '../../state/store';
 import type { Member } from '../../types/domain';
+import { refocusTypingInput } from '../arena/TypingInput';
 
 export interface TargetCandidate {
   player_id: string;
@@ -61,7 +62,11 @@ export default function TargetSelector({ candidates, selected, onSelect }: Targe
             role="radio"
             aria-checked={on}
             data-testid={`target-${c.player_id}`}
-            onClick={() => onSelect(c.player_id)}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onSelect(c.player_id);
+              refocusTypingInput();
+            }}
             className={`t-fast rounded border px-3 py-1 font-mono text-sm ${
               on ? 'border-bone bg-blood text-bone' : 'border-maroon bg-surface-2 text-bone hover:border-bone'
             }`}

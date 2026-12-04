@@ -22,7 +22,7 @@ import EffectOverlay, { useLocalEffects } from '../components/powers/EffectOverl
 import EffectStateCue from '../components/powers/EffectStateCue';
 import PowerBar from '../components/powers/PowerBar';
 import PowerCue from '../components/powers/PowerCue';
-import TypingInput from '../components/arena/TypingInput';
+import TypingInput, { refocusTypingInput } from '../components/arena/TypingInput';
 import { RIBBON_GAP_CLASS, RibbonStrip } from '../components/kit';
 import { useKeystrokeSession } from '../hooks/useKeystrokeSession';
 import { getSocketClient } from '../realtime/socket';
@@ -54,8 +54,16 @@ export default function TypingArenaPage() {
     leaderChars > 0 ? (members.filter((m) => charsOf(m.player_id) === leaderChars).length === 1 ? members.find((m) => charsOf(m.player_id) === leaderChars)?.player_id : undefined) : undefined;
 
   return (
-    <main className="mx-auto flex min-h-screen min-w-app max-w-5xl flex-col gap-4 px-8 py-6">
-      <div className={racing ? 'grid grid-cols-[1fr_auto] items-start gap-6' : 'flex flex-col gap-4'}>
+    <main
+      onMouseDown={(e) => {
+        if (!racing) return;
+        if (e.target instanceof Element && e.target.closest('button[data-testid="exit-match"]')) return;
+        e.preventDefault();
+        refocusTypingInput();
+      }}
+      className={`mx-auto flex ${racing ? 'h-dvh' : 'h-[calc(100dvh-49px)]'} min-w-app max-w-5xl flex-col justify-between gap-2 overflow-hidden px-6 py-2.5`}
+    >
+      <div className={racing ? 'grid grid-cols-[1fr_auto] items-start gap-4' : 'flex flex-col gap-2'}>
         <ArenaHud onLeave={leave} />
         <section aria-label="Race progress" className={racing ? 'col-start-1 row-start-1' : undefined}>
           <ul className="space-y-1">
@@ -103,11 +111,10 @@ export default function TypingArenaPage() {
       {/* Upright, in-flow row under the Passage_Area: effect state cue and the "press again" marker. */}
       <EffectStateCue />
 
-      <div className="mx-auto w-full max-w-5xl px-1">
+      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-end justify-between gap-4 px-1">
         <LocalStats buffer={session.displayed} passage={session.passage} />
+        <EffectsList />
       </div>
-
-      <EffectsList />
 
       <div data-slot="power-bar" data-testid="power-bar-slot">
         <PowerBar />

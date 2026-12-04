@@ -12,7 +12,7 @@
 import { serverNowMs } from '../../realtime/clockSync';
 import { useNow } from './useNow';
 
-export const DEFAULT_MATCH_DURATION_S = 120;
+export const DEFAULT_MATCH_DURATION_S = 90;
 /** The clock turns amber when this much time is left or less. */
 export const LOW_TIME_MS = 10_000;
 /** Remaining seconds at which the polite status announces the time. */

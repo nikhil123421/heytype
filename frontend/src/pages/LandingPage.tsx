@@ -6,7 +6,6 @@
  */
 import { useId, useState, type FormEvent } from 'react';
 import { ai, getErrorCopy, guest as g, landing as t } from '../copy';
-import GuestNotice from '../components/auth/GuestNotice';
 import GuestTag from '../components/auth/GuestTag';
 import ModeCard from '../components/landing/ModeCard';
 import Welcome from '../components/landing/Welcome';
@@ -171,7 +170,6 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
                 {isGuest ? g.leave : t.forgetMe}
               </button>
             )}
-            {isGuest && <GuestNotice className="basis-full" />}
           </TornPanel>
         </aside>
 

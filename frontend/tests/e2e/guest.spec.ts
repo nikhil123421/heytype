@@ -1,5 +1,5 @@
 /**
- * Guest play through the real UI: name entry, the "nothing is saved" notice, buying a Power,
+ * Guest play through the real UI: name entry with compact guest note, buying a Power,
  * reload keeps the guest (sessionStorage), a fresh browser context is signed out, the Archive shows
  * the Google prompt, and no Google button exists because Supabase is not configured in e2e.
  */
@@ -17,12 +17,18 @@ test('guest: name entry, notice, purchase, reload, new context, archive prompt, 
   await expect(page.getByRole('button', { name: 'Play as guest' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeDisabled();
   await expect(page.getByText(/not switched on/i)).toBeVisible();
+  await expect(page.getByTestId('guest-notice')).toHaveCount(0);
 
-  // Name entry.
+  // Name entry carries the compact guest info note.
   const username = uniqueUsername();
-  await registerPlayer(page, username);
+  await page.getByRole('button', { name: 'Play as guest' }).click();
   await expect(page.getByTestId('guest-notice')).toBeVisible();
-  await expect(page.getByTestId('guest-notice')).toContainText('nothing is saved');
+  await expect(page.getByTestId('guest-notice')).toContainText('not saved');
+  await page.getByLabel('Username').fill(username);
+  await page.getByRole('button', { name: 'Ink my name' }).click();
+  await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL LIVE', { timeout: 15_000 });
+  await expect(page.getByTestId('guest-notice')).toHaveCount(0);
   await expect(page.getByTestId('guest-tag').first()).toBeVisible();
   await expect(page.getByText(username)).toBeVisible();
   const tokens = await page.evaluate(() => ({

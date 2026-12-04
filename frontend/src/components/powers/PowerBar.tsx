@@ -12,6 +12,7 @@ import { serverNowMs } from '../../realtime/clockSync';
 import { getSocketClient } from '../../realtime/socket';
 import { useAppStore } from '../../state/store';
 import { isSelfPower, type Power } from '../../types/domain';
+import { refocusTypingInput } from '../arena/TypingInput';
 import { useNow } from '../arena/useNow';
 import PowerCard from './PowerCard';
 import TargetSelector, { eligibleTargets, effectiveTarget } from './TargetSelector';
@@ -47,7 +48,7 @@ export default function PowerBar() {
   const offset = useAppStore((s) => s.connection.clockOffsetMs);
   const connected = useAppStore((s) => s.connection.status === 'connected');
   const myStatus = useAppStore((s) => (myId ? s.match.players[myId]?.status : undefined)) ?? 'ACTIVE';
-  /** Alt+1..4 follow the Loadout_Snapshot order (Req 45.8, 45.9). */
+  /** 1..4 follow the Loadout_Snapshot order (Req 45.8, 45.9). */
   const slots = useAppStore((s) => s.match.loadoutSnapshot);
 
   const [selected, setSelected] = useState<string | null>(null);
@@ -71,6 +72,7 @@ export default function PowerBar() {
 
   const activate = useCallback(
     async (power: Power) => {
+      refocusTypingInput();
       const st = useAppStore.getState();
       const id = st.match.matchId;
       if (!id || busy.current) return;
@@ -129,9 +131,10 @@ export default function PowerBar() {
       aria-label={copy.region}
       data-testid="power-bar"
       data-match-id={matchId ?? undefined}
-      className="space-y-3 rounded-lg border border-maroon bg-surface-1 p-4 text-bone"
+      onMouseDown={(e) => e.preventDefault()}
+      className="space-y-2 rounded-lg border border-maroon bg-surface-1 p-2.5 text-bone"
     >
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-2">
         {/* Self_Powers take the caster as target: no selector when the loadout has no Offensive_Power (Req 45.13). */}
         {needsSelector ? (
           candidates.length > 0 ? (

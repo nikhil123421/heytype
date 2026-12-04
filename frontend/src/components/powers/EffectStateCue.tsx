@@ -48,7 +48,7 @@ export default function EffectStateCue() {
     <div
       data-testid="effect-state-cue"
       aria-live="polite"
-      className="mx-auto flex h-6 w-full max-w-5xl items-center justify-between gap-4 px-1 text-xs uppercase tracking-widest text-ash"
+      className="mx-auto flex h-5 w-full max-w-5xl items-center justify-between gap-4 px-1 text-xs uppercase tracking-widest text-ash"
     >
       <ul className="flex flex-wrap gap-x-4">
         {active.map((p) => (

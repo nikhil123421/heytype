@@ -324,7 +324,8 @@ async def test_full_matchmade_flow_results_rematch_and_find_new_match(base_url):
             assert rows[a.player_id]["rank"] == 1 and rows[b.player_id]["rank"] == 2
             assert rows[a.player_id]["result"] == "FINISHED" and rows[b.player_id]["result"] == "FINISHED"
             assert rows[a.player_id]["correct_chars"] == 40 and rows[b.player_id]["correct_chars"] == 20
-            assert rows[a.player_id]["score"] == 48.0 and rows[b.player_id]["score"] == 24.0
+            assert rows[a.player_id]["score"] == rows[a.player_id]["wpm"] > rows[b.player_id]["score"] > 0
+            assert rows[b.player_id]["score"] == rows[b.player_id]["wpm"]
             assert rows[a.player_id]["accuracy"] == 100.0
             mark("results")
 

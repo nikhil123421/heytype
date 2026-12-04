@@ -1,16 +1,15 @@
 /**
- * Power shortcuts (Req 31.7): Alt+1 .. Alt+4 only. Plain digits keep typing and
- * Ctrl/Meta+digit (browser tab switching) is never touched. preventDefault is
- * called only for a handled Alt+digit.
+ * Power shortcuts: plain keys 1 .. 4 (Digit1..Digit4 / Numpad1..Numpad4).
+ * Ctrl/Meta/Alt/Shift combinations are ignored so browser shortcuts stay intact.
+ * preventDefault is called only for a handled 1..4 key.
  */
 import { useEffect, useRef } from 'react';
 
 export type PowerSlot = 1 | 2 | 3 | 4;
 
-/** Returns the slot for an Alt+1..4 event, or null. */
+/** Returns the slot for an unmodified 1..4 key event, or null. */
 export function slotFromEvent(e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'key' | 'code'>): PowerSlot | null {
-  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
-  // `code` is layout/modifier independent (Alt+digit can change `key` on some platforms).
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return null;
   const m = /^(?:Digit|Numpad)([1-4])$/.exec(e.code ?? '') ?? /^([1-4])$/.exec(e.key ?? '');
   return m ? (Number(m[1]) as PowerSlot) : null;
 }

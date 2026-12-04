@@ -47,7 +47,7 @@ const okEcho = () => vi.fn(async (p: Power[]): Promise<SetLoadoutAck> => ({ ok: 
 const pick = (p: string) => screen.getByTestId(`loadout-pick-${p}`);
 
 describe('Loadout picker', () => {
-  it('selects owned powers in order and shows the Alt+N preview', async () => {
+  it('selects owned powers in order and shows the 1..4 shortcut preview', async () => {
     const send = okEcho();
     render(<Harness send={send} />);
     fireEvent.click(pick('EXORCISM'));
@@ -55,7 +55,7 @@ describe('Loadout picker', () => {
     fireEvent.click(pick('MIRROR_CURSE'));
     await waitFor(() => expect(screen.getByTestId('loadout-slot-2')).toHaveTextContent('Mirror Curse'));
     expect(send).toHaveBeenLastCalledWith(['EXORCISM', 'MIRROR_CURSE']);
-    expect(screen.getByTestId('loadout-slot-1')).toHaveTextContent('Alt+1');
+    expect(screen.getByTestId('loadout-slot-1')).toHaveTextContent('1');
     expect(screen.getByTestId('loadout-slot-3')).toHaveTextContent('Empty');
     expect(screen.getByTestId('loadout-status-EXORCISM')).toHaveTextContent('Slot 1');
     expect(pick('EXORCISM')).toHaveAttribute('aria-checked', 'true');

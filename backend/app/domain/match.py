@@ -14,7 +14,7 @@ from app.domain.errors import DomainError, IllegalTransition
 from app.domain.power_engine import Effect, Ward
 from app.domain.rate_limit import TokenBucketState
 from app.domain import ranking
-from app.domain.typing_engine import PlayerTypingState, buffer_net_wpm, resolve_prefix
+from app.domain.typing_engine import PlayerTypingState, monkeytype_wpm, resolve_prefix
 
 PlayerId = str
 MatchId = str
@@ -76,10 +76,11 @@ class MatchPlayerState:
     last_power_activation_at: Optional[float] = None
     seen_activation_request_ids: dict[str, Any] = field(default_factory=dict)
     joined_at: float = 0.0  # Room join time, used for DNF tie-break (Req 9.10)
-    # Correct_Chars and Net WPM at the instant the player became DNF (Req 43.11).
+    # Correct_Chars and held WPM samples at each elapsed second during RACING.
     dnf_correct_chars: Optional[int] = None
     dnf_elapsed_seconds: Optional[float] = None
     dnf_wpm: Optional[float] = None
+    wpm_samples: list[float] = field(default_factory=list)
 
 
 @dataclass
@@ -156,20 +157,51 @@ def cancel_match(match: Match) -> None:
     transition_match(match, MatchState.CANCELLED)
 
 
+def record_wpm_samples(match: Match, player: MatchPlayerState, now: float) -> None:
+    """Fill 1-second Monkeytype WPM samples up to ``int(elapsed)`` using ``player``'s current buffer."""
+    if match.start_time is None:
+        return
+    elapsed = max(0.0, now - match.start_time)
+    if match.duration_seconds:
+        elapsed = min(elapsed, float(match.duration_seconds))
+    target_sec = int(elapsed)
+    while len(player.wpm_samples) < target_sec:
+        sec = float(len(player.wpm_samples) + 1)
+        player.wpm_samples.append(
+            monkeytype_wpm(
+                player.typing.typed_buffer,
+                match.passage_text,
+                sec,
+                player.shifted_positions,
+                min_elapsed=1.0,
+            )
+        )
+
+
+def average_held_wpm(
+    match: Match, player: MatchPlayerState, duration: float
+) -> float:
+    """Average of per-second WPM values held during the race (falls back if < 1 s)."""
+    if player.wpm_samples:
+        return round(sum(player.wpm_samples) / len(player.wpm_samples), 1)
+    return monkeytype_wpm(
+        player.typing.typed_buffer,
+        match.passage_text,
+        duration,
+        player.shifted_positions,
+        min_elapsed=0.0,
+    )
+
+
 def _freeze_dnf_stats(match: Match, player: MatchPlayerState, now: Optional[float]) -> None:
     player.dnf_correct_chars = _correct_chars(match, player)
     if now is not None and match.start_time is not None:
+        record_wpm_samples(match, player, now)
         elapsed = max(0.0, now - match.start_time)
         if match.duration_seconds:
             elapsed = min(elapsed, float(match.duration_seconds))
         player.dnf_elapsed_seconds = elapsed
-        player.dnf_wpm = buffer_net_wpm(
-            player.typing.typed_buffer,
-            match.passage_text,
-            elapsed,
-            player.shifted_positions,
-            min_elapsed=1.0,
-        )
+        player.dnf_wpm = average_held_wpm(match, player, elapsed)
 
 
 def mark_dnf(match: Match, player_id: PlayerId, now: Optional[float] = None) -> None:
@@ -232,6 +264,8 @@ def close_timed_match(
             _freeze_dnf_stats(match, p, now)
             p.status = "DNF"
         else:
+            if now is not None:
+                record_wpm_samples(match, p, now)
             p.status = "FINISHED"
 
     full: list[ranking.TimedEntry] = []

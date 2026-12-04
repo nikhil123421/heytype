@@ -8,7 +8,6 @@ import { googleEnabled } from '../../auth/supabase';
 import { useNavStore } from '../../state/nav';
 import { POWERS } from '../../types/domain';
 import GoogleButton from '../auth/GoogleButton';
-import GuestNotice from '../auth/GuestNotice';
 import BrushButton from '../kit/BrushButton';
 import IllustrationCard from '../kit/IllustrationCard';
 import InkBleed from '../kit/InkBleed';
@@ -160,7 +159,6 @@ export default function Welcome() {
                     </li>
                   ))}
                 </ul>
-                <GuestNotice />
               </TornPanel>
             </div>
           </section>
