@@ -23,9 +23,9 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 describe("no service credentials in frontend source (Req 34.2)", () => {
-  it("contains no service_role / SUPABASE / postgres URL usage", () => {
+  it("contains no service_role / service key / postgres URL usage", () => {
     const files = [...walk("src"), ".env.example"];
-    const forbidden = /service_role|SUPABASE|postgres(ql)?:\/\//i;
+    const forbidden = /service_role|SUPABASE_SERVICE|SERVICE_KEY|postgres(ql)?:\/\//i;
     for (const f of files) {
       expect(readFileSync(f, "utf8"), f).not.toMatch(forbidden);
     }

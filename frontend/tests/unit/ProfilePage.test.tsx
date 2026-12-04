@@ -73,6 +73,6 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByRole('button', { name: /sign out and forget me/i }));
     expect(localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(useAppStore.getState().session.playerId).toBeNull();
-    expect(useNavStore.getState().view).toBe('username');
+    expect(useNavStore.getState().view).toBe('landing');
   });
 });

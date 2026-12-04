@@ -47,7 +47,7 @@ const reports: StateReport[] = [];
 
 async function register(page: Page, username: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'TAKE A SEAT' }).click();
+  await page.getByRole('button', { name: 'Play as guest' }).click();
   await page.getByLabel('Username').fill(username);
   await page.getByRole('button', { name: 'Ink my name' }).click();
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();

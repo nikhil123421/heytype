@@ -2,9 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const registerMock = vi.hoisted(() => vi.fn());
-vi.mock('../../src/api/auth', () => ({ register: registerMock }));
+const googleMock = vi.hoisted(() => vi.fn());
+vi.mock('../../src/api/auth', () => ({ registerGuest: registerMock, googleSignIn: googleMock }));
 
 import { ApiError } from '../../src/api/client';
+import { usePendingGoogle } from '../../src/auth/googleFlow';
 import UsernameEntryPage from '../../src/pages/UsernameEntryPage';
 import { resetNav, useNavStore } from '../../src/state/nav';
 import { resetStore, useAppStore } from '../../src/state/store';
@@ -17,6 +19,8 @@ async function submit(name: string) {
 
 beforeEach(() => {
   registerMock.mockReset();
+  googleMock.mockReset();
+  usePendingGoogle.setState({ accessToken: null, error: null });
   resetStore();
   resetNav();
   useNavStore.getState().go('username');
@@ -67,6 +71,31 @@ describe('UsernameEntryPage submit', () => {
     await submit('Ghoul_1');
     await waitFor(() => expect(useAppStore.getState().session.playerId).toBe('p1'));
     expect(registerMock).toHaveBeenCalledWith('Ghoul_1');
+    expect(useNavStore.getState().view).toBe('landing');
+  });
+});
+
+describe('UsernameEntryPage Google flow', () => {
+  it('guest mode shows the Guest kicker and notice', () => {
+    render(<UsernameEntryPage />);
+    expect(screen.getByTestId('name-sheet')).toHaveTextContent('Guest');
+    expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
+  });
+
+  it('needs_username: the name sheet submits the pending token with the name, then lands signed in', async () => {
+    usePendingGoogle.getState().set('g-access');
+    googleMock.mockResolvedValue({
+      profile: { player_id: 'g1', username: 'Ghoul_G', coin_balance: 100, inventory: {}, account: 'google', player_token: 'tok' },
+    });
+    render(<UsernameEntryPage />);
+    expect(screen.getByTestId('name-sheet')).toHaveTextContent('Signed in with Google');
+    expect(screen.queryByTestId('guest-notice')).toBeNull();
+    await submit('Ghoul_G');
+    await waitFor(() => expect(useAppStore.getState().session.playerId).toBe('g1'));
+    expect(googleMock).toHaveBeenCalledWith('g-access', 'Ghoul_G');
+    expect(registerMock).not.toHaveBeenCalled();
+    expect(useAppStore.getState().session.account).toBe('google');
+    expect(usePendingGoogle.getState().accessToken).toBeNull();
     expect(useNavStore.getState().view).toBe('landing');
   });
 });

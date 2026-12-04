@@ -24,6 +24,7 @@ from .test_e2e_socketio import (
     Player,
     _free_port,
     purge_e2e_players,
+    register,
     start_server,
     wait_ready,
 )
@@ -32,18 +33,6 @@ pytestmark = pytest.mark.integration
 
 KEY_INTERVAL = 0.045
 
-
-async def register(http: httpx.AsyncClient) -> Player:
-    """Register an e2e_ player; waits out the 10-per-60 s registration limit (Req 35.6)."""
-    for _ in range(20):
-        username = "e2e_" + uuid.uuid4().hex[:8]
-        r = await http.post("/api/register", json={"username": username})
-        if r.status_code == 429:
-            await asyncio.sleep(5)
-            continue
-        assert r.status_code == 201, r.status_code
-        return Player(username, r.json())
-    raise AssertionError("registration stayed rate limited")
 
 
 # ----------------------------------------------------------------- helpers
@@ -148,8 +137,8 @@ async def test_search_lifecycle_and_guards(base_url):
             assert buy.status_code == 200, buy.text
             sbuy = await a.client.call("purchase", {
                 "purchase_id": uuid.uuid4().hex, "power": "PHANTOM_FINGERS", "quantity": 1})
-            # 100 start - 50 (HTTP) - 50 (socket) = 0, so this must succeed
-            assert sbuy["ok"] is True and sbuy["coin_balance"] == 0, sbuy
+            # 300 start - 100 (HTTP) - 100 (socket) = 100, so this must succeed
+            assert sbuy["ok"] is True and sbuy["coin_balance"] == 100, sbuy
 
             # 42.7 / 42.8: cancel, then repeated cancel is idempotent
             c1 = await a.client.call("cancel_match_search")
@@ -346,15 +335,15 @@ async def test_full_matchmade_flow_results_rematch_and_find_new_match(base_url):
                 lambda d: all(r["coins_granted"] is not None for r in d["players"]),
                 timeout=40)
             prows = {r["player_id"]: r for r in paid["players"]}
-            assert prows[a.player_id]["coins_granted"] == 50, prows[a.player_id]
-            assert prows[b.player_id]["coins_granted"] == 25, prows[b.player_id]
+            assert prows[a.player_id]["coins_granted"] == 200, prows[a.player_id]
+            assert prows[b.player_id]["coins_granted"] == 80, prows[b.player_id]
             assert prows[a.player_id]["coins_capped"] is False
             assert prows[b.player_id]["coins_capped"] is False
             hist = (await http.get("/api/matches?limit=20", headers=a.headers)).json()["matches"]
-            assert hist[0]["placement"] == 1 and hist[0]["coins_granted"] == 50
+            assert hist[0]["placement"] == 1 and hist[0]["coins_granted"] == 200
             assert hist[0]["player_count"] == 2
             me = await http.get("/api/me", headers=b.headers)
-            assert me.json()["coin_balance"] == 125
+            assert me.json()["coin_balance"] == 380
             st = (await http.get("/api/stats", headers=a.headers)).json()
             assert st["matches_played"] == 1 and st["wins"] == 1
             mark("rewards_verified")

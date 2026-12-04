@@ -51,7 +51,7 @@ describe('App', () => {
   it('without a token shows landing, then username entry', async () => {
     const fetchMock = stubMe(401);
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /take a seat/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /play as guest/i }));
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(socketMock.connect).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe('App', () => {
     setToken('bad-token');
     stubMe(401);
     render(<App />);
-    const begin = await screen.findByRole('button', { name: /take a seat/i });
+    const begin = await screen.findByRole('button', { name: /play as guest/i });
     expect(getToken()).toBeNull();
     fireEvent.click(begin);
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe('App', () => {
     fireEvent.click(await screen.findByRole('button', { name: /forget me/i }));
     expect(socketMock.disconnect).toHaveBeenCalled();
     expect(getToken()).toBeNull();
-    expect(screen.getByRole('button', { name: /take a seat/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /play as guest/i })).toBeInTheDocument();
   });
 
   describe('matchmaking screens', () => {

@@ -187,7 +187,7 @@ async def test_lifespan_starts_with_valid_settings(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("TOKEN_HASH_KEY", "k" * 32)
     monkeypatch.setenv("HEXTYPE_SKIP_DB", "1")
     async with lifespan(app):
-        assert app.state.game_config.price_table["PHANTOM_FINGERS"] == 50
+        assert app.state.game_config.price_table["PHANTOM_FINGERS"] == 100
     assert app.state.auth_service is None  # no pool -> no auth service (503 / 'unavailable')
 
 

@@ -88,6 +88,9 @@ def test_stats_fields(monkeypatch):
         "average_wpm": 60.2,
         "average_accuracy": 96.4,
         "total_coins_earned": 45,
+        "ai_matches_played": 0,
+        "ai_wins": 0,
+        "guest": False,
     }
     assert calls["stats"] == PLAYER.player_id
     assert TOKEN not in r.text
@@ -96,8 +99,9 @@ def test_stats_fields(monkeypatch):
 def test_stats_empty_state(monkeypatch):
     c, _ = make_client(monkeypatch)
     body = c.get("/api/stats", headers=H).json()
+    assert body.pop("guest") is False
     assert all(v == 0 for v in body.values())
-    assert c.get("/api/matches", headers=H).json() == {"matches": []}
+    assert c.get("/api/matches", headers=H).json() == {"matches": [], "guest": False}
 
 
 def test_matches_default_limit_20_and_shape(monkeypatch):
@@ -109,7 +113,7 @@ def test_matches_default_limit_20_and_shape(monkeypatch):
     m = r.json()["matches"][0]
     assert set(m) == {
         "match_id", "date", "placement", "wpm", "accuracy",
-        "player_count", "coins_granted", "result",
+        "player_count", "coins_granted", "result", "mode", "ai_difficulty",
     }
     assert m["date"].startswith("2024-01-01T12:00")
     assert TOKEN not in r.text
@@ -138,3 +142,22 @@ def test_auth_required(monkeypatch):
         r = c.get(path, headers={"Authorization": "Bearer nope"})
         assert r.status_code == 401 and r.json()["error_code"] == "unauthorized"
     assert "stats" not in calls
+
+
+def test_guest_stats_and_matches_are_empty_without_db(monkeypatch):
+    from app.services.guest_store import GuestStore
+
+    c, calls = make_client(monkeypatch)
+    store = GuestStore()
+    g = store.create("Guesty", "h", 300)
+
+    class GuestAuth:
+        async def authenticate(self, token):
+            return g
+
+    c.app.state.auth_service = GuestAuth()
+    c.app.state.db_pool = None  # any DB access would raise
+    s = c.get("/api/stats", headers=H).json()
+    assert s["guest"] is True and s["matches_played"] == 0
+    assert c.get("/api/matches", headers=H).json() == {"matches": [], "guest": True}
+    assert calls == {}

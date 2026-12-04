@@ -1,8 +1,8 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mm = vi.hoisted(() => ({ findMatch: vi.fn() }));
-const client = vi.hoisted(() => ({ createRoom: vi.fn(), joinRoom: vi.fn() }));
+const client = vi.hoisted(() => ({ createRoom: vi.fn(), joinRoom: vi.fn(), startAiMatch: vi.fn() }));
 vi.mock('../../src/realtime/matchmaking', () => ({ findMatch: mm.findMatch }));
 vi.mock('../../src/realtime/socket', () => ({ getSocketClient: () => client }));
 
@@ -16,6 +16,7 @@ beforeEach(() => {
   mm.findMatch.mockReset();
   client.createRoom.mockReset();
   client.joinRoom.mockReset();
+  client.startAiMatch.mockReset();
 });
 afterEach(cleanup);
 
@@ -86,13 +87,61 @@ describe('LandingPage (player)', () => {
     expect(out).toHaveBeenCalled();
   });
 });
+describe('LandingPage mode cards', () => {
+  it('shows two equal cards, MULTIPLAYER and VS AI, with their buttons', () => {
+    render(<LandingPage username="alice" />);
+    const mp = within(screen.getByTestId('mode-multiplayer'));
+    const vs = within(screen.getByTestId('mode-vs-ai'));
+    expect(mp.getByRole('heading', { level: 2 })).toHaveTextContent(/multiplayer/i);
+    expect(vs.getByRole('heading', { level: 2 })).toHaveTextContent(/vs ai/i);
+    expect(mp.getByRole('button', { name: 'FIND MATCH' })).toBeInTheDocument();
+    expect(mp.getByRole('button', { name: 'CREATE PRIVATE ROOM' })).toBeInTheDocument();
+    expect(mp.getByRole('button', { name: 'JOIN ROOM' })).toBeInTheDocument();
+    for (const level of ['easy', 'medium', 'hard']) {
+      expect(vs.getByTestId(`ai-${level}`)).toBeInTheDocument();
+    }
+    expect(vs.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
+  });
 
-describe('LandingPage (guest)', () => {
-  it('shows the headline and TAKE A SEAT leads to username entry', () => {
+  it('an AI difficulty button calls startAiMatch with that level and shows errors', async () => {
+    client.startAiMatch.mockResolvedValue({ ok: false, error_code: 'already_searching', message: 'x' });
+    render(<LandingPage username="alice" />);
+    fireEvent.click(screen.getByTestId('ai-hard'));
+    await waitFor(() => expect(client.startAiMatch).toHaveBeenCalledWith('HARD'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already looking/i);
+    expect(mm.findMatch).not.toHaveBeenCalled();
+  });
+
+  it('shows the GUEST tag and notice for a guest account, not for others', () => {
+    useAppStore.getState().setSession(
+      { player_id: 'g', username: 'ghost', coin_balance: 1, inventory: {}, account: 'guest' },
+      't',
+    );
+    const { unmount } = render(<LandingPage username="ghost" onSignOut={() => undefined} />);
+    expect(screen.getByText('GUEST')).toBeInTheDocument();
+    expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Leave' })).toBeInTheDocument();
+    unmount();
+    resetStore();
+    useAppStore.getState().setSession(
+      { player_id: 'p', username: 'alice', coin_balance: 1, inventory: {}, account: 'google' },
+      't',
+    );
+    render(<LandingPage username="alice" onSignOut={() => undefined} />);
+    expect(screen.queryByText('GUEST')).toBeNull();
+    expect(screen.queryByTestId('guest-notice')).toBeNull();
+  });
+});
+
+describe('LandingPage (signed out)', () => {
+  it('shows the headline, hides game actions, and Play as guest leads to the name sheet', () => {
     render(<LandingPage username={null} />);
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/types back/i);
     expect(screen.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'TAKE A SEAT' }));
+    expect(screen.getByTestId('guest-notice')).toBeInTheDocument();
+    // Supabase is not configured in tests, so no Google button may be shown.
+    expect(screen.queryByRole('button', { name: /continue with google/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play as guest' }));
     expect(useNavStore.getState().view).toBe('username');
   });
 });

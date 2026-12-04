@@ -20,7 +20,7 @@ from app.repositories.players_repo import (
     PurchaseIdConflict,
 )
 
-PRICES = GameConfig.defaults().price_table  # 50 each
+PRICES = GameConfig.defaults().price_table  # 100 each (PHANTOM_FINGERS, SHADOW_FLICKER)
 PID_OK = "purchase-id-0000001"  # 19 chars
 
 
@@ -161,22 +161,22 @@ async def buy(db, pid, purchase_id=PID_OK, power="PHANTOM_FINGERS", qty=1, **kw)
 
 
 async def test_success_writes_all_effects(db):
-    pid = db.add_player(200)
+    pid = db.add_player(400)
     res = await buy(db, pid, qty=2)
-    assert res.coin_balance == 100 and not res.replayed
+    assert res.coin_balance == 200 and not res.replayed
     assert res.inventory["PHANTOM_FINGERS"] == 2 and res.inventory["SHADOW_FLICKER"] == 0
-    assert db.players[pid] == 100
+    assert db.players[pid] == 200
     assert db.inventory[(pid, "PHANTOM_FINGERS")] == 2
-    assert db.purchases[(pid, PID_OK)] == {"power": "PHANTOM_FINGERS", "quantity": 2, "total_cost": 100}
-    assert db.ledger[f"purchase:{pid}:{PID_OK}"]["amount"] == 100
+    assert db.purchases[(pid, PID_OK)] == {"power": "PHANTOM_FINGERS", "quantity": 2, "total_cost": 200}
+    assert db.ledger[f"purchase:{pid}:{PID_OK}"]["amount"] == 200
 
 
 async def test_insufficient_balance_leaves_state_and_id_reusable(db):
-    pid = db.add_player(40)
+    pid = db.add_player(90)
     with pytest.raises(InsufficientBalance):
         await buy(db, pid)
-    assert db.players[pid] == 40 and not db.inventory and not db.purchases and not db.ledger
-    db.players[pid] = 50
+    assert db.players[pid] == 90 and not db.inventory and not db.purchases and not db.ledger
+    db.players[pid] = 100
     assert (await buy(db, pid)).coin_balance == 0  # same Purchase_Id usable after a rejection
 
 
@@ -211,20 +211,20 @@ async def test_inventory_cap(db):
 
 
 async def test_identical_replay_does_not_charge_again(db):
-    pid = db.add_player(200)
+    pid = db.add_player(400)
     await buy(db, pid, qty=2)
     res = await buy(db, pid, qty=2)
-    assert res.replayed and res.coin_balance == 100 and res.inventory["PHANTOM_FINGERS"] == 2
+    assert res.replayed and res.coin_balance == 200 and res.inventory["PHANTOM_FINGERS"] == 2
     assert len(db.ledger) == 1 and len(db.purchases) == 1
 
 
 @pytest.mark.parametrize("power,qty", [("PHANTOM_FINGERS", 3), ("SHADOW_FLICKER", 2)])
 async def test_conflicting_reuse_rejected_without_charge(db, power, qty):
-    pid = db.add_player(500)
+    pid = db.add_player(1000)
     await buy(db, pid, qty=2)
     with pytest.raises(PurchaseIdConflict):
         await buy(db, pid, power=power, qty=qty)
-    assert db.players[pid] == 400 and db.inventory == {(pid, "PHANTOM_FINGERS"): 2}
+    assert db.players[pid] == 800 and db.inventory == {(pid, "PHANTOM_FINGERS"): 2}
     assert len(db.ledger) == 1
 
 
@@ -234,7 +234,7 @@ async def test_unknown_player(db):
 
 
 async def test_concurrent_purchases_never_overdraw(db):
-    pid = db.add_player(120)  # covers two of five 50-coin purchases
+    pid = db.add_player(220)  # covers two of five 100-coin purchases
     results = await asyncio.gather(
         *[buy(db, pid, purchase_id=f"purchase-id-{i:08d}") for i in range(5)],
         return_exceptions=True,
@@ -247,17 +247,17 @@ async def test_concurrent_purchases_never_overdraw(db):
 
 
 async def test_concurrent_same_purchase_id_charges_once(db):
-    pid = db.add_player(500)
+    pid = db.add_player(1000)
     results = await asyncio.gather(*[buy(db, pid) for _ in range(4)])
     assert sum(1 for r in results if r.replayed) == 3
-    assert db.players[pid] == 450 and len(db.ledger) == 1
+    assert db.players[pid] == 900 and len(db.ledger) == 1
 
 
 async def test_transient_error_retried_then_succeeds(db):
-    pid = db.add_player(100)
+    pid = db.add_player(200)
     db.fail_queue = [asyncpg.SerializationError(), asyncpg.DeadlockDetectedError()]
     res = await buy(db, pid)
-    assert res.coin_balance == 50 and db.attempts == 3 and len(db.ledger) == 1
+    assert res.coin_balance == 100 and db.attempts == 3 and len(db.ledger) == 1
 
 
 async def test_transient_error_exhausts_retries_and_leaves_state(db):
@@ -277,14 +277,14 @@ async def test_non_transient_error_not_retried(db):
 
 
 async def test_unique_violation_on_race_reruns_into_replay(db):
-    pid = db.add_player(200)
+    pid = db.add_player(400)
     await buy(db, pid)
     # Simulate a lost race: first attempt hits the purchases PK, second sees the row.
     err = asyncpg.UniqueViolationError()
     err.constraint_name = "purchases_pkey"
     db.fail_queue = [err]
     res = await buy(db, pid)
-    assert res.replayed and db.players[pid] == 150
+    assert res.replayed and db.players[pid] == 300
 
 
 async def test_unrelated_unique_violation_propagates(db):

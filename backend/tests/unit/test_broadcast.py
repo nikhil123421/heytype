@@ -63,8 +63,10 @@ def test_lobby_view_fields():
     assert bc.room_state_view(room)["matchmade"] is True
     room.matchmade = False
     assert v["members"] == [
-        {"player_id": "p1", "username": "alice", "ready": True, "host": True, "connected": True},
-        {"player_id": "p2", "username": "bob", "ready": False, "host": False, "connected": False},
+        {"player_id": "p1", "username": "alice", "ready": True, "host": True, "connected": True,
+         "is_bot": False, "is_guest": False},
+        {"player_id": "p2", "username": "bob", "ready": False, "host": False, "connected": False,
+         "is_bot": False, "is_guest": False},
     ]
     json.dumps(v)
     _no_secrets(v)

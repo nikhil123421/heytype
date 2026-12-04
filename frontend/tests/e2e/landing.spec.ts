@@ -29,7 +29,7 @@ test.describe('start screen and name entry', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await audit(page, info, 'landing-guest');
 
-    await page.getByRole('button', { name: 'TAKE A SEAT' }).click();
+    await page.getByRole('button', { name: 'Play as guest' }).click();
     await expect(page.getByTestId('name-sheet')).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Butcherman/);
     await page.waitForLoadState('networkidle');

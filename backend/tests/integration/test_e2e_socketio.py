@@ -133,7 +133,36 @@ class Player:
 
 
 async def register(http: httpx.AsyncClient) -> Player:
-    """Register an e2e_ player; waits out the 10-per-60 s registration limit (Req 35.6)."""
+    """Create a SAVED e2e_ player directly in the database (``/api/register`` now makes guests).
+
+    The row is what a Google sign-in would create: starting balance and ledger credit included,
+    the token stored only as its HMAC hash. ``purge_e2e_players`` removes it again.
+    """
+    from app.config import GameConfig, Settings
+    from app.domain.ids import generate_token
+    from app.repositories import players_repo
+    from app.repositories.db import create_pool, load_config_overrides
+    from app.services.auth_service import hash_token
+
+    settings = Settings()
+    username = "e2e_" + uuid.uuid4().hex[:8]
+    token = generate_token()
+    pool = await create_pool(settings.DATABASE_URL, min_size=1, max_size=1)
+    try:
+        cfg = GameConfig.from_mapping(await load_config_overrides(pool))
+        async with pool.acquire() as c:
+            async with c.transaction():
+                rec = await players_repo.create_player_with_starting_balance(
+                    c, username, hash_token(token, settings.TOKEN_HASH_KEY),
+                    cfg["reward.starting_balance"],
+                )
+    finally:
+        await pool.close()
+    return Player(username, {"player_id": str(rec.player_id), "player_token": token})
+
+
+async def register_guest(http: httpx.AsyncClient) -> Player:
+    """In-memory guest through ``POST /api/register`` (never touches the database)."""
     for _ in range(30):
         username = "e2e_" + uuid.uuid4().hex[:8]
         r = await http.post("/api/register", json={"username": username})
@@ -370,7 +399,7 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
         mark("registered_two_players")
         for p in (a, b):
             me = await http.get("/api/me", headers=p.headers)
-            assert me.status_code == 200 and me.json()["coin_balance"] == 100
+            assert me.status_code == 200 and me.json()["coin_balance"] == 300
         shop = await http.get("/api/shop", headers=a.headers)
         assert shop.status_code == 200 and set(shop.json()["prices"]) == set(POWERS)
         mark("profile_and_shop")
@@ -380,9 +409,9 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
         body = {"purchase_id": pid, "power": "SHADOW_FLICKER", "quantity": 1}
         r1 = await http.post("/api/purchases", json=body, headers=a.headers)
         assert r1.status_code == 200, r1.text
-        assert r1.json()["coin_balance"] == 50 and r1.json()["inventory"]["SHADOW_FLICKER"] == 1
+        assert r1.json()["coin_balance"] == 200 and r1.json()["inventory"]["SHADOW_FLICKER"] == 1
         r2 = await http.post("/api/purchases", json=body, headers=a.headers)
-        assert r2.status_code == 200 and r2.json()["coin_balance"] == 50
+        assert r2.status_code == 200 and r2.json()["coin_balance"] == 200
         assert r2.json()["inventory"]["SHADOW_FLICKER"] == 1
         mark("purchase_and_replay")
 
@@ -481,29 +510,29 @@ async def full_flow(base: str, log: Callable[[str], None] = lambda s: None) -> d
             assert (ra["wpm"], rb["wpm"]) == (48.0, 24.0)
             assert ra["accuracy"] == 100.0 and rb["accuracy"] == 100.0
 
-            # rewards (43.15): A 10 + 25 + 15, B 10 + 15 (both >= 9 chars, 100 % accuracy)
+            # rewards (43.15): A 40 + 120 + 40, B 40 + 40 (both >= 9 chars, 100 % accuracy)
             _, paid = await a.client.wait(
                 "match_results",
                 lambda d: all(r["coins_granted"] is not None for r in d["players"]),
                 timeout=45)
             prows = {r["player_id"]: r for r in paid["players"]}
-            assert prows[a.player_id]["coins_granted"] == 50, prows[a.player_id]
-            assert prows[b.player_id]["coins_granted"] == 25, prows[b.player_id]
+            assert prows[a.player_id]["coins_granted"] == 200, prows[a.player_id]
+            assert prows[b.player_id]["coins_granted"] == 80, prows[b.player_id]
             assert prows[a.player_id]["coins_capped"] is False
             assert prows[b.player_id]["coins_capped"] is False
             mark("coins_granted_visible")
             hist = (await http.get("/api/matches?limit=20", headers=a.headers)).json()["matches"]
             assert hist[0]["placement"] == 1 and hist[0]["result"] == "FINISHED"
-            assert hist[0]["coins_granted"] == 50 and hist[0]["player_count"] == 2
+            assert hist[0]["coins_granted"] == 200 and hist[0]["player_count"] == 2
             hb = (await http.get("/api/matches?limit=20", headers=b.headers)).json()["matches"]
-            assert hb[0]["coins_granted"] == 25
-            assert (await http.get("/api/me", headers=a.headers)).json()["coin_balance"] == 100
-            assert (await http.get("/api/me", headers=b.headers)).json()["coin_balance"] == 125
+            assert hb[0]["coins_granted"] == 80
+            assert (await http.get("/api/me", headers=a.headers)).json()["coin_balance"] == 400
+            assert (await http.get("/api/me", headers=b.headers)).json()["coin_balance"] == 380
 
             # statistics
             st_a = (await http.get("/api/stats", headers=a.headers)).json()
             assert st_a["matches_played"] == 1 and st_a["wins"] == 1, st_a
-            assert st_a["total_coins_earned"] == 50
+            assert st_a["total_coins_earned"] == 200
             mark("stats_ok")
 
             # h) rematch returns the Room to LOBBY
@@ -574,7 +603,7 @@ async def test_winner_rule_one_types_one_does_not(base_url):
     assert rows[b.player_id]["score"] == 0 and rows[b.player_id]["correct_chars"] == 0
     assert rows[a.player_id]["correct_chars"] == MIN_CHARS
     pr = rows_of(paid)
-    assert pr[a.player_id]["coins_granted"] == 50 and pr[b.player_id]["coins_granted"] == 0
+    assert pr[a.player_id]["coins_granted"] == 200 and pr[b.player_id]["coins_granted"] == 0
     print(f"[winner_rule_one_types] closure {closed}s, {time.monotonic() - t0:.1f}s")
 
 
@@ -627,7 +656,7 @@ async def test_disconnect_within_grace_at_deadline_is_dnf(base_url):
             assert rows[b.player_id]["rank"] == 2 and rows[b.player_id]["result"] == "DNF"
             assert rows[b.player_id]["correct_chars"] == 12  # frozen at the DNF instant
             paid = rows_of(await await_results(race, paid=True))
-            assert paid[a.player_id]["coins_granted"] == 50
+            assert paid[a.player_id]["coins_granted"] == 200
             assert paid[b.player_id]["coins_granted"] == 0  # no reward for a DNF Player
         finally:
             await a.client.close()
@@ -710,8 +739,8 @@ async def test_dnf_after_racing_grace_expires(long_base_url):
             assert res["winner_id"] == a.player_id
             assert a.client.count("player_finished") == 0
             paid = rows_of(await await_results(race, paid=True))
-            # A: 42 chars = 16.8 net WPM over 30 s: 10 + 25 + 15; DNF B: nothing
-            assert paid[a.player_id]["coins_granted"] == 50
+            # A: 42 chars = 16.8 net WPM over 30 s: 40 + 120 + 40; DNF B: nothing
+            assert paid[a.player_id]["coins_granted"] == 200
             assert paid[b.player_id]["coins_granted"] == 0
         finally:
             await a.client.close()
@@ -766,3 +795,27 @@ async def test_disconnect_during_countdown_cancels(base_url):
         finally:
             await a.client.close()
             await b.client.close()
+
+
+async def test_register_creates_in_memory_guest_without_database_row(base_url):
+    """/api/register is an alias of guest creation: a token and an in-memory profile, no DB row."""
+    from app.config import Settings
+    from app.repositories.db import create_pool
+
+    async with httpx.AsyncClient(base_url=base_url, timeout=20) as http:
+        g = await register_guest(http)
+        me = await http.get("/api/me", headers=g.headers)
+        assert me.status_code == 200 and me.json()["account"] == "guest"
+        assert me.json()["coin_balance"] == 300 and g.player_id.startswith("guest-")
+        st = (await http.get("/api/stats", headers=g.headers)).json()
+        assert st["guest"] is True and st["matches_played"] == 0
+        assert (await http.get("/api/matches", headers=g.headers)).json() == {"matches": [], "guest": True}
+        assert (await http.post("/api/auth/guest/end", headers=g.headers)).json() == {"ok": True}
+        assert (await http.get("/api/me", headers=g.headers)).status_code == 401  # guest is gone
+    pool = await create_pool(Settings().DATABASE_URL, min_size=1, max_size=1)
+    try:
+        async with pool.acquire() as c:
+            n = await c.fetchval("SELECT count(*) FROM players WHERE username = $1", g.username)
+    finally:
+        await pool.close()
+    assert n == 0

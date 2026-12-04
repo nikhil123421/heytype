@@ -96,6 +96,8 @@ class FakeConn:
             self.held.append(lock)
             self.snapshot = self.db.snap()
             return {"payment_status": self.db.matches[a[0]]["payment_status"]}
+        if sql.startswith("SELECT mode, ai_difficulty FROM matches"):
+            return {"mode": "MULTIPLAYER", "ai_difficulty": None}
         if sql.startswith("SELECT requested_amount, granted_amount, capped FROM transaction_ledger"):
             r = self.db.ledger.get(a[0])
             if r is None:
@@ -109,8 +111,10 @@ class FakeConn:
         await asyncio.sleep(0)
         if sql.startswith("SELECT now()"):
             return NOW
-        if sql.startswith("SELECT COALESCE(SUM(granted_amount)"):
-            pid, as_of, mins = a
+        if sql.startswith("SELECT COALESCE(SUM(granted_amount)") or sql.startswith(
+            "SELECT COALESCE(SUM(l.granted_amount)"
+        ):
+            pid, as_of, mins = a[:3]  # all fake matches are MULTIPLAYER
             cutoff = as_of - timedelta(minutes=mins)
             return sum(r["granted"] for r in self.db.reward_rows(pid) if r["created_at"] > cutoff)
         if sql.startswith("INSERT INTO transaction_ledger"):
@@ -283,10 +287,10 @@ async def test_winner_match_pays_in_reward_order(db):
     assert db.matches[mid]["payment_status"] == "PAID"
     a_types = [o.reward_type for o in res.rewards if o.player_id == a]
     assert a_types == ["participation", "win", "accuracy_bonus"]
-    assert [r["granted"] for r in db.reward_rows(a)] == [10, 25, 15]
-    assert db.players[a] == 55 and db.players[b] == 10 and db.players[c] == 10
+    assert [r["granted"] for r in db.reward_rows(a)] == [40, 120, 40]
+    assert db.players[a] == 205 and db.players[b] == 40 and db.players[c] == 40
     assert res.balances == db.players
-    assert db.match_players[(mid, a)]["coins_granted"] == 50
+    assert db.match_players[(mid, a)]["coins_granted"] == 200
     assert all(not o.capped for o in res.rewards)
     assert any(k == f"reward:{mid}:{a}:win" for k in db.ledger)
 
@@ -315,10 +319,10 @@ async def test_players_locked_in_ascending_order(db):
 @pytest.mark.parametrize(
     "used,expected,capped",
     [
-        (0, [10, 25, 15], [False, False, False]),
-        (80, [10, 10, 0], [False, True, True]),
-        (90, [10, 0, 0], [False, True, True]),
-        (100, [0, 0, 0], [True, True, True]),
+        (0, [40, 120, 40], [False, False, False]),
+        (500, [40, 60, 0], [False, True, True]),
+        (560, [40, 0, 0], [False, True, True]),
+        (600, [0, 0, 0], [True, True, True]),
     ],
 )
 async def test_cap_full_partial_zero(db, used, expected, capped):
@@ -329,7 +333,7 @@ async def test_cap_full_partial_zero(db, used, expected, capped):
     mine = [o for o in res.rewards if o.player_id == a]
     assert [o.granted for o in mine] == expected
     assert [o.capped for o in mine] == capped
-    assert [o.requested for o in mine] == [10, 25, 15]
+    assert [o.requested for o in mine] == [40, 120, 40]
     # capped entries are still written, balance moves by granted only
     assert len([r for r in db.reward_rows(a) if r["entry_type"] == "reward"]) == 3 + (1 if used else 0)
     assert db.players[a] == sum(expected)
@@ -337,26 +341,26 @@ async def test_cap_full_partial_zero(db, used, expected, capped):
 
 async def test_cap_window_excludes_old_rewards_and_non_rewards(db):
     mid, a, _ = await two_player_win(db)
-    db.add_ledger(a, "reward:old:x:win", "reward", 100, NOW - timedelta(minutes=61))
-    db.add_ledger(a, f"starting_balance:{a}", "starting_balance", 100)
-    db.add_ledger(a, f"purchase:{a}:abc", "purchase", 100)
+    db.add_ledger(a, "reward:old:x:win", "reward", 600, NOW - timedelta(minutes=61))
+    db.add_ledger(a, f"starting_balance:{a}", "starting_balance", 600)
+    db.add_ledger(a, f"purchase:{a}:abc", "purchase", 600)
     res = await pay(db, mid)
-    assert sum(o.granted for o in res.rewards if o.player_id == a) == 50
+    assert sum(o.granted for o in res.rewards if o.player_id == a) == 200
 
 
 async def test_cap_across_concurrent_matches_never_exceeded(db):
     a = db.add_player()
     mids = []
-    for _ in range(3):
+    for _ in range(4):
         o = db.add_player()
         mids.append(
             await persist(db, [mp(a, 1, "FINISHED", winner=True), mp(o, 2, "DNF", None, 50.0)],
                           winner=a)
         )
     results = await asyncio.gather(*[pay(db, m) for m in mids])
-    assert db.players[a] == 100
-    assert sum(r.granted for res in results for r in res.rewards if r.player_id == a) == 100
-    assert sum(r["granted"] for r in db.reward_rows(a)) == 100
+    assert db.players[a] == 600
+    assert sum(r.granted for res in results for r in res.rewards if r.player_id == a) == 600
+    assert sum(r["granted"] for r in db.reward_rows(a)) == 600
     assert any(r.capped for res in results for r in res.rewards)
 
 
@@ -364,14 +368,14 @@ async def test_ledger_conflict_does_not_double_credit(db):
     mid, a, _ = await two_player_win(db)
     db.add_ledger(a, f"reward:{mid}:{a}:participation", "reward", 10)
     res = await pay(db, mid)
-    assert db.players[a] == 40  # win 25 + bonus 15 only
+    assert db.players[a] == 160  # win 120 + bonus 40 only
     part = next(o for o in res.rewards if o.player_id == a and o.reward_type == "participation")
     assert part.granted == 10
 
 
 async def test_reprocessing_never_tops_up_capped_reward(db):
     mid, a, _ = await two_player_win(db)
-    db.add_ledger(a, "reward:old:x:win", "reward", 100, NOW - timedelta(minutes=10))
+    db.add_ledger(a, "reward:old:x:win", "reward", 600, NOW - timedelta(minutes=10))
     await pay(db, mid)
     assert db.players[a] == 0
     db.ledger["reward:old:x:win"]["created_at"] = NOW - timedelta(hours=3)
@@ -397,7 +401,7 @@ async def test_transient_error_retried_then_succeeds(db):
     db.fail_queue = [asyncpg.SerializationError(), asyncpg.DeadlockDetectedError()]
     res = await pay(db, mid)
     assert db.attempts == 3 and res.status == "PAID"
-    assert db.players[a] == 50 and len(db.reward_rows(a)) == 3
+    assert db.players[a] == 200 and len(db.reward_rows(a)) == 3
 
 
 async def test_exhausted_retries_leave_unpaid_and_unchanged(db):
@@ -411,7 +415,7 @@ async def test_exhausted_retries_leave_unpaid_and_unchanged(db):
     assert db.players[a] == 0 and db.players[b] == 0 and not db.ledger
     # later reprocessing succeeds
     await pay(db, mid)
-    assert db.matches[mid]["payment_status"] == "PAID" and db.players[a] == 50
+    assert db.matches[mid]["payment_status"] == "PAID" and db.players[a] == 200
 
 
 async def test_non_transient_error_not_retried_and_rolled_back(db):

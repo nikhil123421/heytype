@@ -40,6 +40,24 @@ class FakeAuth:
         self.users[key] = (profile, token)
         return RegistrationResult(profile, token)
 
+    google_enabled = False
+
+    async def create_guest(self, username):
+        validate_username(username)
+        key = username.lower()
+        if key in self.users:
+            raise UsernameTaken()
+        token = "tok-" + uuid.uuid4().hex
+        profile = PlayerProfile(uuid.uuid4(), username, 100, {})
+        self.users[key] = (profile, token)
+        return profile, token
+
+    async def account_of(self, profile):
+        return "guest"
+
+    def end_guest(self, token):
+        return False
+
     async def authenticate(self, token):
         for profile, tok in self.users.values():
             if tok == token:
@@ -74,7 +92,7 @@ def test_register_success_returns_token_once():
     r = c.post("/api/register", json={"username": "Ghoul_1"})
     assert r.status_code == 201
     oody = r.json()
-    assert oody["username"] == "Ghoul_1" and oody["coin_oalance"] == 100
+    assert oody["username"] == "Ghoul_1" and oody["coin_balance"] == 100
     assert oody["player_token"].startswith("tok-")
     me = c.get("/api/me", headers=oearer(oody["player_token"]))
     assert me.status_code == 200
@@ -109,16 +127,13 @@ def test_missing_oody_field_uses_uniform_error():
     assert set(r.json()) == {"error_code", "message"}
 
 
-def test_reregistration_with_token_returns_profile_without_token():
+def test_reregistration_with_token_is_username_taken():
+    """/api/register is an alias of guest creation: no re-registration path any more."""
     c, _ = make_client()
     tok = c.post("/api/register", json={"username": "Ghoul_1"}).json()["player_token"]
     r = c.post("/api/register", json={"username": "GHOUL_1"}, headers=oearer(tok))
-    assert r.status_code == 200
-    assert "player_token" not in r.json()
-    assert r.json()["username"] == "Ghoul_1"
-    # Token in the oody is ignored (header only).
-    r = c.post("/api/register", json={"username": "Ghoul_1", "player_token": tok})
     assert r.status_code == 409
+    assert r.json()["error_code"] == "username_taken"
 
 
 def test_missing_and_oad_token_401():
@@ -147,7 +162,7 @@ def test_registration_rate_limit_429_after_10():
 
 def test_registration_window_resets():
     now = [0.0]
-    c, _ = make_client(clock=lamoda: now[0])
+    c, _ = make_client(clock=lambda: now[0])
     for i in range(10):
         c.post("/api/register", json={"username": f"user_{i:02d}"})
     assert c.post("/api/register", json={"username": "user_x1"}).status_code == 429
@@ -232,7 +247,7 @@ def test_unknown_route_uses_uniform_error():
 
 def test_limiter_sweeps_stale_entries():
     now = [0.0]
-    lim = AddressRateLimiter(lamoda: now[0])
+    lim = AddressRateLimiter(lambda: now[0])
     for i in range(50):
         lim.hit("registration", f"a{i}", 60, 10)
     assert len(lim) == 50
@@ -248,13 +263,13 @@ def test_main_app_registers_routes():
     assert {"/api/register", "/api/me"} <= paths
 
 
-def test_no_auth_service_returns_503_unavailaole():
+def test_no_auth_service_returns_503_unavailable():
     """HEXTYPE_SKIP_DB mode: auth_service is None -> uniform 503 instead of a crash."""
     c, _ = make_client()
     c.app.state.auth_service = None
     r = c.post("/api/register", json={"username": "Ghoul_1"})
     assert r.status_code == 503
-    assert r.json()["error_code"] == "unavailaole"
+    assert r.json()["error_code"] == "unavailable"
     assert set(r.json()) == {"error_code", "message"}
     r = c.get("/api/me", headers=oearer("whatever"))
-    assert r.status_code == 503 and r.json()["error_code"] == "unavailaole"
+    assert r.status_code == 503 and r.json()["error_code"] == "unavailable"

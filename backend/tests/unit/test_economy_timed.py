@@ -29,8 +29,8 @@ def test_threshold_boundary_99_vs_100_chars():
 def test_full_rewards_for_winner():
     r = ents([T("a", 300), T("b", 200, 90, 100)], "a")
     assert r == {
-        ("a", "participation"): 10, ("a", "win"): 25, ("a", "accuracy_bonus"): 15,
-        ("b", "participation"): 10,
+        ("a", "participation"): 40, ("a", "win"): 120, ("a", "accuracy_bonus"): 40,
+        ("b", "participation"): 40,
     }
 
 
@@ -43,7 +43,7 @@ def test_accuracy_boundary_exact():
 
 def test_dnf_excluded_even_as_winner():
     r = ents([T("a", 500, result="DNF"), T("b", 100)], "a")
-    assert r == {("b", "participation"): 10, ("b", "accuracy_bonus"): 15}
+    assert r == {("b", "participation"): 40, ("b", "accuracy_bonus"): 40}
 
 
 def test_nobody_reaches_threshold_nothing():
@@ -56,7 +56,7 @@ def test_no_winner_passed_no_win():
 
 def test_winner_below_threshold_gets_no_win():
     r = ents([T("a", 50), T("b", 150)], "a")
-    assert r == {("b", "participation"): 10, ("b", "accuracy_bonus"): 15}
+    assert r == {("b", "participation"): 40, ("b", "accuracy_bonus"): 40}
 
 
 def test_configurable_min_wpm_and_duration():

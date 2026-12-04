@@ -53,7 +53,13 @@ def test_app_config_matches_game_config_defaults() -> None:
     legacy = {}
     for p, (price, dur) in legacy_powers.items():
         legacy[f"price.{p}"], legacy[f"duration.{p}"] = price, dur
+    # Migration 0008 (economy rebalance) supersedes the 0002 price/reward values; it must match GameConfig.
+    sql8 = (Path(__file__).resolve().parents[2] / "migrations" / "0008_economy_ai.sql").read_text(encoding="utf-8")
+    superseded = {k: int(v) for k, v in re.findall(r"\('([\w.]+)','(-?\d+)'::jsonb\)", sql8)}
+    assert superseded and all(defaults[k] == v for k, v in superseded.items())
     for k, v in rows:
+        if k in superseded:
+            continue
         if k in LEGACY_IGNORED_KEYS:  # superseded first-to-finish keys (Req 43.14)
             continue
         if k in legacy:

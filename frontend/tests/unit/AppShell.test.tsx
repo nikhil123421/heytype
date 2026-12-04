@@ -214,7 +214,7 @@ describe('AppShell without a session', () => {
   it('shows only the brand, no nav, balance or status, and the username entry path', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /take a seat/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /play as guest/i }));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-variant', 'guest');
     expect(screen.getByTestId('logo')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();

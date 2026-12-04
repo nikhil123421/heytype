@@ -195,6 +195,14 @@ describe('MatchResultsPage', () => {
     expect(order).toEqual(['leave', 'find']);
   });
 
+  it('AI match: hides Find new match even in a matchmade room and labels the mode', () => {
+    seed({ ...base, mode: 'AI', ai_difficulty: 'HARD' });
+    act(() => useAppStore.setState((s) => ({ room: { ...s.room, matchmade: true } })));
+    render(<MatchResultsPage />);
+    expect(screen.queryByRole('button', { name: 'Find new match' })).toBeNull();
+    expect(screen.getByTestId('match-mode')).toHaveTextContent(/hard/i);
+  });
+
   it('renders the winner card with a WINNER stamp, static under reduced motion', () => {
     reducedMock.mockReturnValue(true);
     seed(base);
