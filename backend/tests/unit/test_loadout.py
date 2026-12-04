@@ -256,7 +256,7 @@ def test_catalog_has_ten_entries_with_category_duration_price_target():
     cfg = GameConfig.defaults()
     svc = EconomyService(None, cfg, lambda pid: False)
     items = svc.catalog()
-    assert [i.power for i in items] == list(POWERS) and len(items) == 10
+    assert [i.power for i in items] == list(POWERS) and len(items) == 11  # ten + INVERT_CURSE
     by = {i.power: i for i in items}
     for p, item in by.items():
         assert item.category == POWER_CATEGORY[p] and item.description and item.name

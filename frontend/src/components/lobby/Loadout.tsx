@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { LOADOUT_MAX, POWERS, type Inventory, type Power, type SetLoadoutAck } from '../../types/domain';
 import { fmt, getErrorCopy, loadout as t } from '../../copy';
-import { POWER_NAMES, PowerIcon } from '../shop/powerInfo';
+import PowerArt from '../powers/PowerArt';
+import { POWER_NAMES } from '../shop/powerInfo';
 
 export interface LoadoutProps {
   inventory: Inventory;
-  /** Loadout last confirmed by the server, in Alt+1..4 order. */
+  /** Loadout last confirmed by the server, in 1..4 order. */
   loadout: readonly Power[];
   /** Sends `set_loadout`; the confirmed Loadout is stored by the caller (server value wins). */
   onSetLoadout: (powers: Power[]) => Promise<SetLoadoutAck>;
@@ -16,7 +17,7 @@ export interface LoadoutProps {
 
 /**
  * Up-to-4 picker over the owned Powers (Req 45.6 to 45.8, 45.41). Selection order is
- * the Alt+1..4 order. Every change is sent at once; the server's ack replaces the
+ * the 1..4 hotkey order. Every change is sent at once; the server's ack replaces the
  * local value, and a refusal leaves the previous Loadout in place with a themed error.
  */
 export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory, disabled = false }: LoadoutProps) {
@@ -51,35 +52,63 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
   }
 
   return (
-    <section aria-label={t.region} className="flex w-full max-w-md flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-lg italic text-bone">{t.heading}</h2>
+    <section aria-label={t.region} className="mx-auto flex w-full flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-maroon/70 pb-3">
+        <div>
+          <h2 className="font-serif text-2xl font-semibold tracking-tight text-bone">{t.heading}</h2>
+          <p data-testid="loadout-count" className="mt-0.5 text-sm text-ash">
+            {fmt(t.count, { n: chosen.length, max: LOADOUT_MAX })}
+          </p>
+        </div>
         <button
           type="button"
           onClick={onOpenArmory}
-          className="text-sm text-blood-text underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
+          className="t-fast rounded border border-maroon bg-surface-1 px-3 py-1.5 font-mono text-xs uppercase tracking-wider text-bone hover:border-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         >
           {t.openArmory}
         </button>
       </div>
 
-      <p data-testid="loadout-count" className="text-sm text-ash">
-        {fmt(t.count, { n: chosen.length, max: LOADOUT_MAX })}
-      </p>
-      <ol aria-label={t.order} data-testid="loadout-preview" className="grid gap-1">
-        {Array.from({ length: LOADOUT_MAX }, (_, i) => (
-          <li
-            key={i}
-            data-testid={`loadout-slot-${i + 1}`}
-            className="flex items-center gap-2 border border-dashed border-maroon px-3 py-1 text-sm text-bone"
-          >
-            <kbd className="rounded border border-ash px-1 font-mono text-xs text-ash">{i + 1}</kbd>
-            <span>{chosen[i] ? POWER_NAMES[chosen[i]] : t.empty}</span>
-          </li>
-        ))}
+      {/* Equipped 4-slot deck */}
+      <ol aria-label={t.order} data-testid="loadout-preview" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {Array.from({ length: LOADOUT_MAX }, (_, i) => {
+          const power = chosen[i];
+          return (
+            <li
+              key={i}
+              data-testid={`loadout-slot-${i + 1}`}
+              onClick={() => {
+                if (power && !disabled && !busy) toggle(power);
+              }}
+              className={`flex min-h-[4.75rem] flex-col justify-between rounded-md border p-3 transition-colors duration-150 ${
+                power
+                  ? 'cursor-pointer border-bone/75 bg-surface-2 hover:border-blood-text/80'
+                  : 'border-dashed border-maroon/70 bg-surface-1/50'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <kbd className="rounded border border-ash/70 bg-ink px-1.5 py-0.5 font-mono text-[11px] font-bold text-bone">
+                  {i + 1}
+                </kbd>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-ash">
+                  {power ? `×${inventory[power] ?? 0}` : 'Empty'}
+                </span>
+              </div>
+              {power ? (
+                <div className="mt-2 flex items-center gap-2.5">
+                  <PowerArt power={power} className="h-8 w-8 shrink-0" />
+                  <span className="truncate text-sm font-semibold text-bone">{POWER_NAMES[power]}</span>
+                </div>
+              ) : (
+                <span className="mt-2 text-xs italic text-ash">{t.empty}</span>
+              )}
+            </li>
+          );
+        })}
       </ol>
 
-      <ul className="grid grid-cols-2 gap-2">
+      {/* Full inventory grid */}
+      <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {POWERS.map((power) => {
           const count = inventory[power] ?? 0;
           const slot = chosen.indexOf(power) + 1;
@@ -104,20 +133,36 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
                 onClick={() => {
                   if (!blocked) toggle(power);
                 }}
-                className={`flex w-full items-center justify-between gap-2 border px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bone ${
-                  selected ? 'border-bone bg-surface-2' : blocked ? 'border-dashed border-maroon bg-surface-1' : 'border-maroon bg-surface-2'
+                className={`t-fast flex w-full items-center justify-between gap-2.5 rounded-md border px-3 py-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-bone ${
+                  selected
+                    ? 'border-bone bg-surface-2 shadow-[inset_0_0_16px_rgba(232,225,217,0.06)]'
+                    : blocked
+                      ? 'border-dashed border-maroon/60 bg-ink/60 opacity-60'
+                      : 'border-maroon bg-surface-1 hover:border-ash hover:bg-surface-2'
                 } ${blocked || disabled ? 'cursor-not-allowed text-ash' : 'text-bone'}`}
               >
-                <span className="flex min-w-0 items-center gap-2 text-sm">
-                  <PowerIcon power={power} className="h-5 w-5 shrink-0 text-blood-text" />
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <PowerArt power={power} className="h-8 w-8 shrink-0" />
                   <span className="flex min-w-0 flex-col">
-                    <span className="truncate">{POWER_NAMES[power]}</span>
-                    <span data-testid={`loadout-status-${power}`} className="font-mono text-xs uppercase tracking-wider text-ash">
+                    <span className="truncate text-sm font-medium">{POWER_NAMES[power]}</span>
+                    <span
+                      data-testid={`loadout-status-${power}`}
+                      className={`font-mono text-[11px] uppercase tracking-wider ${
+                        selected ? 'text-amber' : 'text-ash'
+                      }`}
+                    >
                       {status}
                     </span>
                   </span>
                 </span>
-                <span className="font-mono tabular-nums" data-testid={`loadout-${power}`}>
+                <span
+                  data-testid={`loadout-${power}`}
+                  className={`rounded border px-1.5 py-0.5 font-mono text-xs tabular-nums ${
+                    selected
+                      ? 'border-bone/50 bg-ink text-bone'
+                      : 'border-maroon/70 bg-surface-2 text-ash'
+                  }`}
+                >
                   {count}
                 </span>
               </button>

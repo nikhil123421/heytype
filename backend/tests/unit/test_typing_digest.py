@@ -93,6 +93,11 @@ def test_rejection_carries_compact_buffer_and_duplicate_only_length():
 
 
 def test_benchmark_4000_keystrokes():
+    # process_keystroke imports power_engine lazily (it imports this module), and that
+    # first import pulls in config/pydantic-settings (over 1 s on a cold machine). The
+    # server pays it once at startup, so load it before timing the steady state.
+    import app.domain.power_engine  # noqa: F401
+
     passage = ("the quick brown fox " * 210)[:4000]
     state, bucket = PlayerTypingState(), TokenBucketState.full(1e9, 0.0)
     t0 = time.perf_counter()

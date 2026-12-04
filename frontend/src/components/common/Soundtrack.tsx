@@ -1,15 +1,21 @@
 /**
- * Self-hosted CC0 dark-thriller ambient soundtrack with mute persistence.
- * Starts softly after the user's first pointer/key gesture (browser autoplay rule).
+ * Route-aware CC0 audio controller:
+ *  - 'menu':     /audio/ambient-thriller.mp3 on landing / homepage / lobby.
+ *  - 'gameplay': /audio/grandfather-clock.mp3 (slightly slowed for a haunting antique clock feel) during matches.
+ *  - 'silent':   fades out and unloads both tracks on other routes.
  */
 import { useEffect, useRef } from 'react';
 import { create } from 'zustand';
-import { getAudioContext, startGameplayLoop, stopGameplayLoop } from '../../audio/sfx';
+import { getAudioContext } from '../../audio/sfx';
 import { refocusTypingInput } from '../arena/TypingInput';
 
 const MUTE_KEY = 'hextype.music_muted';
 const MENU_SRC = '/audio/ambient-thriller.mp3';
-const AMBIENT_VOLUME = 0.22;
+const CLOCK_SRC = '/audio/grandfather-clock.mp3';
+const MENU_VOLUME = 0.22;
+const CLOCK_VOLUME = 0.28;
+const CLOCK_RATE = 0.88;
+
 export type SoundMode = 'menu' | 'gameplay' | 'silent';
 
 function readInitialMuted(): boolean {
@@ -58,6 +64,71 @@ function tryPlay(audio: HTMLAudioElement | null): void {
   }
 }
 
+function stopAndUnload(audio: HTMLAudioElement, unload: boolean): void {
+  if (typeof audio.pause === 'function') audio.pause();
+  if (unload) {
+    audio.removeAttribute('src');
+    if (typeof audio.load === 'function') audio.load();
+  }
+}
+
+function syncTrack(
+  audio: HTMLAudioElement | null,
+  src: string,
+  active: boolean,
+  muted: boolean,
+  unlocked: boolean,
+  targetVolume: number,
+  playbackRate: number,
+  fadeTimerRef: { current: number | null },
+): void {
+  if (fadeTimerRef.current !== null) {
+    window.clearInterval(fadeTimerRef.current);
+    fadeTimerRef.current = null;
+  }
+  if (!audio) return;
+  audio.muted = muted;
+  audio.playbackRate = playbackRate;
+
+  if (!muted && active) {
+    if (audio.getAttribute('src') !== src) audio.setAttribute('src', src);
+    if (unlocked) {
+      const startVol = audio.paused ? 0.02 : audio.volume;
+      audio.volume = startVol;
+      tryPlay(audio);
+      if (startVol < targetVolume) {
+        const step = (targetVolume - startVol) / 10; // ~500 ms fade-in
+        fadeTimerRef.current = window.setInterval(() => {
+          if (audio.volume + step < targetVolume) {
+            audio.volume = Math.min(targetVolume, audio.volume + step);
+          } else {
+            audio.volume = targetVolume;
+            if (fadeTimerRef.current !== null) window.clearInterval(fadeTimerRef.current);
+            fadeTimerRef.current = null;
+          }
+        }, 50);
+      }
+    }
+    return;
+  }
+
+  // Fade out over ~400 ms, then pause & unload when inactive.
+  if (typeof audio.paused === 'boolean' && !audio.paused && !muted) {
+    const step = Math.max(0.01, audio.volume / 8);
+    fadeTimerRef.current = window.setInterval(() => {
+      if (audio.volume > step) {
+        audio.volume = Math.max(0, audio.volume - step);
+      } else {
+        if (fadeTimerRef.current !== null) window.clearInterval(fadeTimerRef.current);
+        fadeTimerRef.current = null;
+        stopAndUnload(audio, !active);
+      }
+    }, 50);
+  } else {
+    stopAndUnload(audio, !active);
+  }
+}
+
 export function MusicToggle({ compact = false }: { compact?: boolean }) {
   const muted = useMusicStore((s) => s.muted);
   const toggle = useMusicStore((s) => s.toggle);
@@ -69,6 +140,7 @@ export function MusicToggle({ compact = false }: { compact?: boolean }) {
       aria-label={muted ? 'Unmute background music' : 'Mute background music'}
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => {
+        getAudioContext();
         toggle();
         refocusTypingInput();
       }}
@@ -81,85 +153,22 @@ export function MusicToggle({ compact = false }: { compact?: boolean }) {
   );
 }
 
-/** A short, non-flashing synthesized sting for a server-confirmed incoming power. */
-export function playIncomingPowerSfx(kind: 'power' | 'jumpscare' = 'power'): void {
-  if (useMusicStore.getState().muted || typeof window === 'undefined') return;
-  try {
-    const Ctx = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = kind === 'jumpscare' ? 'sawtooth' : 'triangle';
-    osc.frequency.setValueAtTime(kind === 'jumpscare' ? 96 : 180, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(kind === 'jumpscare' ? 42 : 110, ctx.currentTime + 0.28);
-    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(kind === 'jumpscare' ? 0.09 : 0.045, ctx.currentTime + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(); osc.stop(ctx.currentTime + 0.34);
-    osc.addEventListener('ended', () => void ctx.close());
-  } catch { /* audio is optional */ }
-}
-
 export default function Soundtrack({ mode = 'menu' }: { mode?: SoundMode }) {
   const muted = useMusicStore((s) => s.muted);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const menuRef = useRef<HTMLAudioElement | null>(null);
+  const clockRef = useRef<HTMLAudioElement | null>(null);
+  const menuFade = useRef<number | null>(null);
+  const clockFade = useRef<number | null>(null);
   const unlocked = useRef(false);
   const modeRef = useRef(mode);
-  const fadeTimer = useRef<number | null>(null);
   modeRef.current = mode;
 
   useEffect(() => {
-    const audio = audioRef.current;
-    if (fadeTimer.current !== null) {
-      window.clearInterval(fadeTimer.current);
-      fadeTimer.current = null;
-    }
-
-    if (audio) {
-      audio.muted = muted;
-      if (!muted && mode === 'menu') {
-        if (audio.getAttribute('src') !== MENU_SRC) audio.setAttribute('src', MENU_SRC);
-        audio.volume = AMBIENT_VOLUME;
-        if (unlocked.current) tryPlay(audio);
-      } else {
-        // Fade menu track out over ~400 ms, then pause & unload src outside menu.
-        const stopAndUnload = () => {
-          if (typeof audio.pause === 'function') audio.pause();
-          if (mode !== 'menu') {
-            audio.removeAttribute('src');
-            if (typeof audio.load === 'function') audio.load();
-          }
-        };
-        if (typeof audio.paused === 'boolean' && !audio.paused && !muted) {
-          const stepVol = audio.volume / 8;
-          fadeTimer.current = window.setInterval(() => {
-            if (audio.volume > stepVol) {
-              audio.volume = Math.max(0, audio.volume - stepVol);
-            } else {
-              if (fadeTimer.current !== null) window.clearInterval(fadeTimer.current);
-              fadeTimer.current = null;
-              stopAndUnload();
-            }
-          }, 50);
-        } else {
-          stopAndUnload();
-        }
-      }
-    }
-
-    if (!muted && mode === 'gameplay' && unlocked.current) {
-      startGameplayLoop();
-    } else {
-      stopGameplayLoop();
-    }
-
+    syncTrack(menuRef.current, MENU_SRC, mode === 'menu', muted, unlocked.current, MENU_VOLUME, 1, menuFade);
+    syncTrack(clockRef.current, CLOCK_SRC, mode === 'gameplay', muted, unlocked.current, CLOCK_VOLUME, CLOCK_RATE, clockFade);
     return () => {
-      if (fadeTimer.current !== null) {
-        window.clearInterval(fadeTimer.current);
-        fadeTimer.current = null;
-      }
+      if (menuFade.current !== null) window.clearInterval(menuFade.current);
+      if (clockFade.current !== null) window.clearInterval(clockFade.current);
     };
   }, [muted, mode]);
 
@@ -169,17 +178,35 @@ export default function Soundtrack({ mode = 'menu' }: { mode?: SoundMode }) {
       getAudioContext();
       if (useMusicStore.getState().muted) return;
       const cur = modeRef.current;
-      if (cur === 'menu') tryPlay(audioRef.current);
-      else if (cur === 'gameplay') startGameplayLoop();
+      if (cur === 'menu') {
+        const el = menuRef.current;
+        if (el) {
+          if (el.getAttribute('src') !== MENU_SRC) el.setAttribute('src', MENU_SRC);
+          el.volume = MENU_VOLUME;
+          tryPlay(el);
+        }
+      } else if (cur === 'gameplay') {
+        const el = clockRef.current;
+        if (el) {
+          if (el.getAttribute('src') !== CLOCK_SRC) el.setAttribute('src', CLOCK_SRC);
+          el.playbackRate = CLOCK_RATE;
+          el.volume = CLOCK_VOLUME;
+          tryPlay(el);
+        }
+      }
     };
     window.addEventListener('pointerdown', unlock, { once: true, passive: true });
     window.addEventListener('keydown', unlock, { once: true, passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
-      stopGameplayLoop();
     };
   }, []);
 
-  return <audio ref={audioRef} src={MENU_SRC} loop preload="none" aria-hidden="true" />;
+  return (
+    <>
+      <audio ref={menuRef} src={MENU_SRC} loop preload="none" aria-hidden="true" />
+      <audio ref={clockRef} loop preload="none" aria-hidden="true" />
+    </>
+  );
 }

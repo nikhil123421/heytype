@@ -35,7 +35,7 @@ def curse_on(player="c", power=MC, start=99.0, end=104.0):
 
 
 def test_roster_shape():
-    assert len(POWERS) == 10 and set(DEFAULT_DURATIONS) == set(POWERS)
+    assert len(POWERS) == 11 and set(DEFAULT_DURATIONS) == set(POWERS)  # ten + INVERT_CURSE (migration 0011)
     assert OFFENSIVE_POWERS | SELF_POWERS == set(POWERS) and not (OFFENSIVE_POWERS & SELF_POWERS)
     assert DEFAULT_DURATIONS[EX] == 0 and DEFAULT_DURATIONS[IW] == 8
     assert DEFAULT_DURATIONS[DT] == 6  # changed from 7 (Req 45.3)
