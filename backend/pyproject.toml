@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "HEYTYPE backend: FastAPI + python-socketio game server"
 requires-python = ">=3.11"
 dependencies = [
-    "fastapi>=0.110",
+    # Pin FastAPI: newer releases enable native OpenTelemetry middleware. On
+    # Render, a mismatched OpenTelemetry API can crash every HTTP request
+    # before routing (including /health), so use the stable pre-telemetry line.
+    "fastapi==0.115.12",
     "python-socketio>=5.11",
     "uvicorn>=0.29",
     "asyncpg>=0.29",
