@@ -13,6 +13,7 @@ import time
 from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
 from app.domain import typing_engine
+from app.domain.ai import is_bot_id
 from app.domain.match import Match, MatchPlayerState
 from app.domain.power_engine import IRON_WILL, Effect, Ward
 from app.domain.room import Room
@@ -35,6 +36,7 @@ def member_view(room: Room, player_id: str) -> dict[str, Any]:
         "ready": m.ready,
         "host": m.player_id == room.host_id,
         "connected": m.sid is not None,
+        "is_bot": bool(getattr(m, "is_bot", False)),
     }
 
 
@@ -53,6 +55,8 @@ def room_state_view(room: Room) -> dict[str, Any]:
         "members": members_view(room),
         "current_match_id": match.match_id if match is not None else None,
         "matchmade": bool(getattr(room, "matchmade", False)),
+        "mode": getattr(room, "mode", "MULTIPLAYER"),
+        "ai_difficulty": getattr(room, "ai_difficulty", None),
     }
 
 
@@ -89,6 +93,7 @@ def player_progress_view(
             p.typing.counted_correct, p.typing.counted_total
         ),
         "status": p.status,
+        "is_bot": is_bot_id(player_id),
     }
     if room is not None and player_id in room.members:
         view["connected"] = room.members[player_id].sid is not None
@@ -196,6 +201,8 @@ def match_state_for_recipient(
         "room_state": room.state.value,
         "match_id": match.match_id,
         "match_state": match.state.value,
+        "mode": getattr(match, "mode", "MULTIPLAYER"),
+        "ai_difficulty": getattr(match, "ai_difficulty", None),
         "passage_text": match.passage_text,
         "start_time": to_epoch_ms(match.start_time) if match.start_time is not None else None,
         "deadline_time": _deadline_ms(match, to_epoch_ms),
@@ -231,6 +238,8 @@ def match_countdown_view(
         "countdown_deadline": to_epoch_ms(deadline) if deadline is not None else None,
         "server_time": server_time_ms,
         "match_duration_seconds": duration,
+        "mode": getattr(match, "mode", "MULTIPLAYER"),
+        "ai_difficulty": getattr(match, "ai_difficulty", None),
     }
 
 
@@ -267,7 +276,7 @@ def match_results_view(
 ) -> dict[str, Any]:
     """``match_results``; rows carry rank/result/wpm/accuracy/coins only."""
     keys = ("player_id", "rank", "result", "wpm", "score", "correct_chars", "accuracy",
-            "progress", "coins_granted", "coins_capped")
+            "progress", "coins_granted", "coins_capped", "is_bot")
     return {
         "match_id": match_id,
         "winner_id": winner_id,

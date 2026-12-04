@@ -13,6 +13,8 @@
 import { create } from 'zustand';
 import type {
   ActivationRejectionReason,
+  AiDifficulty,
+  RoomMode,
   CountdownCancelledView,
   EffectView,
   Inventory,
@@ -67,6 +69,9 @@ export interface RoomSliceState {
   currentMatchId: string | null;
   /** Room created by public matchmaking (from room_state, Req 42.17). */
   matchmade: boolean;
+  /** Room/match mode; AI rooms hide matchmaking actions. */
+  mode?: RoomMode;
+  aiDifficulty?: AiDifficulty | null;
 }
 
 /** Progress entry plus Correct_Chars from `progress_update`. */
@@ -238,6 +243,8 @@ export const initialRoom = (): RoomSliceState => ({
   members: [],
   currentMatchId: null,
   matchmade: false,
+  mode: 'MULTIPLAYER',
+  aiDifficulty: null,
 });
 
 export const initialMatch = (): MatchSliceState => ({
@@ -404,6 +411,8 @@ export const useAppStore = create<AppState>()((set) => ({
           members: v.members,
           currentMatchId,
           matchmade: v.matchmade ?? false,
+          mode: v.mode ?? 'MULTIPLAYER',
+          aiDifficulty: v.ai_difficulty ?? null,
         },
         match: dropMatch ? initialMatch() : st.match,
         // Once the room leaves LOBBY the match-found screen is over (Req 42.13).
@@ -418,6 +427,8 @@ export const useAppStore = create<AppState>()((set) => ({
         members: v.members,
         currentMatchId: null,
         matchmade: st.room.matchmade,
+        mode: st.room.mode,
+        aiDifficulty: st.room.aiDifficulty,
       },
       match: initialMatch(),
       matchmaking: settled(st.matchmaking),
@@ -472,7 +483,13 @@ export const useAppStore = create<AppState>()((set) => ({
   // ---- match
   applyMatchCountdown: (v) =>
     set((st) => ({
-      room: { ...st.room, roomState: 'COUNTDOWN', currentMatchId: v.match_id },
+      room: {
+        ...st.room,
+        roomState: 'COUNTDOWN',
+        currentMatchId: v.match_id,
+        mode: v.mode ?? st.room.mode,
+        aiDifficulty: v.mode === undefined ? st.room.aiDifficulty : (v.ai_difficulty ?? null),
+      },
       matchmaking: settled(st.matchmaking),
       match: {
         ...initialMatch(),
@@ -612,7 +629,12 @@ export const useAppStore = create<AppState>()((set) => ({
   applyWardEnded: () => set((st) => ({ match: { ...st.match, ward: null } })),
   applyMatchResults: (v) =>
     set((st) => ({
-      room: { ...st.room, roomState: 'FINISHED' },
+      room: {
+        ...st.room,
+        roomState: 'FINISHED',
+        mode: v.mode ?? st.room.mode,
+        aiDifficulty: v.mode === undefined ? st.room.aiDifficulty : (v.ai_difficulty ?? null),
+      },
       match: {
         ...st.match,
         matchId: v.match_id,
@@ -633,6 +655,8 @@ export const useAppStore = create<AppState>()((set) => ({
         members: v.members,
         currentMatchId: v.current_match_id,
         matchmade: v.matchmade ?? false,
+        mode: v.mode ?? 'MULTIPLAYER',
+        aiDifficulty: v.ai_difficulty ?? null,
       },
       match: v.match
         ? {

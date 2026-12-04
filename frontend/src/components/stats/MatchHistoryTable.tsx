@@ -1,4 +1,4 @@
-import { archive as t } from '../../copy';
+import { ai, archive as t } from '../../copy';
 import type { MatchHistoryEntry } from '../../types/domain';
 
 const fmtDate = (iso: string): string => {
@@ -43,7 +43,13 @@ export default function MatchHistoryTable({ matches }: { matches: MatchHistoryEn
                 data-testid="case-file"
                 className="bg-surface-2 text-bone max-md:block max-md:border-l-4 max-md:border-maroon max-md:px-3 max-md:py-2"
               >
-                <td data-label="Date" className={`${cell} md:border-l-4 md:border-maroon`}>{fmtDate(m.date)}</td>
+                <td data-label="Date" className={`${cell} md:border-l-4 md:border-maroon`}>{fmtDate(m.date)}
+                  {m.mode === 'AI' && (
+                    <span data-testid="ai-row-label" className="ml-2 font-sans text-xs uppercase tracking-wider text-ash">
+                      {ai.modeLabel.replace('{level}', m.ai_difficulty ? ai.levels[m.ai_difficulty] : ai.tag)}
+                    </span>
+                  )}
+                </td>
                 <td data-label="Placement" className={cell}>{m.placement}</td>
                 <td data-label="Net WPM" className={cell}>{fmtNum(m.wpm)}</td>
                 <td data-label="Accuracy" className={cell}>{m.accuracy === null ? '—' : `${fmtNum(m.accuracy)}%`}</td>

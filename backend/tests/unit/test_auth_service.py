@@ -182,11 +182,11 @@ def test_register_writes_player_and_ledger_in_one_transaction(svc, db):
     res = run(svc.register("Alice"))
     assert res.player_token
     assert res.profile.username == "Alice"
-    assert res.profile.coin_balance == 100
+    assert res.profile.coin_balance == 300
     assert len(db.players) == 1 and len(db.ledger) == 1
     p = db.players[0]
     assert db.ledger[0]["reference_key"] == f"starting_balance:{p['player_id']}"
-    assert db.ledger[0]["granted_amount"] == p["coin_balance"] == 100
+    assert db.ledger[0]["granted_amount"] == p["coin_balance"] == 300
     assert db.transactions == 1 and db.committed == 1
 
 
@@ -269,7 +269,7 @@ def test_authenticate_restores_profile(svc, db):
     db.inventory.append({"player_id": res.profile.player_id, "power": "FLIP_CURSE", "charges": 3})
     prof = run(svc.authenticate(res.player_token))
     assert prof.player_id == res.profile.player_id
-    assert prof.coin_balance == 100
+    assert prof.coin_balance == 300
     assert prof.inventory == {"FLIP_CURSE": 3}
 
 

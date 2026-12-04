@@ -76,16 +76,23 @@ async def _pay_in_tx(
     if status == "PAID":  # Req 26.3: nothing changes
         return await _previous_result(conn, match_id, ids)
 
+    # vs-AI matches pay the AI table by difficulty and count against their own cap.
+    mode, difficulty = await matches_repo.get_match_mode(conn, match_id)
+    is_ai = mode == "AI"
+
+    def amount_of(rtype: str) -> int:
+        return economy.reward_amount(reward_table, rtype, mode, difficulty)
+
     # Pay exactly the entitlements frozen at closure (Req 9.12, 26.1).
     requests: dict[str, dict[str, int]] = {}
     for r in rows:
         for rtype in r.entitlements:
-            requests.setdefault(str(r.player_id), {})[rtype] = reward_table[rtype]
+            requests.setdefault(str(r.player_id), {})[rtype] = amount_of(rtype)
 
     # One timestamp for the whole transaction (Req 26.6).
     tx_now = await conn.fetchval("SELECT now()")
     balances = await players_repo.lock_players_ascending(conn, ids)  # Req 26.5
-    cap = reward_table["cap"]
+    cap = economy.reward_cap_for(reward_table, mode)
     outcomes: list[RewardOutcome] = []
 
     for pid in sorted(ids, key=str):
@@ -96,7 +103,7 @@ async def _pay_in_tx(
                 continue
             requested = per_player[rtype]
             used = await ledger_repo.sum_granted_rewards_in_window(
-                conn, pid, tx_now, window_minutes
+                conn, pid, tx_now, window_minutes, "AI" if is_ai else "MULTIPLAYER"
             )
             granted, capped = economy.apply_reward_cap(requested, used, cap)
             inserted = await ledger_repo.insert_reward_credit(

@@ -214,9 +214,9 @@ async def test_shop_contents(store):
     assert [i.power for i in view.items] == list(CFG.price_table)
     first = view.items[0]
     assert first.power == "PHANTOM_FINGERS" and first.category == "Disruption"
-    assert first.price == 50 and first.duration_seconds == 5 and first.description
+    assert first.price == 100 and first.duration_seconds == 5 and first.description
     by_power = {i.power: i for i in view.items}
-    assert by_power["EXORCISM"].duration_seconds == 0 and by_power["EXORCISM"].price == 75
+    assert by_power["EXORCISM"].duration_seconds == 0 and by_power["EXORCISM"].price == 150
     assert by_power["BLOOD_TAX"].category == "Punisher"
     with pytest.raises(EconomyError) as e:
         await make_service().get_shop(uuid4())

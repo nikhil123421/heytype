@@ -42,8 +42,13 @@ async def insert_closed_match(
     players: Sequence[MatchPlayerRow],
     duration_seconds: int = 120,
     passage_ids: Sequence[str] | None = None,
+    mode: str = "MULTIPLAYER",
+    ai_difficulty: str | None = None,
 ) -> bool:
     """Persist a closed Match and its rows with payment_status UNPAID (Req 26.1).
+
+    ``mode``/``ai_difficulty`` are the migration 0008 columns ('AI' matches persist only
+    the human's row).
 
     ``duration_seconds`` and ``passage_ids`` are the timed-match columns of migration
     0005 (Req 43.18); ``passage_ids=None`` stores NULL (legacy single-passage match).
@@ -53,8 +58,8 @@ async def insert_closed_match(
     """
     inserted = await conn.fetchval(
         "INSERT INTO matches (match_id, room_code, passage_id, winner_id, started_at, closed_at, "
-        "payment_status, duration_seconds, passage_ids) "
-        "VALUES ($1, $2, $3, $4, $5, $6, 'UNPAID', $7, $8) "
+        "payment_status, duration_seconds, passage_ids, mode, ai_difficulty) "
+        "VALUES ($1, $2, $3, $4, $5, $6, 'UNPAID', $7, $8, $9, $10) "
         "ON CONFLICT (match_id) DO NOTHING RETURNING match_id",
         match_id,
         room_code,
@@ -64,6 +69,8 @@ async def insert_closed_match(
         closed_at,
         duration_seconds,
         None if passage_ids is None else list(passage_ids),
+        mode,
+        ai_difficulty,
     )
     if inserted is None:
         return False
@@ -107,6 +114,16 @@ async def lock_match_payment(conn: Any, match_id: UUID) -> str | None:
     return row["payment_status"] if row else None
 
 
+async def get_match_mode(conn: Any, match_id: UUID) -> tuple[str, str | None]:
+    """``(mode, ai_difficulty)`` of a persisted Match; ('MULTIPLAYER', None) for old rows."""
+    row = await conn.fetchrow(
+        "SELECT mode, ai_difficulty FROM matches WHERE match_id = $1", match_id
+    )
+    if row is None:
+        return "MULTIPLAYER", None
+    return row["mode"], row["ai_difficulty"]
+
+
 async def get_match_players(conn: Any, match_id: UUID) -> list[MatchPlayerRow]:
     """All per-Player rows of a Match, ordered by rank."""
     rows = await conn.fetch(
@@ -147,6 +164,8 @@ async def persist_closed_match(
     duration_seconds: int = 120,
     passage_ids: Sequence[str] | None = None,
     *,
+    mode: str = "MULTIPLAYER",
+    ai_difficulty: str | None = None,
     retries: int = 3,
     backoff: float = 0.05,
 ) -> bool:
@@ -161,7 +180,7 @@ async def persist_closed_match(
     async def run(conn: Any) -> bool:
         return await insert_closed_match(
             conn, match_id, room_code, passage_id, winner_id, started_at, closed_at, players,
-            duration_seconds, passage_ids,
+            duration_seconds, passage_ids, mode, ai_difficulty,
         )
 
     return await db.run_in_transaction(pool, run, retries=retries, backoff=backoff)

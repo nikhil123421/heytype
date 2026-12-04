@@ -33,6 +33,7 @@ import inspect
 from dataclasses import dataclass
 from typing import Any, Callable, Optional, Sequence, Union
 
+from app.domain.ai import is_bot_id
 from app.domain.room import AlreadyInRoom, RoomError
 from app.realtime.auth import ChannelRegistry, address_from_environ
 from app.realtime.server import HandlerContext, RealtimeServer, err, ok
@@ -82,6 +83,8 @@ def make_notifier(
             return
         reg = registry()
         for r in recipients:
+            if is_bot_id(r):  # a bot has no channel
+                continue
             sid = reg.sid_for(r) or r
             await sio.emit(event_name, payload, to=sid)
 

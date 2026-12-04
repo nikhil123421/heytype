@@ -4,7 +4,7 @@ import ResultsTable, { CappedMarker } from '../components/results/ResultsTable';
 import { formatDuration } from '../components/results/format';
 import WinnerCard from '../components/results/WinnerCard';
 import { BrushButton, InkBleed, TornPanel } from '../components/kit';
-import { results as t } from '../copy';
+import { ai, results as t } from '../copy';
 import { findMatch } from '../realtime/matchmaking';
 import { getSocketClient } from '../realtime/socket';
 import { useAppStore } from '../state/store';
@@ -14,6 +14,8 @@ export default function MatchResultsPage() {
   const results = useAppStore((s) => s.match.results);
   const members = useAppStore((s) => s.room.members);
   const matchmade = useAppStore((s) => s.room.matchmade);
+  const roomMode = useAppStore((s) => s.room.mode);
+  const roomLevel = useAppStore((s) => s.room.aiDifficulty);
   const ownId = useAppStore((s) => s.session.playerId);
 
   const [coinOverrides, setCoinOverrides] = useState<Record<string, number>>({});
@@ -88,6 +90,8 @@ export default function MatchResultsPage() {
     );
   }
 
+  const isAi = (results?.mode ?? roomMode) === 'AI';
+  const level = results?.ai_difficulty ?? roomLevel;
   const winnerName = results.winner_id ? (usernames[results.winner_id] ?? t.unknownTypist) : null;
   const own = results.players.find((p) => p.player_id === ownId);
   const ownCoins = own ? (own.coins_granted ?? coinOverrides[own.player_id] ?? null) : null;
@@ -101,6 +105,12 @@ export default function MatchResultsPage() {
         <p className="font-mono text-xs uppercase tracking-widest text-ash">
           {t.kicker}
           <span className="mx-2" aria-hidden="true">/</span>
+          {isAi && level && (
+            <>
+              <span data-testid="match-mode" className="mr-2">{ai.modeLabel.replace('{level}', ai.levels[level])}</span>
+              <span className="mr-2" aria-hidden="true">/</span>
+            </>
+          )}
           {t.duration}
           <span data-testid="match-duration" className="ml-2 tabular-nums">
             {formatDuration(results.match_duration_seconds)}
@@ -158,7 +168,7 @@ export default function MatchResultsPage() {
         <BrushButton onClick={rematch} disabled={rematchSent || busy}>
           {rematchSent ? t.rematchSent : t.rematch}
         </BrushButton>
-        {matchmade && (
+        {matchmade && !isAi && (
           <BrushButton variant="ghost" onClick={findNewMatch} disabled={busy}>
             {t.findNew}
           </BrushButton>

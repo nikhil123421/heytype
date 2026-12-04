@@ -121,6 +121,12 @@ class MatchHandlers:
             if task is not None and not task.done():
                 task.cancel()
 
+    def notify_progress(self, room_code: str) -> None:
+        """Schedule a (throttled) ``progress_update`` after a change not made by a channel
+        (a bot keystroke)."""
+        self._prune()
+        self._broadcaster(room_code).notify_change()
+
     async def close_room(self, room_code: str) -> None:
         b = self._broadcasters.pop(room_code, None)
         if b is not None:

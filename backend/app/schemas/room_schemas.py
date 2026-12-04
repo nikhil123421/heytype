@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal, Optional
+
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr, StringConstraints
 from typing_extensions import Annotated
 
@@ -21,6 +23,17 @@ class SetLoadoutPayload(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     powers: list[Annotated[StrictStr, StringConstraints(max_length=64)]] = Field(max_length=32)
+
+
+class StartAiMatchPayload(BaseModel):
+    """``start_ai_match``. ``loadout`` is optional (validated like ``set_loadout``)."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    difficulty: Literal["EASY", "MEDIUM", "HARD"]
+    loadout: Optional[list[Annotated[StrictStr, StringConstraints(max_length=64)]]] = Field(
+        default=None, max_length=32
+    )
 
 
 class ToggleReadyPayload(BaseModel):

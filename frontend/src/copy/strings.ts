@@ -63,6 +63,22 @@ export const landing = {
   coins: 'Coins',
   charges: 'Charges',
   forgetMe: 'Forget me',
+  aiRegion: 'Play against the Machine',
+  aiHeading: 'FACE THE MACHINE',
+  aiHint: 'Solo practice. No waiting, no rival. Multiplayer pays far more: up to 200 coins a race.',
+  aiPicker: 'Machine difficulty',
+  aiPending: 'Seating the Machine...',
+} as const;
+
+/** Play vs AI: difficulty labels, speeds and rewards. */
+export const ai = {
+  tag: 'AI',
+  opponentName: 'THE MACHINE',
+  vs: 'vs THE MACHINE \u00b7 {level}',
+  modeLabel: 'vs AI \u00b7 {level}',
+  levels: { EASY: 'Easy', MEDIUM: 'Medium', HARD: 'Hard' },
+  speeds: { EASY: '~30 WPM', MEDIUM: '~50 WPM', HARD: '~75 WPM' },
+  rewards: { EASY: 'Win up to 14 coins', MEDIUM: 'Win up to 25 coins', HARD: 'Win up to 41 coins' },
 } as const;
 
 export const username = {
@@ -230,6 +246,8 @@ export const archive = {
   columns: ['Date', 'Placement', 'Net WPM', 'Accuracy', 'Players', 'Coins', 'Result'],
   finished: 'FINISHED',
   dnf: 'DNF',
+  aiRaces: 'AI races',
+  aiWins: 'AI wins',
   totals: {
     races: 'Total races',
     wins: 'Wins',

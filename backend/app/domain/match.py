@@ -103,6 +103,9 @@ class Match:
     activation_count: int = 0
     # Loadout_Snapshot per Player, fixed at Countdown (Req 45.9); each Player sees only their own.
     loadout_snapshots: dict[PlayerId, tuple[str, ...]] = field(default_factory=dict)
+    # vs-AI mode (additive): "MULTIPLAYER" | "AI"; difficulty only for AI.
+    mode: str = "MULTIPLAYER"
+    ai_difficulty: Optional[str] = None
 
     @property
     def is_closed(self) -> bool:

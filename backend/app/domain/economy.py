@@ -15,12 +15,12 @@ REWARD_ORDER: tuple[RewardType, ...] = ("participation", "win", "accuracy_bonus"
 
 # Defaults from Req 25.8; callers normally pass GameConfig.reward_table.
 DEFAULT_REWARD_TABLE: dict[str, int] = {
-    "participation": 10,
-    "win": 25,
-    "accuracy_bonus": 15,
+    "participation": 40,
+    "win": 120,
+    "accuracy_bonus": 40,
     "accuracy_threshold_pct": 95,
     "participation_progress_threshold_pct": 25,
-    "cap": 100,
+    "cap": 600,
 }
 
 
@@ -122,6 +122,22 @@ def apply_caps_in_order(
         used += granted
         out.append(CappedReward(t, requests[t], granted, capped))
     return out
+
+
+def reward_amount(
+    reward_table: Mapping[str, int], reward_type: str, mode: str = "MULTIPLAYER",
+    ai_difficulty: Optional[str] = None,
+) -> int:
+    """Coins requested for one reward type: the multiplayer table, or the AI table of
+    ``ai_difficulty`` (config keys ``reward.ai.<DIFF>.<type>``)."""
+    if mode == "AI":
+        return reward_table[f"ai.{ai_difficulty}.{reward_type}"]
+    return reward_table[reward_type]
+
+
+def reward_cap_for(reward_table: Mapping[str, int], mode: str = "MULTIPLAYER") -> int:
+    """Per-window cap of a mode: ``reward.cap`` (multiplayer) or ``reward.ai_cap`` (AI)."""
+    return reward_table["ai_cap" if mode == "AI" else "cap"]
 
 
 def price_of(power: str, price_table: Mapping[str, int]) -> Optional[int]:

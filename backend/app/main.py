@@ -45,6 +45,7 @@ from app.domain import text_stream
 from app.config import ConfigError, GameConfig, Settings, test_only_config_overrides
 from app.logging_setup import setup_logging
 from app.realtime.connection_lifecycle import ConnectionLifecycle, LifecycleDeps
+from app.realtime.handlers_ai import AiHandlerDeps, register_ai_handlers
 from app.realtime.handlers_match import MatchHandlerDeps, register_match_handlers
 from app.realtime.handlers_matchmaking import (
     MatchmakingHandlerDeps,
@@ -59,6 +60,7 @@ from app.realtime.server import RealtimeServer, allowed_origins, create_sio
 from app.repositories import inventory_repo
 from app.repositories.db import create_pool, load_config_overrides, missing_migrations
 from app.repositories.passages_repo import load_passages
+from app.services.ai_service import AiService
 from app.services.auth_service import AuthService
 from app.services.background_jobs import BackgroundJobs
 from app.services.economy_service import EconomyService
@@ -149,7 +151,13 @@ async def build_services(
     )
     register_shop_handlers(realtime, SimpleNamespace(economy_service=economy))
     register_time_handlers(realtime)
+    ai_service = AiService(
+        room_service, match_service, power_service,
+        on_room_created=on_paired, on_progress=match_handlers.notify_progress,
+    )
+    register_ai_handlers(realtime, AiHandlerDeps(ai_service, username_for=lifecycle.username_for))
     return SimpleNamespace(
+        ai_service=ai_service,
         economy=economy, match_service=match_service, power_service=power_service,
         room_service=room_service, matchmaking=matchmaking, lifecycle=lifecycle, jobs=jobs, match_handlers=match_handlers,
     )
@@ -226,6 +234,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         if services is not None:
             await services.jobs.stop()
+            await services.ai_service.shutdown()
             await services.match_handlers.close()
             await services.room_service.shutdown()
             for code in list(services.room_service.registry.rooms):

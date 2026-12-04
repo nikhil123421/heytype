@@ -39,6 +39,9 @@ export function isSelfPower(p: Power): p is SelfPower {
 
 /** Maximum number of Powers in a Loadout (Req 45.6). */
 export const LOADOUT_MAX = 4;
+export type RoomMode = 'MULTIPLAYER' | 'AI';
+export type AiDifficulty = 'EASY' | 'MEDIUM' | 'HARD';
+export const AI_DIFFICULTIES: readonly AiDifficulty[] = ['EASY', 'MEDIUM', 'HARD'];
 export type RoomState = 'LOBBY' | 'COUNTDOWN' | 'RACING' | 'FINISHED';
 export type MatchState = 'COUNTDOWN' | 'RACING' | 'FINISHED' | 'CANCELLED';
 export type PlayerStatus = 'ACTIVE' | 'FINISHED' | 'DNF';
@@ -145,6 +148,8 @@ export interface Member {
   ready: boolean;
   host: boolean;
   connected: boolean;
+  /** True for the AI opponent. */
+  is_bot?: boolean;
 }
 
 /** `room_state` event, and the body of create_room / join_room acks (plus `ok`). */
@@ -155,6 +160,8 @@ export interface RoomStateView {
   current_match_id: string | null;
   /** True for a Room created by public matchmaking (Req 42.15, 42.17). */
   matchmade: boolean;
+  mode?: RoomMode;
+  ai_difficulty?: AiDifficulty | null;
 }
 export type RoomAck = (OkAck & RoomStateView) | ErrAck;
 
@@ -171,6 +178,8 @@ export interface MatchCountdownView {
   server_time: number;
   /** Match_Duration in seconds (120 by default); absent from pre-timed servers. */
   match_duration_seconds?: number | null;
+  mode?: RoomMode;
+  ai_difficulty?: AiDifficulty | null;
 }
 export interface MatchStartedView {
   match_id: string;
@@ -194,6 +203,7 @@ export interface PlayerProgress {
   status: PlayerStatus;
   /** Present when the server could resolve room membership. */
   connected?: boolean;
+  is_bot?: boolean;
 }
 export interface ProgressUpdateView {
   players: PlayerProgress[];
@@ -286,6 +296,7 @@ export interface MatchResultRow {
   correct_chars?: number | null;
   accuracy?: number | null;
   progress?: number;
+  is_bot?: boolean;
   /** null until the background payment completes. */
   coins_granted?: number | null;
   /** True when the hourly Reward_Cap truncated any reward; null until payment completes. */
@@ -295,6 +306,8 @@ export interface MatchResultsView {
   match_id: string;
   winner_id: string | null;
   match_duration_seconds?: number | null;
+  mode?: RoomMode;
+  ai_difficulty?: AiDifficulty | null;
   players: MatchResultRow[];
 }
 
@@ -463,6 +476,8 @@ export interface StatsBody {
   average_wpm: number;
   average_accuracy: number;
   total_coins_earned: number;
+  ai_matches_played?: number;
+  ai_wins?: number;
 }
 export interface MatchHistoryEntry {
   match_id: string;
@@ -473,6 +488,8 @@ export interface MatchHistoryEntry {
   player_count: number;
   coins_granted: number;
   result: string;
+  mode?: RoomMode;
+  ai_difficulty?: AiDifficulty | null;
 }
 /** GET /api/matches. */
 export interface MatchesBody {
@@ -510,3 +527,6 @@ export interface FindMatchOk extends OkAck {
 export type FindMatchAck = FindMatchOk | ErrAck;
 /** Ack of `cancel_match_search`. */
 export type CancelMatchAck = (OkAck & { status: 'IDLE' }) | ErrAck;
+
+/** Ack of start_ai_match: success {ok:true, room_id}; failure ErrAck-like (already_in_room | searching | invalid_payload | ...). */
+export type StartAiMatchAck = (OkAck & { room_id: string }) | (Omit<ErrAck, 'message'> & { message?: string });

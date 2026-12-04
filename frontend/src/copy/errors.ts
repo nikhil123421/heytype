@@ -52,6 +52,10 @@ export const ERROR_COPY: Record<string, ErrorCopy> = {
     'The Machine lost your search.',
     'Select FIND MATCH to search again.',
   ),
+  searching: copy(
+    'The Machine is already looking for your rival.',
+    'Cancel the search first, then face the Machine.',
+  ),
   not_searching: copy(
     'The Machine lost your search.',
     'Select FIND MATCH to search again.',

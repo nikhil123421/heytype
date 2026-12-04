@@ -31,9 +31,9 @@ def test_caps_in_order_and_zero_entries_kept():
 
 def test_price_lookup():
     table = GameConfig.defaults().price_table
-    assert price_of("PHANTOM_FINGERS", table) == 50
+    assert price_of("PHANTOM_FINGERS", table) == 100
     assert price_of("NOPE", table) is None
-    assert purchase_total("BLOOD_TAX", 3, table) == 300
+    assert purchase_total("BLOOD_TAX", 3, table) == 600
     assert purchase_total("NOPE", 3, table) is None
 
 

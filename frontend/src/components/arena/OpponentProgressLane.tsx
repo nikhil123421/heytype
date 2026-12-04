@@ -8,6 +8,7 @@
  * State is always text: the correct_chars count, the status words (Racing,
  * Finished, DNF, Disconnected) and a bone "LEAD" marker on the leader's lane.
  */
+import { ai } from '../../copy';
 import type { PlayerView } from '../../state/store';
 
 export interface LaneProps {
@@ -20,6 +21,8 @@ export interface LaneProps {
   leaderChars: number;
   /** True on the lane that is strictly ahead of every other lane. */
   isLeader?: boolean;
+  /** True for the AI opponent: shows a text "AI" tag. */
+  isBot?: boolean;
 }
 
 /** Highest correct_chars over the given players (0 when nobody typed). */
@@ -43,7 +46,7 @@ export function laneStatus(player: PlayerView | undefined, connected: boolean): 
   return 'Racing';
 }
 
-export default function OpponentProgressLane({ username, player, isLocal, connected, leaderChars, isLeader = false }: LaneProps) {
+export default function OpponentProgressLane({ username, player, isLocal, connected, leaderChars, isLeader = false, isBot = false }: LaneProps) {
   const chars = player?.correctChars ?? 0;
   const fill = laneFillPercent(chars, leaderChars);
   const status = player?.status ?? 'ACTIVE';
@@ -58,6 +61,11 @@ export default function OpponentProgressLane({ username, player, isLocal, connec
       <span className={`truncate ${isLocal ? 'text-bone' : 'text-ash'}`}>
         {username}
         {isLocal ? ' (you)' : ''}
+        {isBot && (
+          <span data-testid="bot-tag" className="ml-2 border border-ash px-1 text-[10px] font-bold tracking-widest text-bone">
+            {ai.tag}
+          </span>
+        )}
       </span>
       <div
         role="progressbar"

@@ -92,6 +92,8 @@ class MatchCountdownPayload(BaseModel):
     countdown_deadline: Optional[int] = None
     server_time: int
     match_duration_seconds: Optional[int] = None
+    mode: str = "MULTIPLAYER"
+    ai_difficulty: Optional[str] = None
 
 
 class MatchStartedPayload(BaseModel):
@@ -110,6 +112,7 @@ class ProgressEntry(BaseModel):
     accuracy: float
     status: str
     connected: Optional[bool] = None
+    is_bot: bool = False
 
 
 class ProgressUpdatePayload(BaseModel):
@@ -127,12 +130,15 @@ class MatchResultRow(BaseModel):
     progress: Optional[float] = None
     coins_granted: Optional[int] = None
     coins_capped: Optional[bool] = None
+    is_bot: bool = False
 
 
 class MatchResultsPayload(BaseModel):
     match_id: str
     winner_id: Optional[str] = None
     match_duration_seconds: Optional[int] = None
+    mode: str = "MULTIPLAYER"
+    ai_difficulty: Optional[str] = None
     players: list[MatchResultRow]
 
 

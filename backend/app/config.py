@@ -50,16 +50,24 @@ POWER_CATEGORY: dict[str, str] = {
 # Roster defaults: constant -> (price in Coins, duration in seconds). EXORCISM is
 # instant: it has no duration key and its duration is 0 (Req 45.3).
 _ROSTER_DEFAULTS: dict[str, tuple[int, int]] = {
-    "PHANTOM_FINGERS": (50, 5),
-    "SHADOW_FLICKER": (50, 6),
-    "SUDDEN_SHIFT": (50, 7),
-    "DOUBLE_TAP_CURSE": (75, 6),
-    "MIRROR_CURSE": (75, 5),
-    "BACKSPACE_BAN": (75, 5),
-    "EXORCISM": (75, 0),
-    "IRON_WILL": (75, 8),
-    "BLOOD_TAX": (100, 6),
-    "ADRENALINE_RUSH": (100, 5),
+    "PHANTOM_FINGERS": (100, 5),
+    "SHADOW_FLICKER": (100, 6),
+    "SUDDEN_SHIFT": (100, 7),
+    "DOUBLE_TAP_CURSE": (150, 6),
+    "MIRROR_CURSE": (150, 5),
+    "BACKSPACE_BAN": (150, 5),
+    "EXORCISM": (150, 0),
+    "IRON_WILL": (150, 8),
+    "BLOOD_TAX": (200, 6),
+    "ADRENALINE_RUSH": (200, 5),
+}
+
+
+# vs-AI rewards per difficulty: (participation, win, accuracy_bonus).
+AI_REWARD_DEFAULTS: dict[str, tuple[int, int, int]] = {
+    "EASY": (3, 8, 3),
+    "MEDIUM": (5, 15, 5),
+    "HARD": (8, 25, 8),
 }
 
 
@@ -165,13 +173,19 @@ _POS, _NONNEG, _PCT = "positive_int", "non_negative_int", "percent_1_100"
 # flat key -> (default, kind). Dotted prefixes group the table-like values.
 _SPEC: dict[str, tuple[int, str]] = {
     **{f"price.{p}": (_ROSTER_DEFAULTS[p][0], _POS) for p in POWERS},
-    "reward.starting_balance": (100, _NONNEG),
-    "reward.participation": (10, _NONNEG),
-    "reward.win": (25, _NONNEG),
-    "reward.accuracy_bonus": (15, _NONNEG),
+    "reward.starting_balance": (300, _NONNEG),
+    "reward.participation": (40, _NONNEG),
+    "reward.win": (120, _NONNEG),
+    "reward.accuracy_bonus": (40, _NONNEG),
     "reward.accuracy_threshold_pct": (95, _PCT),
     "reward.participation_progress_threshold_pct": (25, _PCT),
-    "reward.cap": (100, _NONNEG),
+    "reward.cap": (600, _NONNEG),
+    **{
+        f"reward.ai.{d}.{t}": (v, _NONNEG)
+        for d, vals in AI_REWARD_DEFAULTS.items()
+        for t, v in zip(("participation", "win", "accuracy_bonus"), vals)
+    },
+    "reward.ai_cap": (75, _NONNEG),
     "reward.cap_window_minutes": (60, _POS),
     **{f"duration.{p}": (_ROSTER_DEFAULTS[p][1], _POS) for p in POWERS if p != "EXORCISM"},
     "power_cooldown_seconds": (5, _POS),

@@ -26,6 +26,8 @@ import type {
   ResyncAck,
   RoomAck,
   SetLoadoutAck,
+  AiDifficulty,
+  StartAiMatchAck,
 } from '../types/domain';
 import { bindEventHandlers } from './eventHandlers';
 
@@ -159,6 +161,11 @@ export class SocketClient {
     const ack = await this.emitAck<OkAck | ErrAck>('leave_room', {});
     if (ack.ok) useAppStore.getState().leaveLocalRoom();
     return ack;
+  }
+
+  /** Play vs AI: the server creates the room with a bot and starts the countdown (no lobby). */
+  startAiMatch(difficulty: AiDifficulty): Promise<StartAiMatchAck> {
+    return this.emitAck<StartAiMatchAck>('start_ai_match', { difficulty });
   }
 
   toggleReady(ready: boolean): Promise<OkAck | ErrAck> {

@@ -37,6 +37,7 @@ from uuid import UUID
 
 from app.config import GameConfig
 from app.domain import ranking, typing_engine
+from app.domain.ai import is_bot_id
 from app.domain.errors import DomainError
 from app.domain.match import Match, MatchState, close_reason
 from app.domain.power_engine import Effect
@@ -560,6 +561,8 @@ def build_closed_result(
     started_at = closed_at - timedelta(seconds=max(0.0, now - (match.start_time or now)))
     players = []
     for r in ranked:
+        if is_bot_id(r.player_id):  # a bot is not a DB player: only the broadcast carries its row
+            continue
         p = match.players[r.player_id]
         players.append(TimedPlayerMatchResult(
             player_id=UUID(r.player_id),
@@ -575,12 +578,17 @@ def build_closed_result(
         match_id=UUID(match.match_id),
         room_code=match.room_code,
         passage_ids=list(match.passage_ids) or [match.passage_id],
-        winner_id=UUID(match.winner_id) if match.winner_id else None,
+        # A bot winner is stored as no winner (the human then earns no win reward).
+        winner_id=(
+            UUID(match.winner_id) if match.winner_id and not is_bot_id(match.winner_id) else None
+        ),
         started_at=started_at,
         closed_at=closed_at,
         duration_seconds=int(match.duration_seconds or 0),
         stream_length=len(match.passage_text),
         players=players,
+        mode=getattr(match, "mode", "MULTIPLAYER"),
+        ai_difficulty=getattr(match, "ai_difficulty", None),
     )
 
 
@@ -592,6 +600,7 @@ def results_payload(
     rows = []
     for r in ranked:
         p = match.players[r.player_id]
+        bot = is_bot_id(r.player_id)
         chars = _player_correct_chars(match, r.player_id)
         score = typing_engine.net_wpm(chars, duration)  # Req 43.9
         rows.append({
@@ -603,12 +612,15 @@ def results_payload(
             "correct_chars": chars,
             "accuracy": typing_engine.accuracy_percent(p.typing.counted_correct, p.typing.counted_total),
             "progress": typing_engine.progress_percent(chars, n),
-            "coins_granted": None,  # known only after background payment
-            "coins_capped": None,  # likewise (Req 31.13)
+            "coins_granted": 0 if bot else None,  # known only after background payment
+            "coins_capped": False if bot else None,  # likewise (Req 31.13)
+            "is_bot": bot,
         })
     return {
         "match_id": match.match_id,
         "winner_id": match.winner_id,
         "match_duration_seconds": match.duration_seconds,
+        "mode": getattr(match, "mode", "MULTIPLAYER"),
+        "ai_difficulty": getattr(match, "ai_difficulty", None),
         "players": rows,
     }

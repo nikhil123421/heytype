@@ -16,6 +16,10 @@ export default function StatsSummary({ stats }: { stats: StatsBody }) {
     [t.totals.averageAccuracy, `${one(stats.average_accuracy)}%`],
     [t.totals.coinsEarned, String(stats.total_coins_earned)],
   ];
+  const aiItems: Array<[string, string]> = [
+    [t.aiRaces, String(stats.ai_matches_played ?? 0)],
+    [t.aiWins, String(stats.ai_wins ?? 0)],
+  ];
   return (
     <section className="w-full" aria-labelledby="race-records-label">
       <h2 id="race-records-label" className="mb-3 font-sans text-xs uppercase tracking-widest text-ash">
@@ -33,6 +37,14 @@ export default function StatsSummary({ stats }: { stats: StatsBody }) {
             <dt className="font-sans text-xs uppercase tracking-wider text-ash">{label}</dt>
             <dd className="mt-1 font-mono text-2xl tabular-nums text-bone">{value}</dd>
           </TornPanel>
+        ))}
+      </dl>
+      <dl aria-label={t.aiRaces} data-testid="ai-stats" className="flex gap-6 font-mono text-sm text-ash">
+        {aiItems.map(([label, value]) => (
+          <div key={label} className="flex gap-2">
+            <dt>{label}</dt>
+            <dd className="tabular-nums text-bone">{value}</dd>
+          </div>
         ))}
       </dl>
     </section>

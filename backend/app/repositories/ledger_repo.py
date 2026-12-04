@@ -52,7 +52,7 @@ def reward_ledger_key(match_id: UUID | str, player_id: UUID | str, reward_type: 
 
 
 async def sum_granted_rewards_in_window(
-    conn: Any, player_id: UUID, as_of: Any, window_minutes: int
+    conn: Any, player_id: UUID, as_of: Any, window_minutes: int, mode: str | None = None
 ) -> int:
     """Granted Match_Reward total in the ``window_minutes`` before ``as_of``.
 
@@ -60,6 +60,19 @@ async def sum_granted_rewards_in_window(
     purchases are excluded (Req 26.9). Plain aggregate: the caller must hold
     the player row lock, which serializes all reward credits of the player.
     """
+    if mode is not None:
+        # Separate caps per mode: only payouts of matches of this ``mode`` count.
+        value = await conn.fetchval(
+            "SELECT COALESCE(SUM(l.granted_amount), 0) FROM transaction_ledger l "
+            "JOIN matches m ON m.match_id::text = split_part(l.reference_key, ':', 2) "
+            "WHERE l.player_id = $1 AND l.entry_type = 'reward' AND m.mode = $4 "
+            "AND l.created_at > $2::timestamptz - make_interval(mins => $3::int)",
+            player_id,
+            as_of,
+            window_minutes,
+            mode,
+        )
+        return int(value)
     value = await conn.fetchval(
         "SELECT COALESCE(SUM(granted_amount), 0) FROM transaction_ledger "
         "WHERE player_id = $1 AND entry_type = 'reward' "

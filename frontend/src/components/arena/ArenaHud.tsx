@@ -5,7 +5,7 @@
  * correct characters sit next to the Passage_Area (LocalStats). Only
  * server-derived values are rendered.
  */
-import { hud } from '../../copy';
+import { ai, hud } from '../../copy';
 import { useAppStore } from '../../state/store';
 import RaceTimer from './RaceTimer';
 
@@ -41,6 +41,8 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
   const roomCode = useAppStore((s) => s.room.roomCode);
   const myId = useAppStore((s) => s.session.playerId);
   const myStatus = useAppStore((s) => (myId ? s.match.players[myId]?.status : undefined));
+  const mode = useAppStore((s) => s.room.mode);
+  const level = useAppStore((s) => s.room.aiDifficulty);
   const status = raceStatus(matchState, myStatus);
   const racing = matchState === 'RACING';
 
@@ -61,7 +63,13 @@ export default function ArenaHud({ onLeave }: { onLeave: () => void }) {
       </p>
       {!racing && (
         <>
-          <p className="font-mono text-xs text-ash">Room {roomCode}</p>
+          {mode === 'AI' && level ? (
+            <p data-testid="vs-machine" className="font-mono text-xs text-ash">
+              {ai.vs.replace('{level}', ai.levels[level].toUpperCase())}
+            </p>
+          ) : (
+            <p className="font-mono text-xs text-ash">Room {roomCode}</p>
+          )}
           <button
             type="button"
             onClick={onLeave}

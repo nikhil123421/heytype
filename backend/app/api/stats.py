@@ -27,6 +27,8 @@ class StatsResponse(BaseModel):
     average_wpm: float
     average_accuracy: float
     total_coins_earned: int
+    ai_matches_played: int = 0
+    ai_wins: int = 0
 
 
 class MatchEntry(BaseModel):
@@ -38,6 +40,8 @@ class MatchEntry(BaseModel):
     player_count: int
     coins_granted: int
     result: str
+    mode: str = "MULTIPLAYER"
+    ai_difficulty: str | None = None
 
 
 class MatchesResponse(BaseModel):
@@ -62,6 +66,8 @@ async def get_stats(
         average_wpm=s.average_wpm,
         average_accuracy=s.average_accuracy,
         total_coins_earned=s.total_coins_earned,
+        ai_matches_played=s.ai_matches_played,
+        ai_wins=s.ai_wins,
     )
 
 
@@ -84,6 +90,8 @@ async def get_matches(
                 player_count=r.player_count,
                 coins_granted=r.coins_granted,
                 result=r.result,
+                mode=r.mode,
+                ai_difficulty=r.ai_difficulty,
             )
             for r in rows
         ]

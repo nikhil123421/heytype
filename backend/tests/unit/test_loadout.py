@@ -263,8 +263,8 @@ def test_catalog_has_ten_entries_with_category_duration_price_target():
         assert item.price == cfg.price_table[p]
         assert item.duration_seconds == cfg.power_durations[p]
     assert by["EXORCISM"].duration_seconds == 0
-    assert by["DOUBLE_TAP_CURSE"].price == 75 and by["DOUBLE_TAP_CURSE"].duration_seconds == 6
-    assert by["BLOOD_TAX"].price == 100 and by["PHANTOM_FINGERS"].duration_seconds == 5
+    assert by["DOUBLE_TAP_CURSE"].price == 150 and by["DOUBLE_TAP_CURSE"].duration_seconds == 6
+    assert by["BLOOD_TAX"].price == 200 and by["PHANTOM_FINGERS"].duration_seconds == 5
     assert {p for p, i in by.items() if i.target == "self"} == {"EXORCISM", "IRON_WILL", "ADRENALINE_RUSH"}
     assert by["IRON_WILL"].category == "Proactive Defense"
 

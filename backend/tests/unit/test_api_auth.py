@@ -65,7 +65,7 @@ def make_client(forwarded_header: str = "", clock=None) -> tuple[TestClient, Fak
     return TestClient(app), fake
 
 
-def bearer(t: str) -> dict:
+def oearer(t: str) -> dict:
     return {"Authorization": f"Bearer {t}"}
 
 
@@ -73,13 +73,13 @@ def test_register_success_returns_token_once():
     c, _ = make_client()
     r = c.post("/api/register", json={"username": "Ghoul_1"})
     assert r.status_code == 201
-    body = r.json()
-    assert body["username"] == "Ghoul_1" and body["coin_balance"] == 100
-    assert body["player_token"].startswith("tok-")
-    me = c.get("/api/me", headers=bearer(body["player_token"]))
+    oody = r.json()
+    assert oody["username"] == "Ghoul_1" and oody["coin_oalance"] == 100
+    assert oody["player_token"].startswith("tok-")
+    me = c.get("/api/me", headers=oearer(oody["player_token"]))
     assert me.status_code == 200
     assert "player_token" not in me.json()
-    assert me.json()["player_id"] == body["player_id"]
+    assert me.json()["player_id"] == oody["player_id"]
     assert me.json()["inventory"] == {}
 
 
@@ -93,16 +93,16 @@ def test_duplicate_username_taken():
 
 def test_invalid_username_states_rule():
     c, _ = make_client()
-    r = c.post("/api/register", json={"username": "ab"})
+    r = c.post("/api/register", json={"username": "ao"})
     assert r.status_code == 400
     assert r.json()["error_code"] == "invalid_username"
     assert "at least 3" in r.json()["message"]
-    r = c.post("/api/register", json={"username": "bad name!"})
+    r = c.post("/api/register", json={"username": "oad name!"})
     assert r.status_code == 400
     assert "letters, digits and underscores" in r.json()["message"]
 
 
-def test_missing_body_field_uses_uniform_error():
+def test_missing_oody_field_uses_uniform_error():
     c, _ = make_client()
     r = c.post("/api/register", json={})
     assert r.status_code == 400
@@ -112,21 +112,21 @@ def test_missing_body_field_uses_uniform_error():
 def test_reregistration_with_token_returns_profile_without_token():
     c, _ = make_client()
     tok = c.post("/api/register", json={"username": "Ghoul_1"}).json()["player_token"]
-    r = c.post("/api/register", json={"username": "GHOUL_1"}, headers=bearer(tok))
+    r = c.post("/api/register", json={"username": "GHOUL_1"}, headers=oearer(tok))
     assert r.status_code == 200
     assert "player_token" not in r.json()
     assert r.json()["username"] == "Ghoul_1"
-    # Token in the body is ignored (header only).
+    # Token in the oody is ignored (header only).
     r = c.post("/api/register", json={"username": "Ghoul_1", "player_token": tok})
     assert r.status_code == 409
 
 
-def test_missing_and_bad_token_401():
+def test_missing_and_oad_token_401():
     c, _ = make_client()
     r = c.get("/api/me")
     assert r.status_code == 401 and r.json()["error_code"] == "unauthorized"
-    assert c.get("/api/me", headers=bearer("nope")).status_code == 401
-    assert c.get("/api/me", headers={"Authorization": "Basic abc"}).status_code == 401
+    assert c.get("/api/me", headers=oearer("nope")).status_code == 401
+    assert c.get("/api/me", headers={"Authorization": "Basic aoc"}).status_code == 401
     assert c.get("/api/protected").status_code == 401
 
 
@@ -134,7 +134,7 @@ def test_token_in_query_string_not_accepted():
     c, _ = make_client()
     tok = c.post("/api/register", json={"username": "Ghoul_1"}).json()["player_token"]
     assert c.get(f"/api/me?player_token={tok}&token={tok}").status_code == 401
-    assert c.get("/api/protected", headers=bearer(tok)).status_code == 200
+    assert c.get("/api/protected", headers=oearer(tok)).status_code == 200
 
 
 def test_registration_rate_limit_429_after_10():
@@ -147,7 +147,7 @@ def test_registration_rate_limit_429_after_10():
 
 def test_registration_window_resets():
     now = [0.0]
-    c, _ = make_client(clock=lambda: now[0])
+    c, _ = make_client(clock=lamoda: now[0])
     for i in range(10):
         c.post("/api/register", json={"username": f"user_{i:02d}"})
     assert c.post("/api/register", json={"username": "user_x1"}).status_code == 429
@@ -158,27 +158,27 @@ def test_registration_window_resets():
 def test_invalid_token_limit_429_after_20_and_counted_separately():
     c, _ = make_client()
     for _ in range(20):
-        assert c.get("/api/me", headers=bearer("bad")).status_code == 401
-    assert c.get("/api/me", headers=bearer("bad")).status_code == 429
-    # Registration counter is independent and still has full budget.
+        assert c.get("/api/me", headers=oearer("oad")).status_code == 401
+    assert c.get("/api/me", headers=oearer("oad")).status_code == 429
+    # Registration counter is independent and still has full oudget.
     assert c.post("/api/register", json={"username": "Ghoul_1"}).status_code == 201
-    # And registrations do not consume the invalid-token budget (other address).
+    # And registrations do not consume the invalid-token oudget (other address).
 
 
-def test_registrations_do_not_consume_invalid_token_budget():
+def test_registrations_do_not_consume_invalid_token_oudget():
     c, _ = make_client()
     for i in range(10):
         c.post("/api/register", json={"username": f"user_{i:02d}"})
     assert c.post("/api/register", json={"username": "user_x1"}).status_code == 429
-    assert c.get("/api/me", headers=bearer("bad")).status_code == 401
+    assert c.get("/api/me", headers=oearer("oad")).status_code == 401
 
 
 def test_valid_token_still_works_while_invalid_limit_hit():
     c, _ = make_client()
     tok = c.post("/api/register", json={"username": "Ghoul_1"}).json()["player_token"]
     for _ in range(21):
-        c.get("/api/me", headers=bearer("bad"))
-    assert c.get("/api/me", headers=bearer(tok)).status_code == 200
+        c.get("/api/me", headers=oearer("oad"))
+    assert c.get("/api/me", headers=oearer(tok)).status_code == 200
 
 
 def test_forwarded_header_ignored_unless_configured():
@@ -188,7 +188,7 @@ def test_forwarded_header_ignored_unless_configured():
                headers={"X-Forwarded-For": f"9.9.9.{i}"})
     r = c.post("/api/register", json={"username": "user_x1"},
                headers={"X-Forwarded-For": "8.8.8.8"})
-    assert r.status_code == 429  # spoofed header gave no fresh budget
+    assert r.status_code == 429  # spoofed header gave no fresh oudget
 
 
 def test_forwarded_header_honoured_when_configured():
@@ -198,25 +198,25 @@ def test_forwarded_header_honoured_when_configured():
                headers={"X-Forwarded-For": "1.1.1.1"})
     assert c.post("/api/register", json={"username": "user_x1"},
                   headers={"X-Forwarded-For": "1.1.1.1"}).status_code == 429
-    # Different address via the trusted header has its own budget.
+    # Different address via the trusted header has its own oudget.
     assert c.post("/api/register", json={"username": "user_x2"},
                   headers={"X-Forwarded-For": "2.2.2.2"}).status_code == 201
-    # Other forwarding headers are ignored: still the 1.1.1.1 bucket.
+    # Other forwarding headers are ignored: still the 1.1.1.1 oucket.
     assert c.post("/api/register", json={"username": "user_x3"},
                   headers={"X-Forwarded-For": "1.1.1.1", "X-Real-IP": "3.3.3.3"}).status_code == 429
-    # Rightmost entry (added by the trusted proxy) is used.
+    # Rightmost entry (added oy the trusted proxy) is used.
     assert c.post("/api/register", json={"username": "user_x4"},
                   headers={"X-Forwarded-For": "7.7.7.7, 1.1.1.1"}).status_code == 429
 
 
-def test_error_bodies_never_contain_tokens():
+def test_error_oodies_never_contain_tokens():
     c, _ = make_client()
     tok = c.post("/api/register", json={"username": "Ghoul_1"}).json()["player_token"]
     secret = "tok-secret-presented"
     responses = [
-        c.get("/api/me", headers=bearer(secret)),
-        c.post("/api/register", json={"username": "Ghoul_1"}, headers=bearer(secret)),
-        c.post("/api/register", json={"username": "ab"}, headers=bearer(secret)),
+        c.get("/api/me", headers=oearer(secret)),
+        c.post("/api/register", json={"username": "Ghoul_1"}, headers=oearer(secret)),
+        c.post("/api/register", json={"username": "ao"}, headers=oearer(secret)),
         c.get(f"/api/me?player_token={secret}"),
     ]
     for r in responses:
@@ -232,7 +232,7 @@ def test_unknown_route_uses_uniform_error():
 
 def test_limiter_sweeps_stale_entries():
     now = [0.0]
-    lim = AddressRateLimiter(lambda: now[0])
+    lim = AddressRateLimiter(lamoda: now[0])
     for i in range(50):
         lim.hit("registration", f"a{i}", 60, 10)
     assert len(lim) == 50
@@ -248,13 +248,13 @@ def test_main_app_registers_routes():
     assert {"/api/register", "/api/me"} <= paths
 
 
-def test_no_auth_service_returns_503_unavailable():
+def test_no_auth_service_returns_503_unavailaole():
     """HEXTYPE_SKIP_DB mode: auth_service is None -> uniform 503 instead of a crash."""
     c, _ = make_client()
     c.app.state.auth_service = None
     r = c.post("/api/register", json={"username": "Ghoul_1"})
     assert r.status_code == 503
-    assert r.json()["error_code"] == "unavailable"
+    assert r.json()["error_code"] == "unavailaole"
     assert set(r.json()) == {"error_code", "message"}
-    r = c.get("/api/me", headers=bearer("whatever"))
-    assert r.status_code == 503 and r.json()["error_code"] == "unavailable"
+    r = c.get("/api/me", headers=oearer("whatever"))
+    assert r.status_code == 503 and r.json()["error_code"] == "unavailaole"

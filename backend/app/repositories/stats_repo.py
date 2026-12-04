@@ -21,7 +21,9 @@ class LifetimeStats:
     best_wpm: float
     average_wpm: float
     average_accuracy: float
-    total_coins_earned: int
+    total_coins_earned: int  # all modes: coins actually received
+    ai_matches_played: int = 0  # vs-AI matches are excluded from every other total
+    ai_wins: int = 0
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,8 @@ class MatchHistoryEntry:
     # Timed matches (Req 43.18); None for legacy rows (matches.passage_ids IS NULL).
     correct_chars: int | None = None
     duration_seconds: int | None = None
+    mode: str = "MULTIPLAYER"
+    ai_difficulty: str | None = None
 
 
 # Timed matches (Req 43.18, 30 amended): WPM and accuracy statistics use FINISHED rows
@@ -52,9 +56,16 @@ async def get_lifetime_stats(conn: Any, player_id: UUID) -> LifetimeStats:
         f"COALESCE(max(mp.wpm) FILTER (WHERE {_WPM_ELIGIBLE}), 0) AS best_wpm, "
         f"COALESCE(avg(mp.wpm) FILTER (WHERE {_WPM_ELIGIBLE}), 0) AS avg_wpm, "
         f"COALESCE(avg(mp.accuracy) FILTER (WHERE {_WPM_ELIGIBLE}), 0) AS avg_accuracy, "
+        "COALESCE(sum(mp.coins_granted) FILTER (WHERE m.mode = 'MULTIPLAYER'), 0) AS coins "
+        "FROM match_players mp JOIN matches m ON m.match_id = mp.match_id "
+        "WHERE mp.player_id = $1 AND m.payment_status = 'PAID' AND m.mode = 'MULTIPLAYER'",
+        player_id,
+    )
+    ai = await conn.fetchrow(
+        "SELECT count(*) AS played, count(*) FILTER (WHERE mp.is_winner) AS wins, "
         "COALESCE(sum(mp.coins_granted), 0) AS coins "
         "FROM match_players mp JOIN matches m ON m.match_id = mp.match_id "
-        "WHERE mp.player_id = $1 AND m.payment_status = 'PAID'",
+        "WHERE mp.player_id = $1 AND m.payment_status = 'PAID' AND m.mode = 'AI'",
         player_id,
     )
     played = int(row["played"])
@@ -66,7 +77,9 @@ async def get_lifetime_stats(conn: Any, player_id: UUID) -> LifetimeStats:
         best_wpm=round(float(row["best_wpm"]), 1),
         average_wpm=round(float(row["avg_wpm"]), 1),
         average_accuracy=round(float(row["avg_accuracy"]), 1),
-        total_coins_earned=int(row["coins"]),
+        total_coins_earned=int(row["coins"]) + int(ai["coins"]),
+        ai_matches_played=int(ai["played"]),
+        ai_wins=int(ai["wins"]),
     )
 
 
@@ -80,7 +93,9 @@ async def list_recent_matches(
         "mp.accuracy, mp.coins_granted, mp.result, "
         "CASE WHEN m.passage_ids IS NULL THEN NULL ELSE mp.correct_chars END AS correct_chars, "
         "CASE WHEN m.passage_ids IS NULL THEN NULL ELSE m.duration_seconds END AS duration_seconds, "
-        "(SELECT count(*) FROM match_players x WHERE x.match_id = m.match_id) AS player_count "
+        "m.mode, m.ai_difficulty, "
+        "(SELECT count(*) FROM match_players x WHERE x.match_id = m.match_id) "
+        "+ (CASE WHEN m.mode = 'AI' THEN 1 ELSE 0 END) AS player_count "
         "FROM match_players mp JOIN matches m ON m.match_id = mp.match_id "
         "WHERE mp.player_id = $1 AND m.payment_status = 'PAID' "
         "ORDER BY m.closed_at DESC, m.match_id LIMIT $2",
@@ -99,6 +114,8 @@ async def list_recent_matches(
             result=r["result"],
             correct_chars=None if r["correct_chars"] is None else int(r["correct_chars"]),
             duration_seconds=None if r["duration_seconds"] is None else int(r["duration_seconds"]),
+            mode=r["mode"],
+            ai_difficulty=r["ai_difficulty"],
         )
         for r in rows
     ]

@@ -6,7 +6,8 @@
  * Guest: the same screen with a path to the name entry.
  */
 import { useId, useState, type FormEvent } from 'react';
-import { getErrorCopy, landing as t } from '../copy';
+import { ai, getErrorCopy, landing as t } from '../copy';
+import { AI_DIFFICULTIES, type AiDifficulty } from '../types/domain';
 import BrushButton from '../components/kit/BrushButton';
 import InkBleed from '../components/kit/InkBleed';
 import TornPanel from '../components/kit/TornPanel';
@@ -93,6 +94,25 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
     }
   }
 
+  const [aiPending, setAiPending] = useState<AiDifficulty | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  async function startAi(level: AiDifficulty) {
+    if (busy) return;
+    setBusy(true);
+    setAiPending(level);
+    setAiError(null);
+    try {
+      const ack = await getSocketClient().startAiMatch(level);
+      if (!ack.ok) setAiError(copyText(ack.error_code));
+    } catch {
+      setAiError(copyText('network_error'));
+    } finally {
+      setBusy(false);
+      setAiPending(null);
+    }
+  }
+
   async function create() {
     if (busy) return;
     setBusy(true);
@@ -140,6 +160,33 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
             {matchError && (
               <p role="alert" className="text-sm text-blood-text">
                 {matchError}
+              </p>
+            )}
+          </section>
+
+          <section aria-label={t.aiRegion} className="flex max-w-3xl flex-col gap-3">
+            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">{t.aiHeading}</h2>
+            <div role="group" aria-label={t.aiPicker} className="grid gap-3 sm:grid-cols-3">
+              {AI_DIFFICULTIES.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  data-testid={`ai-${level.toLowerCase()}`}
+                  disabled={busy}
+                  onClick={() => void startAi(level)}
+                  className="t-fast flex flex-col items-start gap-1 border border-maroon bg-surface-1/90 px-4 py-3 text-left text-bone hover:border-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-bone disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <span className="font-sans text-base font-semibold uppercase tracking-wider">{ai.levels[level]}</span>
+                  <span className="font-mono text-sm text-ash">{ai.speeds[level]}</span>
+                  <span className="text-sm text-bone">{ai.rewards[level]}</span>
+                  {aiPending === level && <span role="status" className="text-xs text-ash">{t.aiPending}</span>}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-ash">{t.aiHint}</p>
+            {aiError && (
+              <p role="alert" className="text-sm text-blood-text">
+                {aiError}
               </p>
             )}
           </section>

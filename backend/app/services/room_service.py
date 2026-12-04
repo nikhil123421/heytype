@@ -28,7 +28,8 @@ import random
 import time
 from typing import Any, Awaitable, Callable, Mapping, Optional, Sequence
 
-from app.config import GameConfig
+from app.config import OFFENSIVE_POWERS, POWERS, GameConfig
+from app.domain.ai import bot_username, is_bot_id, make_bot_id
 from app.domain.match import Match
 from app.domain.rate_limit import FixedWindowCounterState, try_increment
 from app.domain.room import (
@@ -42,6 +43,7 @@ from app.domain.room import (
     RoomNotFound,
     RoomRegistry,
     RoomState,
+    validate_loadout,
     validate_room_code,
 )
 from app.realtime import broadcast
@@ -67,6 +69,7 @@ ROOM_CHANNEL_LOST = "ROOM_CHANNEL_LOST"
 COUNTDOWN_END = "COUNTDOWN_END"
 MATCH_FOUND_END = "MATCH_FOUND_END"
 RESULTS_TIMEOUT = "RESULTS_TIMEOUT"
+AI_START = "AI_START"
 
 DEFAULT_PASSAGES: list[tuple[str, str]] = [
     ("default-1", "The quick brown fox jumps over the lazy dog."),
@@ -133,6 +136,7 @@ class RoomService:
         match_service.register_handler(COUNTDOWN_END, self._h_countdown_end)
         match_service.register_handler(MATCH_FOUND_END, self._h_match_found_end)
         match_service.register_handler(RESULTS_TIMEOUT, self._h_results_timeout)
+        match_service.register_handler(AI_START, self._h_ai_start)
         match_service.add_closure_listener(self._on_match_closed)
 
     def set_matchmaking_hooks(
@@ -193,6 +197,43 @@ class RoomService:
             raise RoomNotFound()
         return await self._submit(code, ROOM_JOIN, (player_id, username, sid))
 
+    async def create_ai_room(
+        self,
+        player_id: str,
+        username: str,
+        sid: Optional[str],
+        difficulty: str,
+        loadout: Optional[Sequence[str]] = None,
+    ) -> dict[str, Any]:
+        """vs-AI: a private Room holding the Player and one bot Member (mode "AI").
+
+        ``loadout`` (optional) is validated like ``set_loadout``; otherwise the Loadout
+        auto-fills from owned Powers at Countdown. The Countdown is started separately
+        (``start_ai_countdown``), so the caller can join the Socket.IO room first.
+        """
+        if self._is_searching(player_id):
+            raise AlreadySearching()
+        stored: Optional[list[str]] = None
+        if loadout is not None:
+            owned = await self._owned(player_id)
+            if owned is None:
+                raise LoadoutInvalid()
+            stored = validate_loadout(list(loadout), owned)
+        bot_loadout = random.SystemRandom().sample(sorted(OFFENSIVE_POWERS), 4)
+        room = self.registry.create_ai_room(
+            player_id, username, difficulty, make_bot_id(difficulty),
+            bot_username(difficulty), bot_loadout, self._clock(),
+        )
+        room.members[player_id].sid = sid
+        if stored is not None:
+            room.members[player_id].loadout = stored
+        self._ms.register_room(room)
+        return broadcast.room_state_view(room)
+
+    async def start_ai_countdown(self, room_code: str) -> bool:
+        """Start (or restart) the Countdown of an AI Room at once: no lobby/ready step."""
+        return await self._submit(room_code, AI_START, None)
+
     async def create_matchmade_room(
         self,
         first: tuple[str, str, Optional[str]],
@@ -240,6 +281,8 @@ class RoomService:
 
     async def _owned(self, player_id: str) -> Optional[Mapping[str, int]]:
         """Owned charges of a Player; ``{}`` without a lookup, None if the lookup failed."""
+        if is_bot_id(player_id):  # a bot owns every Power (never read from or written to the DB)
+            return {p: 99 for p in POWERS}
         if self._inventory_lookup is None:
             return {}
         try:
@@ -401,6 +444,13 @@ class RoomService:
             return await self._abort_match_found(ctx, player_id)
         effects_before = self._ms.collect_effects(room.current_match)
         _, result = self.registry.leave_room(player_id, ctx.now)
+        if (
+            not result.room_empty
+            and room.mode == "AI"
+            and all(m.is_bot for m in room.members.values())
+        ):  # the human left a vs-AI Room: destroy it (the bot stops with it)
+            self.registry.delete_room(room.room_code)
+            result.room_empty = True
         await self._ms.emit_ended_effects(room.room_code, effects_before, room.current_match)
         if result.countdown_cancelled:
             logger.info("room_state room=%s COUNTDOWN->LOBBY player=%s reason=member_left", room.room_code, player_id)
@@ -566,10 +616,27 @@ class RoomService:
         room = ctx.room
         if event.payload not in room.members:
             raise NotAMember()
+        if room.mode == "AI":  # rematch vs the same bot difficulty, countdown at once
+            started = await self._h_ai_start(ctx, event)
+            return {"ok": True, "returned": started}
         if room.state is not RoomState.FINISHED:
             return {"ok": True, "returned": False}
         await self._return_to_lobby(room)
         return {"ok": True, "returned": True}
+
+    async def _h_ai_start(self, ctx: EventContext, event: RoomEvent) -> bool:
+        """AI Room: return to LOBBY if FINISHED, mark everyone Ready and start the Countdown."""
+        room = ctx.room
+        if room.mode != "AI":
+            return False
+        if room.state is RoomState.FINISHED:
+            await self._return_to_lobby(room)
+        if room.state is not RoomState.LOBBY:
+            return False
+        for m in room.members.values():
+            m.ready = True
+        await self._maybe_start_countdown(ctx)
+        return room.state is RoomState.COUNTDOWN
 
     async def _h_results_timeout(self, ctx: EventContext, event: RoomEvent) -> bool:
         room = ctx.room

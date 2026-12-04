@@ -68,6 +68,7 @@ export default function TypingArenaPage() {
                 connected={players[m.player_id]?.connected ?? m.connected}
                 leaderChars={leaderChars}
                 isLeader={m.player_id === strictLeaderId}
+                isBot={m.is_bot === true || players[m.player_id]?.is_bot === true}
               />
             ))}
           </ul>

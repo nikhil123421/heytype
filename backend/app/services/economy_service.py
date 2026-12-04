@@ -150,6 +150,8 @@ class TimedClosedMatchResult:
     duration_seconds: int
     stream_length: int
     players: Sequence[TimedPlayerMatchResult]
+    mode: str = "MULTIPLAYER"  # "AI": only human rows are persisted, AI reward table applies
+    ai_difficulty: str | None = None
 
     @property
     def passage_id(self) -> str:
@@ -344,6 +346,9 @@ class EconomyService:
             kw["backoff"] = self._backoff
         kw["duration_seconds"] = result.duration_seconds
         kw["passage_ids"] = list(result.passage_ids)
+        if result.mode != "MULTIPLAYER":
+            kw["mode"] = result.mode
+            kw["ai_difficulty"] = result.ai_difficulty
         await matches_repo.persist_closed_match(
             self._pool,
             result.match_id,

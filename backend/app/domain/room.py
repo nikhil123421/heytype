@@ -195,6 +195,7 @@ class Member:
     disconnect_grace_deadline: Optional[float] = None
     # Stored Loadout in submitted order (Req 45.6); Room-scoped, gone when the member leaves.
     loadout: list[str] = field(default_factory=list)
+    is_bot: bool = False  # vs-AI mode: a server-side bot, not a DB player
 
 
 @dataclass
@@ -220,6 +221,8 @@ class Room:
     next_room_queue_sequence: int = 0
     matchmade: bool = False  # created by public matchmaking (Req 42); not joinable by code
     match_found_pending: bool = False  # True during the Match_Found_Delay (Req 42.13, 42.14)
+    mode: str = "MULTIPLAYER"  # "AI": private room with one bot, not joinable by code
+    ai_difficulty: Optional[str] = None
     # The service attaches its asyncio queue/worker separately (not part of the pure model).
 
     # -- state machine
@@ -252,7 +255,7 @@ class Room:
     # -- membership
     def add_member(self, player_id: PlayerId, username: str, now: float) -> Member:
         """Join gating (Req 4.1, 4.3, 4.4). State is checked before capacity."""
-        if self.matchmade:  # Req 42.15: indistinguishable from an unknown code
+        if self.matchmade or self.mode == "AI":  # Req 42.15: same as an unknown code
             raise RoomNotFound()
         if player_id in self.members:
             raise AlreadyInRoom(self.room_code)
@@ -359,6 +362,8 @@ class Room:
             passage_text=text,
             passage_ids=passage_ids,
             countdown_deadline=now + countdown_seconds,
+            mode=self.mode,
+            ai_difficulty=self.ai_difficulty,
             match_seed=secrets.randbits(64),  # Match_Seed, server-only (Req 45.31)
             players={
                 pid: MatchPlayerState(joined_at=m.joined_at)
@@ -509,10 +514,44 @@ class RoomRegistry:
         self._player_room[pid_b] = code
         return room
 
+    def create_ai_room(
+        self,
+        player_id: PlayerId,
+        username: str,
+        difficulty: str,
+        bot_id: PlayerId,
+        bot_username: str,
+        bot_loadout: Sequence[str],
+        now: float,
+    ) -> Room:
+        """A private vs-AI Room: the human (Host) plus one bot Member, already Ready."""
+        current = self._player_room.get(player_id)
+        if current is not None:
+            raise AlreadyInRoom(current)
+        for _ in range(1000):
+            code = self._code_generator()
+            if code not in self.rooms:
+                break
+        else:  # pragma: no cover
+            raise RuntimeError("could not allocate a unique room code")
+        room = Room(
+            room_code=code, host_id=player_id, created_at=now, last_active_at=now,
+            mode="AI", ai_difficulty=difficulty,
+        )
+        room.members[player_id] = Member(player_id, username, joined_at=now)
+        room.members[bot_id] = Member(
+            bot_id, bot_username, sid="bot", ready=True, joined_at=now + 1e-6,
+            loadout=list(bot_loadout), is_bot=True,
+        )
+        self.rooms[code] = room
+        self._player_room[player_id] = code
+        self._player_room[bot_id] = code
+        return room
+
     def join_room(self, code: str, player_id: PlayerId, username: str, now: float) -> Room:
         """Req 4: format, existence, single-room, then state/capacity gating."""
         room = self.get(code)
-        if room.matchmade:  # checked first so codes cannot be probed (Req 42.15)
+        if room.matchmade or room.mode == "AI":  # checked first: codes cannot be probed (42.15)
             raise RoomNotFound()
         current = self._player_room.get(player_id)
         if current is not None:

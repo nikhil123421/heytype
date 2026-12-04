@@ -15,9 +15,9 @@ DB_URL = "postgresql://postgres:s3cretPW@db.example.com:5432/postgres"
 def test_defaults_match_requirements() -> None:
     cfg = GameConfig.defaults()
     assert cfg.price_table == {
-        "PHANTOM_FINGERS": 50, "SHADOW_FLICKER": 50, "SUDDEN_SHIFT": 50,
-        "DOUBLE_TAP_CURSE": 75, "MIRROR_CURSE": 75, "BACKSPACE_BAN": 75,
-        "EXORCISM": 75, "IRON_WILL": 75, "BLOOD_TAX": 100, "ADRENALINE_RUSH": 100,
+        "PHANTOM_FINGERS": 100, "SHADOW_FLICKER": 100, "SUDDEN_SHIFT": 100,
+        "DOUBLE_TAP_CURSE": 150, "MIRROR_CURSE": 150, "BACKSPACE_BAN": 150,
+        "EXORCISM": 150, "IRON_WILL": 150, "BLOOD_TAX": 200, "ADRENALINE_RUSH": 200,
     }
     assert cfg.power_durations == {
         "PHANTOM_FINGERS": 5, "SHADOW_FLICKER": 6, "SUDDEN_SHIFT": 7,
@@ -25,9 +25,9 @@ def test_defaults_match_requirements() -> None:
         "EXORCISM": 0, "IRON_WILL": 8, "BLOOD_TAX": 6, "ADRENALINE_RUSH": 5,
     }
     r = cfg.reward_table
-    assert (r["participation"], r["win"], r["accuracy_bonus"]) == (10, 25, 15)
+    assert (r["participation"], r["win"], r["accuracy_bonus"]) == (40, 120, 40)
     assert (r["accuracy_threshold_pct"], r["participation_progress_threshold_pct"]) == (95, 25)
-    assert (r["starting_balance"], r["cap"], r["cap_window_minutes"]) == (100, 100, 60)
+    assert (r["starting_balance"], r["cap"], r["cap_window_minutes"]) == (300, 600, 60)
     assert cfg["bucket_rate_per_second"] == 30 and cfg["bucket_capacity"] == 45
     assert cfg["max_race_duration_seconds"] == 300 and cfg["post_finish_window_seconds"] == 30
     assert cfg["inventory_cap"] == 99 and cfg["fog_blur_radius_px"] == 4

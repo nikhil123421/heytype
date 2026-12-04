@@ -33,6 +33,7 @@ from uuid import UUID
 
 from app.config import SELF_POWERS, GameConfig
 from app.domain import power_engine
+from app.domain.ai import is_bot_id
 from app.domain.errors import ActivationRejectionReason as R
 from app.domain.power_engine import (
     Ward,
@@ -52,6 +53,7 @@ from app.services.match_service import EventContext, MatchService, RoomEvent
 logger = logging.getLogger("hextype.power")
 
 ACTIVATE_POWER = "ACTIVATE_POWER"
+BOT_CHARGES = 99  # reported charge count for a bot (never decremented)
 
 # Rejections issued before check (c): the request id is not recorded for them.
 _PRE_C = frozenset({R.NOT_MEMBER, R.WRONG_MATCH, R.MATCH_CLOSED, R.DUPLICATE_REQUEST})
@@ -195,10 +197,15 @@ class PowerService:
         return ok
 
     async def _read_charges(self, caster: str, power: str) -> int:
+        if is_bot_id(caster):  # a bot has unlimited charges and no inventory row
+            return BOT_CHARGES
         async with self._pool.acquire() as conn:
             return await self._inv.get_charges(conn, UUID(caster), power)
 
     async def _deduct(self, caster: str, power: str) -> Optional[int]:
+        if is_bot_id(caster):  # no deduction, no database access for a bot
+            return BOT_CHARGES
+
         async def op(conn: Any) -> Optional[int]:
             return await self._inv.deduct_one_charge(conn, UUID(caster), power)
 
