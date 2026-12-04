@@ -431,9 +431,11 @@ class MatchService:
             rate,
             capacity,
             room_queue_sequence=ctx.sequence,
+            shifted_positions=mp.shifted_positions if mp is not None else frozenset(),
         )
         if mp is not None and is_member:
             mp.typing = res.state
+            mp.shifted_positions = res.shifted_positions
             mp.rate_bucket = res.bucket
         payload = res.result.to_payload(compact=True)  # Req 43.19
         if match is None or mp is None or not is_member:

@@ -15,10 +15,14 @@ DB_URL = "postgresql://postgres:s3cretPW@db.example.com:5432/postgres"
 def test_defaults_match_requirements() -> None:
     cfg = GameConfig.defaults()
     assert cfg.price_table == {
-        "FLIP_CURSE": 50, "DOUBLE_TAP_CURSE": 50, "FOG_OF_FEAR": 50, "PHANTOM_FINGERS": 50,
+        "PHANTOM_FINGERS": 50, "SHADOW_FLICKER": 50, "SUDDEN_SHIFT": 50,
+        "DOUBLE_TAP_CURSE": 75, "MIRROR_CURSE": 75, "BACKSPACE_BAN": 75,
+        "EXORCISM": 75, "IRON_WILL": 75, "BLOOD_TAX": 100, "ADRENALINE_RUSH": 100,
     }
     assert cfg.power_durations == {
-        "FLIP_CURSE": 5, "DOUBLE_TAP_CURSE": 7, "FOG_OF_FEAR": 5, "PHANTOM_FINGERS": 5,
+        "PHANTOM_FINGERS": 5, "SHADOW_FLICKER": 6, "SUDDEN_SHIFT": 7,
+        "DOUBLE_TAP_CURSE": 6, "MIRROR_CURSE": 5, "BACKSPACE_BAN": 5,
+        "EXORCISM": 0, "IRON_WILL": 8, "BLOOD_TAX": 6, "ADRENALINE_RUSH": 5,
     }
     r = cfg.reward_table
     assert (r["participation"], r["win"], r["accuracy_bonus"]) == (10, 25, 15)
@@ -64,16 +68,16 @@ def test_test_overrides_only_with_integration_db() -> None:
 
 
 def test_overrides_are_applied() -> None:
-    cfg = GameConfig.from_mapping({"price.FLIP_CURSE": 80, "reward.win": 0})
-    assert cfg.price_table["FLIP_CURSE"] == 80
+    cfg = GameConfig.from_mapping({"price.BLOOD_TAX": 80, "reward.win": 0})
+    assert cfg.price_table["BLOOD_TAX"] == 80
     assert cfg.reward_table["win"] == 0
 
 
 @pytest.mark.parametrize(
     "key,value",
     [
-        ("price.FLIP_CURSE", 0),
-        ("duration.FOG_OF_FEAR", -1),
+        ("price.BLOOD_TAX", 0),
+        ("duration.IRON_WILL", -1),
         ("bucket_capacity", 0),
         ("reward.win", -1),
         ("reward.accuracy_threshold_pct", 0),
@@ -88,6 +92,15 @@ def test_invalid_values_name_only_the_key(key: str, value: object) -> None:
         GameConfig.from_mapping({key: value})
     assert ei.value.keys == [key]
     assert str(value) not in str(ei.value) or str(value) in key
+
+
+def test_legacy_power_keys_are_ignored() -> None:
+    """Req 45.3: price/duration keys of the removed Powers are ignored, even if invalid."""
+    cfg = GameConfig.from_mapping(
+        {"price.FLIP_CURSE": 0, "duration.FOG_OF_FEAR": -1, "price.FOG_OF_FEAR": 9}
+    )
+    assert "FLIP_CURSE" not in cfg.price_table and "FOG_OF_FEAR" not in cfg.power_durations
+    assert cfg.price_table == GameConfig.defaults().price_table
 
 
 def test_unknown_key_rejected_and_quantity_range_checked() -> None:
@@ -174,7 +187,7 @@ async def test_lifespan_starts_with_valid_settings(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("TOKEN_HASH_KEY", "k" * 32)
     monkeypatch.setenv("HEXTYPE_SKIP_DB", "1")
     async with lifespan(app):
-        assert app.state.game_config.price_table["FLIP_CURSE"] == 50
+        assert app.state.game_config.price_table["PHANTOM_FINGERS"] == 50
     assert app.state.auth_service is None  # no pool -> no auth service (503 / 'unavailable')
 
 

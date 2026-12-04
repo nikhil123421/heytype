@@ -24,6 +24,7 @@ from app.domain.typing_engine import (
     TypedEntry,
     as_typed_buffer,
     apply_normal_typing,
+    expected_char,
 )
 
 (
@@ -490,11 +491,17 @@ def end_all_effects(effects: Sequence[Effect]) -> tuple[Effect, ...]:
 def input_effects_view(effects: Sequence[Effect], now: float) -> ActiveEffectsView:
     """Independent activity of the two input-affecting Powers at ``now``.
 
-    Only DOUBLE_TAP_CURSE and PHANTOM_FINGERS are read here; every other Power is handled\n    elsewhere or is presentation-only (Req 45.25).
+    Reads the Powers the keystroke pipeline branches on; SHADOW_FLICKER and MIRROR_CURSE\n    are presentation-only (Req 45.25).
     """
-    dt = any(e.power == DOUBLE_TAP_CURSE and effect_active(e, now) for e in effects)
-    pf = any(e.power == PHANTOM_FINGERS and effect_active(e, now) for e in effects)
-    return ActiveEffectsView(double_tap_active=dt, phantom_fingers_active=pf)
+    active = {e.power for e in effects if effect_active(e, now)}
+    return ActiveEffectsView(
+        double_tap_active=DOUBLE_TAP_CURSE in active,
+        phantom_fingers_active=PHANTOM_FINGERS in active,
+        sudden_shift_active=SUDDEN_SHIFT in active,
+        backspace_ban_active=BACKSPACE_BAN in active,
+        adrenaline_active=ADRENALINE_RUSH in active,
+        blood_tax_active=BLOOD_TAX in active,
+    )
 
 
 def sync_effect_transitions(
@@ -530,18 +537,18 @@ def _count_incorrect(state: PlayerTypingState) -> PlayerTypingState:
 
 
 def apply_double_tap_only(
-    state: PlayerTypingState, passage: str, key: str
+    state: PlayerTypingState, passage: str, key: str, shifted: Collection[int] = frozenset()
 ) -> KeystrokeOutcome:
     """DT without PF (Req 19.1-19.6). ``key`` is a printable character."""
     if _buffer_full(state, passage):  # 19.6 / 10.5
         return KeystrokeOutcome("NO_OP", state)
     armed = state.armed_character
     if armed is None:
-        if key == passage[len(state.typed_buffer)]:  # 19.2
+        if key == expected_char(passage, len(state.typed_buffer), shifted):  # 19.2, 45.24
             return KeystrokeOutcome("ARMED", replace(state, armed_character=key))
         return KeystrokeOutcome("NO_OP", _count_incorrect(state))  # 19.5
     if key == armed:  # 19.3: registering press, normal append rules
-        return apply_normal_typing(replace(state, armed_character=None), passage, key)
+        return apply_normal_typing(replace(state, armed_character=None), passage, key, shifted)
     # 19.4: wrong press clears the Armed_Character, never appends
     return KeystrokeOutcome("NO_OP", _count_incorrect(replace(state, armed_character=None)))
 
@@ -575,13 +582,14 @@ def apply_double_tap_plus_phantom(
 
 
 def apply_printable(
-    state: PlayerTypingState, passage: str, key: str, fx: ActiveEffectsView
+    state: PlayerTypingState, passage: str, key: str, fx: ActiveEffectsView,
+    shifted: Collection[int] = frozenset(),
 ) -> KeystrokeOutcome:
     """S8-S10 dispatch: exactly four paths (normal, DT, PF, DT+PF)."""
     if fx.double_tap_active and fx.phantom_fingers_active:
         return apply_double_tap_plus_phantom(state, passage, key)
     if fx.double_tap_active:
-        return apply_double_tap_only(state, passage, key)
+        return apply_double_tap_only(state, passage, key, shifted)
     if fx.phantom_fingers_active:
         return apply_phantom_fingers_only(state, passage, key)
-    return apply_normal_typing(state, passage, key)
+    return apply_normal_typing(state, passage, key, shifted)

@@ -10,7 +10,7 @@ from uuid import uuid4
 import asyncpg
 import pytest
 
-from app.config import GameConfig
+from app.config import POWERS, GameConfig
 from app.repositories import inventory_repo, players_repo
 from app.repositories.players_repo import (
     InsufficientBalance,
@@ -154,7 +154,7 @@ def db() -> FakeDB:
     return FakeDB()
 
 
-async def buy(db, pid, purchase_id=PID_OK, power="FLIP_CURSE", qty=1, **kw):
+async def buy(db, pid, purchase_id=PID_OK, power="PHANTOM_FINGERS", qty=1, **kw):
     return await players_repo.purchase_power_charges(
         FakePool(db), pid, purchase_id, power, qty, price_table=PRICES, backoff=0, **kw
     )
@@ -164,10 +164,10 @@ async def test_success_writes_all_effects(db):
     pid = db.add_player(200)
     res = await buy(db, pid, qty=2)
     assert res.coin_balance == 100 and not res.replayed
-    assert res.inventory["FLIP_CURSE"] == 2 and res.inventory["FOG_OF_FEAR"] == 0
+    assert res.inventory["PHANTOM_FINGERS"] == 2 and res.inventory["SHADOW_FLICKER"] == 0
     assert db.players[pid] == 100
-    assert db.inventory[(pid, "FLIP_CURSE")] == 2
-    assert db.purchases[(pid, PID_OK)] == {"power": "FLIP_CURSE", "quantity": 2, "total_cost": 100}
+    assert db.inventory[(pid, "PHANTOM_FINGERS")] == 2
+    assert db.purchases[(pid, PID_OK)] == {"power": "PHANTOM_FINGERS", "quantity": 2, "total_cost": 100}
     assert db.ledger[f"purchase:{pid}:{PID_OK}"]["amount"] == 100
 
 
@@ -202,29 +202,29 @@ async def test_invalid_requests_rejected_before_db(db, kwargs, exc):
 
 async def test_inventory_cap(db):
     pid = db.add_player(10_000)
-    db.inventory[(pid, "FLIP_CURSE")] = 95
+    db.inventory[(pid, "PHANTOM_FINGERS")] = 95
     with pytest.raises(InventoryCapExceeded):
         await buy(db, pid, qty=5)
-    assert db.inventory[(pid, "FLIP_CURSE")] == 95 and db.players[pid] == 10_000
+    assert db.inventory[(pid, "PHANTOM_FINGERS")] == 95 and db.players[pid] == 10_000
     res = await buy(db, pid, qty=4)
-    assert res.inventory["FLIP_CURSE"] == 99
+    assert res.inventory["PHANTOM_FINGERS"] == 99
 
 
 async def test_identical_replay_does_not_charge_again(db):
     pid = db.add_player(200)
     await buy(db, pid, qty=2)
     res = await buy(db, pid, qty=2)
-    assert res.replayed and res.coin_balance == 100 and res.inventory["FLIP_CURSE"] == 2
+    assert res.replayed and res.coin_balance == 100 and res.inventory["PHANTOM_FINGERS"] == 2
     assert len(db.ledger) == 1 and len(db.purchases) == 1
 
 
-@pytest.mark.parametrize("power,qty", [("FLIP_CURSE", 3), ("FOG_OF_FEAR", 2)])
+@pytest.mark.parametrize("power,qty", [("PHANTOM_FINGERS", 3), ("SHADOW_FLICKER", 2)])
 async def test_conflicting_reuse_rejected_without_charge(db, power, qty):
     pid = db.add_player(500)
     await buy(db, pid, qty=2)
     with pytest.raises(PurchaseIdConflict):
         await buy(db, pid, power=power, qty=qty)
-    assert db.players[pid] == 400 and db.inventory == {(pid, "FLIP_CURSE"): 2}
+    assert db.players[pid] == 400 and db.inventory == {(pid, "PHANTOM_FINGERS"): 2}
     assert len(db.ledger) == 1
 
 
@@ -242,7 +242,7 @@ async def test_concurrent_purchases_never_overdraw(db):
     ok = [r for r in results if not isinstance(r, Exception)]
     bad = [r for r in results if isinstance(r, InsufficientBalance)]
     assert len(ok) == 2 and len(bad) == 3
-    assert db.players[pid] == 20 and db.inventory[(pid, "FLIP_CURSE")] == 2
+    assert db.players[pid] == 20 and db.inventory[(pid, "PHANTOM_FINGERS")] == 2
     assert len(db.ledger) == 2
 
 
@@ -297,14 +297,14 @@ async def test_unrelated_unique_violation_propagates(db):
 
 async def test_inventory_read_zero_fills(db):
     pid = db.add_player(0)
-    db.inventory[(pid, "FOG_OF_FEAR")] = 3
+    db.inventory[(pid, "SHADOW_FLICKER")] = 3
     inv = await inventory_repo.get_inventory(FakeConn(db), pid)
-    assert inv == {"FLIP_CURSE": 0, "DOUBLE_TAP_CURSE": 0, "FOG_OF_FEAR": 3, "PHANTOM_FINGERS": 0}
+    assert inv == {**{p: 0 for p in POWERS}, "SHADOW_FLICKER": 3}
 
 
 async def test_deduct_one_charge(db):
     pid = db.add_player(0)
-    db.inventory[(pid, "FLIP_CURSE")] = 1
+    db.inventory[(pid, "PHANTOM_FINGERS")] = 1
     conn = FakeConn(db)
-    assert await inventory_repo.deduct_one_charge(conn, pid, "FLIP_CURSE") == 0
-    assert await inventory_repo.deduct_one_charge(conn, pid, "FLIP_CURSE") is None
+    assert await inventory_repo.deduct_one_charge(conn, pid, "PHANTOM_FINGERS") == 0
+    assert await inventory_repo.deduct_one_charge(conn, pid, "PHANTOM_FINGERS") is None

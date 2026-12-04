@@ -33,7 +33,7 @@ from datetime import datetime
 from typing import Any, Awaitable, Callable, Mapping, Sequence
 from uuid import UUID
 
-from app.config import POWERS, GameConfig
+from app.config import POWER_CATEGORY, POWERS, GameConfig
 from app.domain import economy, typing_engine
 from app.domain.rate_limit import FixedWindowCounterState, try_increment
 from app.repositories import (
@@ -50,10 +50,16 @@ RATE_LIMITED = "rate_limited"
 IN_MATCH = "in_match"
 
 POWER_DESCRIPTIONS: dict[str, str] = {
-    "FLIP_CURSE": "Turns the target's typing arena upside down.",
+    "PHANTOM_FINGERS": "Typed keypresses appear as phantom placeholders.",
+    "SHADOW_FLICKER": "Plunges the screen into darkness except around your cursor.",
+    "SUDDEN_SHIFT": "Randomly capitalizes letters in the target's passage.",
     "DOUBLE_TAP_CURSE": "Forces the target to press each key twice.",
-    "FOG_OF_FEAR": "Blurs the target's passage text.",
-    "PHANTOM_FINGERS": "The target's keypresses become phantom placeholders.",
+    "MIRROR_CURSE": "Flips the target's typing arena horizontally (right-to-left).",
+    "BACKSPACE_BAN": "Disables the target's Backspace key, locking in every mistake.",
+    "EXORCISM": "Immediately cleanses any active curse affecting you.",
+    "IRON_WILL": "Grants a protective ward that blocks the next incoming curse.",
+    "BLOOD_TAX": "Every typo deletes the target's previous two words.",
+    "ADRENALINE_RUSH": "Auto-corrects minor typos instantly so your momentum never breaks.",
 }
 
 
@@ -73,6 +79,7 @@ class ShopItem:
     description: str
     duration_seconds: int
     price: int
+    category: str = ""
 
 
 @dataclass(frozen=True)
@@ -225,7 +232,8 @@ class EconomyService:
         """Powers with description, duration and current price (Req 27.4, 28.1)."""
         prices = self._config.price_table
         durations = self._config.power_durations
-        return [ShopItem(p, POWER_DESCRIPTIONS[p], durations[p], prices[p]) for p in POWERS]
+        return [ShopItem(p, POWER_DESCRIPTIONS[p], durations[p], prices[p], POWER_CATEGORY[p])
+            for p in POWERS]
 
     async def get_shop(self, player_id: UUID) -> ShopView:
         """Catalog plus the Player's balance and owned charges (Req 28.1)."""

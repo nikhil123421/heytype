@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import zlib
 from dataclasses import dataclass, field
-from typing import Any, Literal, Mapping, Optional, Sequence
+from typing import Any, Collection, Literal, Mapping, Optional, Sequence
 
 from app.domain.errors import RejectionReason
 from app.domain.rate_limit import TokenBucketState, try_consume
@@ -171,24 +171,131 @@ class KeystrokeOutcome:
     new_state: PlayerTypingState
 
 
-def correct_prefix_length(buffer: tuple[TypedEntry, ...], passage: str) -> int:
-    """Length of the longest leading run of chars equal to the passage.
+# ---------------------------------------------------------------------------
+# Expected_Character and QWERTY adjacency (Req 45.17, 45.21, 45.29, glossary)
+# ---------------------------------------------------------------------------
+
+NO_SHIFT: frozenset = frozenset()
+
+
+def expected_char(passage: str, pos: int, shifted: Collection[int] = NO_SHIFT) -> str:
+    """Expected_Character at ``pos``: the Text_Stream character, uppercase at a Shifted_Position."""
+    ch = passage[pos]
+    return ch.upper() if shifted and pos in shifted else ch
+
+
+_QWERTY_ROWS = (("qwertyuiop", 0.0), ("asdfghjkl", 0.25), ("zxcvbnm", 0.75))
+
+
+def _build_qwerty_adjacent() -> dict[str, frozenset[str]]:
+    """Key centre x = row offset + index (one key width = 1). Adjacent: same row and
+    neighbours, or neighbouring rows with centres less than one key width apart."""
+    keys = [
+        (ch, r, off + i)
+        for r, (row, off) in enumerate(_QWERTY_ROWS)
+        for i, ch in enumerate(row)
+    ]
+    table: dict[str, frozenset[str]] = {}
+    for a, ra, xa in keys:
+        near = set()
+        for b, rb, xb in keys:
+            if a == b:
+                continue
+            dx = abs(xa - xb)
+            if (ra == rb and dx == 1.0) or (abs(ra - rb) == 1 and dx < 1.0):
+                near.add(b)
+        table[a] = frozenset(near)
+    return table
+
+
+QWERTY_ADJACENT: dict[str, frozenset[str]] = _build_qwerty_adjacent()
+
+
+def qwerty_adjacent(a: str, b: str) -> bool:
+    """True when two different letters are QWERTY_Adjacent (case-insensitive, symmetric)."""
+    return b.lower() in QWERTY_ADJACENT.get(a.lower(), frozenset())
+
+
+def apply_adrenaline_correction(key: str, expected: Optional[str], active: bool) -> str:
+    """ADRENALINE_RUSH (Req 45.21, 45.36): ``expected`` replaces ``key`` when they differ
+    only by case or are QWERTY_Adjacent; every other key is returned unchanged."""
+    if not active or expected is None or key == expected or len(key) != 1:
+        return key
+    if key.lower() == expected.lower() or qwerty_adjacent(key, expected):
+        return expected
+    return key
+
+
+def correct_prefix_length(
+    buffer: tuple[TypedEntry, ...], passage: str, shifted: Collection[int] = NO_SHIFT
+) -> int:
+    """Length of the longest leading run of chars equal to the Expected_Character.
 
     A Phantom_Placeholder never matches and ends the prefix.
     """
     n = 0
     for i, entry in enumerate(buffer):
-        if i >= len(passage) or entry.kind != "char" or entry.char != passage[i]:
+        if (
+            i >= len(passage)
+            or entry.kind != "char"
+            or entry.char != expected_char(passage, i, shifted)
+        ):
             break
         n += 1
     return n
 
 
-def resolve_prefix(state: PlayerTypingState, passage: str) -> int:
+def resolve_prefix(
+    state: PlayerTypingState, passage: str, shifted: Collection[int] = NO_SHIFT
+) -> int:
     """Correct_Prefix length: the incremental value, or one scan if unknown."""
     if state.correct_prefix_len is not None:
         return state.correct_prefix_len
-    return correct_prefix_length(state.typed_buffer, passage)
+    return correct_prefix_length(state.typed_buffer, passage, shifted)
+
+
+def blood_tax_length(buffer: Sequence[TypedEntry]) -> int:
+    """New Typed_Buffer length s2 after a Blood Tax truncation (Req 45.35).
+
+    s0 = position after the last space entry (0 if none); s1 likewise among the first
+    s0 - 1 entries; s2 likewise among the first s1 - 1. Never below 0, never above len.
+    """
+
+    def after_last_space(limit: int) -> int:
+        for i in range(min(limit, len(buffer)) - 1, -1, -1):
+            e = buffer[i]
+            if e.kind == "char" and e.char == " ":
+                return i + 1
+        return 0
+
+    s0 = after_last_space(len(buffer))
+    s1 = after_last_space(s0 - 1) if s0 > 0 else 0
+    return after_last_space(s1 - 1) if s1 > 0 else 0
+
+
+def apply_blood_tax_truncation(
+    state: PlayerTypingState,
+) -> tuple[PlayerTypingState, int]:
+    """Truncate to ``blood_tax_length`` (Req 45.20, 45.46). Returns ``(state, removed)``.
+
+    Clears the Armed_Character, keeps the Counted_Keystroke tally and Peak_Progress, and
+    caps the incremental Correct_Prefix. The CRC stack is popped lazily by ``ensure_crc``.
+    """
+    buf = as_typed_buffer(state.typed_buffer)
+    new_len = blood_tax_length(buf)
+    removed = len(buf) - new_len
+    if removed <= 0:
+        return state, 0
+    prefix = state.correct_prefix_len
+    return (
+        replace(
+            state,
+            typed_buffer=buf[:new_len],
+            armed_character=None,
+            correct_prefix_len=None if prefix is None else min(prefix, new_len),
+        ),
+        removed,
+    )
 
 
 TAIL_LENGTH = 64
@@ -290,7 +397,7 @@ def accuracy_percent(counted_correct: int, counted_total: int) -> float:
 
 
 def apply_normal_typing(
-    state: PlayerTypingState, passage: str, key: str
+    state: PlayerTypingState, passage: str, key: str, shifted: Collection[int] = NO_SHIFT
 ) -> KeystrokeOutcome:
     """Normal append rule for one printable character (Req 10.1-10.5, 10.7).
 
@@ -301,7 +408,7 @@ def apply_normal_typing(
     pos = len(state.typed_buffer)
     if pos >= len(passage):
         return KeystrokeOutcome("NO_OP", state)
-    correct = key == passage[pos]
+    correct = key == expected_char(passage, pos, shifted)
     new_buffer = as_typed_buffer(state.typed_buffer) + (TypedEntry.of_char(key),)
     # O(1): the prefix grows only if everything before ``pos`` was correct.
     old_prefix = resolve_prefix(state, passage)
@@ -318,7 +425,8 @@ def apply_normal_typing(
 
 
 def apply_backspace(
-    state: PlayerTypingState, passage: Optional[str] = None
+    state: PlayerTypingState, passage: Optional[str] = None,
+    shifted: Collection[int] = NO_SHIFT,
 ) -> KeystrokeOutcome:
     """Single-entry Backspace (Req 11.1-11.3, 11.5, 11.8).
 
@@ -330,7 +438,7 @@ def apply_backspace(
         return KeystrokeOutcome("NO_OP", replace(state, armed_character=None))
     prefix = state.correct_prefix_len
     if prefix is None and passage is not None:
-        prefix = correct_prefix_length(state.typed_buffer, passage)
+        prefix = correct_prefix_length(state.typed_buffer, passage, shifted)
     if prefix is not None and prefix >= len(state.typed_buffer):
         prefix -= 1  # the removed entry was inside the Correct_Prefix
     return KeystrokeOutcome(
@@ -390,6 +498,10 @@ class ActiveEffectsView:
 
     double_tap_active: bool = False
     phantom_fingers_active: bool = False
+    sudden_shift_active: bool = False
+    backspace_ban_active: bool = False
+    adrenaline_active: bool = False
+    blood_tax_active: bool = False
 
 
 @dataclass(frozen=True)
@@ -402,6 +514,7 @@ class KeystrokeAck:
     armed_character: Optional[str]
     last_consumed_sequence: int
     digest: Optional[str] = None
+    removed_count: int = 0  # BLOOD_TAX: entries removed by this Keystroke (Req 45.46)
 
     def to_payload(
         self, include_buffer: bool = True, compact: bool = False
@@ -414,6 +527,8 @@ class KeystrokeAck:
             "armed_character": self.armed_character,
             "last_consumed_sequence": self.last_consumed_sequence,
         }
+        if self.removed_count:
+            p["removed_count"] = self.removed_count
         if compact:
             p.update(compact_buffer_fields(self.typed_buffer, self.digest))
         elif include_buffer:
@@ -460,6 +575,8 @@ class PipelineResult:
     result: "KeystrokeAck | KeystrokeRejection"
     state: PlayerTypingState
     bucket: TokenBucketState
+    # Shifted_Positions after this Keystroke (trimmed once SUDDEN_SHIFT has ended).
+    shifted_positions: frozenset = NO_SHIFT
 
 
 def encode_buffer(buffer: tuple[TypedEntry, ...]) -> list[dict[str, Any]]:
@@ -498,6 +615,7 @@ def process_keystroke(
     rate_per_sec: float,
     capacity: float,
     room_queue_sequence: int = 0,
+    shifted_positions: frozenset = NO_SHIFT,
 ) -> PipelineResult:
     """Pure keystroke pipeline S1-S11 (Req 36.1). No I/O, no clock reads.
 
@@ -521,7 +639,7 @@ def process_keystroke(
             digest=digest_of_state(st) if with_buf else None,
             **extra,
         )
-        return PipelineResult(rej, st, bucket)
+        return PipelineResult(rej, st, bucket, shifted_positions)
 
     # S1: membership (no sequence consumed)
     if not match_status.is_member:
@@ -560,6 +678,7 @@ def process_keystroke(
         last_consumed_sequence=event.sequence_number,
         seen_event_ids=state.seen_event_ids,
     )
+    shifted_out = shifted_positions
 
     def finalize(
         st: PlayerTypingState,
@@ -577,7 +696,9 @@ def process_keystroke(
         if not isinstance(outcomes, dict):
             outcomes = dict(outcomes)
         outcomes[event.event_id] = payload
-        return PipelineResult(res, replace(st, event_outcomes=outcomes), new_bucket)
+        return PipelineResult(
+            res, replace(st, event_outcomes=outcomes), new_bucket, shifted_out
+        )
 
     def rejected_after_consume(reason: RejectionReason, nb: TokenBucketState):
         nonlocal consumed
@@ -609,22 +730,50 @@ def process_keystroke(
     from app.domain import power_engine
 
     fx = power_engine.input_effects_view(effects, now_monotonic)
+    shifted = shifted_positions
+    if shifted and not fx.sudden_shift_active:  # Req 45.30: ended, drop untyped positions
+        shifted = power_engine.shifted_after_end(shifted, len(consumed.typed_buffer))
     consumed = power_engine.sync_effect_transitions(
         consumed, fx.double_tap_active, fx.phantom_fingers_active
     )
-    prefix_before = resolve_prefix(consumed, passage)
+    prefix_before = resolve_prefix(consumed, passage, shifted)
     if consumed.correct_prefix_len is None:
         consumed = replace(consumed, correct_prefix_len=prefix_before)
 
-    # S7: Backspace
+    # S7: Backspace. A banned Backspace is a full NO_OP (Req 45.19, 45.27).
+    removed = 0
     if event.key == BACKSPACE_KEY:
-        outcome = apply_backspace(consumed, passage)
+        if fx.backspace_ban_active:
+            outcome = KeystrokeOutcome("NO_OP", consumed)
+        else:
+            outcome = apply_backspace(consumed, passage, shifted)
     else:
+        # S10: ADRENALINE_RUSH correction before DT/PF dispatch (Req 45.21, 45.36).
+        key = event.key
+        if fx.adrenaline_active and not fx.phantom_fingers_active:
+            pos = len(consumed.typed_buffer)
+            if pos < len(passage):
+                key = apply_adrenaline_correction(
+                    key, expected_char(passage, pos, shifted), True
+                )
         # S8 (DT pairing) / S9 (PF placeholder) / S10 (normal): exactly four
         # code paths, selected in power_engine.apply_printable.
-        outcome = power_engine.apply_printable(consumed, passage, event.key, fx)
+        outcome = power_engine.apply_printable(consumed, passage, key, fx, shifted)
+        # S11: BLOOD_TAX truncation after a Typo (a counted incorrect Keystroke).
+        if fx.blood_tax_active:
+            before, after = consumed, outcome.new_state
+            if (
+                after.counted_total > before.counted_total
+                and after.counted_correct == before.counted_correct
+            ):
+                trunc, removed = apply_blood_tax_truncation(after)
+                if removed:
+                    outcome = KeystrokeOutcome("APPLIED", trunc)
     # S11: acknowledgement
     new_state = outcome.new_state
+    if shifted and not fx.sudden_shift_active:  # kept positions only below the buffer length
+        shifted = power_engine.shifted_after_end(shifted, len(new_state.typed_buffer))
+    shifted_out = shifted
     if (new_state.correct_prefix_len or 0) > prefix_before:
         new_state = replace(
             new_state,
@@ -637,9 +786,10 @@ def process_keystroke(
         event.sequence_number,
         outcome.outcome,
         new_state.typed_buffer,
-        resolve_prefix(new_state, passage),
+        resolve_prefix(new_state, passage, shifted),
         new_state.armed_character,
         new_state.last_consumed_sequence,
         digest_of_state(new_state),
+        removed,
     )
     return finalize(new_state, ack, new_bucket)

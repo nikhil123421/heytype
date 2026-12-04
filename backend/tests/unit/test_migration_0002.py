@@ -43,12 +43,25 @@ def test_app_config_matches_game_config_defaults() -> None:
     keys = [k for k, _ in rows]
     assert len(keys) == len(set(keys))
     assert keys
+    # 0002 seeds the legacy four-Power roster (FLIP_CURSE/FOG_OF_FEAR at 50 Coins, DOUBLE_TAP at
+    # 50 Coins/7 s). Migration 0007 (Req 45.42) supersedes those values; this test checks 0002
+    # against its own legacy values and every other key against GameConfig.
+    legacy_powers = {
+        "FLIP_CURSE": (50, 5), "DOUBLE_TAP_CURSE": (50, 7),
+        "FOG_OF_FEAR": (50, 5), "PHANTOM_FINGERS": (50, 5),
+    }
+    legacy = {}
+    for p, (price, dur) in legacy_powers.items():
+        legacy[f"price.{p}"], legacy[f"duration.{p}"] = price, dur
     for k, v in rows:
         if k in LEGACY_IGNORED_KEYS:  # superseded first-to-finish keys (Req 43.14)
             continue
+        if k in legacy:
+            assert v == legacy[k], k
+            continue
         assert k in defaults, k
         assert v == defaults[k], k
-    for p in ("FLIP_CURSE", "DOUBLE_TAP_CURSE", "FOG_OF_FEAR", "PHANTOM_FINGERS"):
+    for p in legacy_powers:
         assert f"price.{p}" in keys
     for k in ("reward.starting_balance", "reward.participation", "reward.win", "reward.accuracy_bonus"):
         assert k in keys

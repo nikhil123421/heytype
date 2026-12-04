@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 
 import pytest
 
-from app.config import GameConfig
+from app.config import POWERS, GameConfig
 from app.repositories import inventory_repo, matches_repo, players_repo, rewards_repo
 from app.services import economy_service as es
 from app.services.economy_service import (
@@ -102,7 +102,7 @@ def store(monkeypatch):
         return {i: s.balances[i] for i in ids if i in s.balances}
 
     async def get_inventory(conn, pid):
-        return {"FLIP_CURSE": 2, "DOUBLE_TAP_CURSE": 0, "FOG_OF_FEAR": 0, "PHANTOM_FINGERS": 1}
+        return {**{p: 0 for p in POWERS}, "MIRROR_CURSE": 2, "PHANTOM_FINGERS": 1}
 
     monkeypatch.setattr(matches_repo, "persist_closed_match", persist)
     monkeypatch.setattr(matches_repo, "list_unpaid_match_ids", list_unpaid)
@@ -210,10 +210,14 @@ async def test_shop_contents(store):
     pid = uuid4()
     store.balances[pid] = 120
     view = await make_service().get_shop(pid)
-    assert view.coin_balance == 120 and view.inventory["FLIP_CURSE"] == 2
+    assert view.coin_balance == 120 and view.inventory["MIRROR_CURSE"] == 2
     assert [i.power for i in view.items] == list(CFG.price_table)
-    flip = view.items[0]
-    assert flip.price == 50 and flip.duration_seconds == 5 and flip.description
+    first = view.items[0]
+    assert first.power == "PHANTOM_FINGERS" and first.category == "Disruption"
+    assert first.price == 50 and first.duration_seconds == 5 and first.description
+    by_power = {i.power: i for i in view.items}
+    assert by_power["EXORCISM"].duration_seconds == 0 and by_power["EXORCISM"].price == 75
+    assert by_power["BLOOD_TAX"].category == "Punisher"
     with pytest.raises(EconomyError) as e:
         await make_service().get_shop(uuid4())
     assert e.value.code == "player_not_found"
