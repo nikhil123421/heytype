@@ -51,7 +51,7 @@ describe('App', () => {
   it('without a token shows landing, then username entry', async () => {
     const fetchMock = stubMe(401);
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /tune in/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /take a seat/i }));
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(socketMock.connect).not.toHaveBeenCalled();
@@ -72,7 +72,7 @@ describe('App', () => {
     setToken('bad-token');
     stubMe(401);
     render(<App />);
-    const begin = await screen.findByRole('button', { name: /tune in/i });
+    const begin = await screen.findByRole('button', { name: /take a seat/i });
     expect(getToken()).toBeNull();
     fireEvent.click(begin);
     expect(screen.getByLabelText('Username')).toBeInTheDocument();
@@ -98,13 +98,13 @@ describe('App', () => {
 
     const base = { room_code: 'ABCDEF', members, current_match_id: null };
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'LOBBY' }));
-    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ready the keys/i })).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
     expect(screen.getByRole('heading', { name: /arena/i })).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'FINISHED', current_match_id: 'm1' }));
-    expect(screen.getByRole('heading', { name: /transmission archived/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /page closed/i })).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomLost({ room_code: 'ABCDEF', coin_balance: 90, inventory: {} }));
     await waitFor(() => expect(screen.getByRole('button', { name: /create private room/i })).toBeInTheDocument());
@@ -117,7 +117,7 @@ describe('App', () => {
     fireEvent.click(await screen.findByRole('button', { name: /forget me/i }));
     expect(socketMock.disconnect).toHaveBeenCalled();
     expect(getToken()).toBeNull();
-    expect(screen.getByRole('button', { name: /tune in/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /take a seat/i })).toBeInTheDocument();
   });
 
   describe('matchmaking screens', () => {
@@ -130,7 +130,7 @@ describe('App', () => {
 
     it('FIND MATCH shows the searching screen with elapsed time, and Cancel returns to the landing', async () => {
       fireEvent.click(await ready());
-      expect(await screen.findByRole('heading', { name: 'SUMMONING AN OPPONENT' })).toBeInTheDocument();
+      expect(await screen.findByRole('heading', { name: 'THE MACHINE IS LISTENING' })).toBeInTheDocument();
       expect(socketMock.emitAck).toHaveBeenCalledWith('find_match', {});
       expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:03');
 
@@ -150,13 +150,13 @@ describe('App', () => {
           server_time_ms: Date.now(),
         });
       });
-      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'TWO SEATS, ONE PAGE' })).toBeInTheDocument();
       expect(screen.getByTestId('opponent-username')).toHaveTextContent('Bob_2');
 
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('button', { name: 'ARMORY' }));
       expect(screen.getByRole('heading', { name: /armory/i })).toBeInTheDocument();
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Primary' })).getByRole('button', { name: 'PLAY' }));
-      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'TWO SEATS, ONE PAGE' })).toBeInTheDocument();
 
       act(() => {
         useAppStore.getState().applyRoomState({
@@ -166,7 +166,7 @@ describe('App', () => {
           current_match_id: null,
         });
       });
-      expect(screen.getByRole('heading', { name: 'THE ROOM IS FULL' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'TWO SEATS, ONE PAGE' })).toBeInTheDocument();
       act(() => {
         useAppStore.getState().applyMatchCountdown({
           match_id: 'm1',

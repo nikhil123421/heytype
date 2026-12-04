@@ -68,7 +68,7 @@ describe('StatisticsPage', () => {
     statsMock.mockResolvedValue({ ...stats, matches_played: 0 });
     matchesMock.mockResolvedValue({ matches: [] });
     render(<StatisticsPage />);
-    expect(await screen.findByText(/dead air/i)).toBeInTheDocument();
+    expect(await screen.findByText(/blank page/i)).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
   });
 

@@ -1,5 +1,5 @@
 /**
- * Real-browser check of the Archive "case files" and the Profile "missing person" poster
+ * Real-browser check of the Archive and the Profile typist poster
  * (task 31.1; Req 43.18, 44.23, 44.24, 44.13, 44.28).
  *
  * A new player sees the themed empty archive, the profile poster and the sign-out confirmation.
@@ -33,7 +33,7 @@ async function capture(page: Page, name: string): Promise<void> {
 test.describe('archive and profile in a real browser', () => {
   test.setTimeout(120_000);
 
-  test('new player: empty archive, missing-person poster, sign-out confirmation', async ({ page, thirdParty }) => {
+  test('new player: empty archive, typist poster, sign-out confirmation', async ({ page, thirdParty }) => {
     mkdirSync(SCREENSHOT_DIR, { recursive: true });
     const pageErrors: string[] = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -46,14 +46,14 @@ test.describe('archive and profile in a real browser', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'ARCHIVE' })).toBeVisible();
     await expect(page.getByLabel('Lifetime statistics')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('archive-empty')).toBeVisible();
-    await expect(page.getByText('DEAD AIR')).toBeVisible();
+    await expect(page.getByText('RIBBON SNAPPED')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Match history' })).toHaveCount(0);
     await expect(page.getByTestId('wpm-trend')).toHaveCount(0);
     await capture(page, 'archive-empty');
 
     // Profile: the poster shows the real Username and balance, and the four Inventory rows.
     await page.getByRole('button', { name: 'PROFILE', exact: true }).click();
-    await expect(page.getByTestId('missing-poster')).toBeVisible();
+    await expect(page.getByTestId('typist-poster')).toBeVisible();
     await expect(page.getByTestId('profile-username')).toHaveText(username);
     await expect(page.getByTestId('profile-balance')).toHaveText(/^\d+$/);
     for (const power of ['FLIP_CURSE', 'DOUBLE_TAP_CURSE', 'FOG_OF_FEAR', 'PHANTOM_FINGERS']) {
@@ -80,7 +80,7 @@ test.describe('archive and profile in a real browser', () => {
     expect(thirdParty.external, 'third-party requests').toEqual([]);
   });
 
-  test('archive after a played match lists the case file', async ({ browser, baseURL }) => {
+  test('archive after a played match lists the race', async ({ browser, baseURL }) => {
     test.setTimeout(300_000);
     const logA = new ThirdPartyLog();
     const logB = new ThirdPartyLog();
@@ -98,8 +98,8 @@ test.describe('archive and profile in a real browser', () => {
       await startPrivateMatch(a, b);
       await expect(a.getByTestId('countdown')).toBeHidden({ timeout: 15_000 });
       await typeSome(a, 40);
-      await expect(a.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 150_000 });
-      await a.getByRole('button', { name: 'Return to station' }).click();
+      await expect(a.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 150_000 });
+      await a.getByRole('button', { name: 'Back to start' }).click();
       await a.getByRole('button', { name: 'ARCHIVE', exact: true }).click();
       await expect(a.getByRole('table', { name: 'Match history' })).toBeVisible({ timeout: 20_000 });
       await expect(a.getByTestId('case-file')).toHaveCount(1);

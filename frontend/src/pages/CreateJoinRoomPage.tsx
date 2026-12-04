@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
-import { getErrorCopy } from '../components/common/errorCopy';
+import InkBleed from '../components/kit/InkBleed';
+import { createJoin as t, fmt, getErrorCopy } from '../copy';
 import { getSocketClient } from '../realtime/socket';
 import { useNavStore } from '../state/nav';
 import type { ErrAck } from '../types/domain';
@@ -15,12 +16,12 @@ export function isValidRoomCode(code: string): boolean {
 export function roomErrorMessage(err: Pick<ErrAck, 'error_code' | 'room_code'>): string {
   const c = getErrorCopy(err.error_code);
   if (err.error_code === 'already_in_room' && err.room_code) {
-    return `You already haunt room ${err.room_code}. ${c.action}`;
+    return fmt(t.alreadyIn, { code: err.room_code, action: c.action });
   }
   return `${c.title} ${c.action}`;
 }
 
-/** TUNE IN: create a private room or join one by code. */
+/** Private room: create a room or join one by code. */
 export default function CreateJoinRoomPage() {
   const go = useNavStore((s) => s.go);
   const [code, setCode] = useState('');
@@ -38,7 +39,7 @@ export default function CreateJoinRoomPage() {
       const ack = await getSocketClient().createRoom();
       if (!ack.ok) setCreateError(roomErrorMessage(ack));
     } catch {
-      setCreateError('The connection faltered. Try again.');
+      setCreateError(t.connection);
     } finally {
       setBusy(false);
     }
@@ -48,7 +49,7 @@ export default function CreateJoinRoomPage() {
     ev.preventDefault();
     if (busy) return;
     if (!isValidRoomCode(code)) {
-      setJoinError('A room code has 6 characters: letters and digits, never 0, O, 1, I or L.');
+      setJoinError(t.badCode);
       return;
     }
     setBusy(true);
@@ -57,7 +58,7 @@ export default function CreateJoinRoomPage() {
       const ack = await getSocketClient().joinRoom(code);
       if (!ack.ok) setJoinError(roomErrorMessage(ack));
     } catch {
-      setJoinError('The connection faltered. Try again.');
+      setJoinError(t.connection);
     } finally {
       setBusy(false);
     }
@@ -69,14 +70,14 @@ export default function CreateJoinRoomPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-8 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
-        <p className="font-mono text-xs uppercase tracking-widest text-ash">Private frequencies</p>
-        <h1 className="text-4xl font-semibold tracking-wide text-bone">TUNE IN</h1>
-        <p className="text-sm text-ash">Create or join a room</p>
+        <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
+        <InkBleed as="h1" className="text-4xl font-semibold tracking-wide text-bone">{t.heading}</InkBleed>
+        <p className="text-sm text-ash">{t.lede}</p>
       </header>
 
-      <section aria-label="Create a room" className="flex w-full max-w-sm flex-col items-center gap-2">
+      <section aria-label={t.createRegion} className="flex w-full max-w-sm flex-col items-center gap-2">
         <button type="button" className={button} disabled={busy} onClick={create}>
-          Create a room
+          {t.create}
         </button>
         {createError && (
           <p role="alert" className="text-center text-sm text-danger">
@@ -87,7 +88,7 @@ export default function CreateJoinRoomPage() {
 
       <form onSubmit={join} noValidate className="flex w-full max-w-sm flex-col gap-3">
         <label htmlFor={inputId} className="text-bone">
-          Room code
+          {t.roomCode}
         </label>
         <input
           id={inputId}
@@ -107,7 +108,7 @@ export default function CreateJoinRoomPage() {
           </p>
         )}
         <button type="submit" className={button} disabled={busy}>
-          Join a room
+          {t.join}
         </button>
       </form>
 
@@ -116,7 +117,7 @@ export default function CreateJoinRoomPage() {
         className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         onClick={() => go('landing')}
       >
-        Back
+        {t.back}
       </button>
     </main>
   );

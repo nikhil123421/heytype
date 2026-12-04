@@ -164,7 +164,7 @@ describe('MatchResultsPage', () => {
     leaveMock.mockResolvedValue({ ok: true });
     render(<MatchResultsPage />);
     expect(screen.queryByRole('button', { name: 'Find new match' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Return to station' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to start' }));
     await waitFor(() => expect(leaveMock).toHaveBeenCalledTimes(1));
     expect(findMatchMock).not.toHaveBeenCalled();
   });
@@ -173,7 +173,7 @@ describe('MatchResultsPage', () => {
     seed(base);
     leaveMock.mockResolvedValue({ ok: false, error_code: 'x', message: 'Stuck.' });
     render(<MatchResultsPage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Return to station' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to start' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Stuck.');
   });
 
@@ -195,21 +195,21 @@ describe('MatchResultsPage', () => {
     expect(order).toEqual(['leave', 'find']);
   });
 
-  it('renders the winner card with a SURVIVOR stamp, static under reduced motion', () => {
+  it('renders the winner card with a WINNER stamp, static under reduced motion', () => {
     reducedMock.mockReturnValue(true);
     seed(base);
     render(<MatchResultsPage />);
     const card = screen.getByTestId('winner-announcement');
     expect(card).toHaveAttribute('data-motion', 'static');
     expect(within(card).getByTestId('illustration-card')).toBeInTheDocument();
-    expect(within(card).getByTestId('stamp')).toHaveTextContent('SURVIVOR');
-    expect(screen.getByTestId('own-verdict')).toHaveTextContent(/held the line/);
+    expect(within(card).getByTestId('stamp')).toHaveTextContent('WINNER');
+    expect(screen.getByTestId('own-verdict')).toHaveTextContent(/ribbon ran out/);
   });
 
-  it('shows no SURVIVOR stamp when there is no winner', () => {
+  it('shows no WINNER stamp when there is no winner', () => {
     seed({ ...base, winner_id: null });
     render(<MatchResultsPage />);
     expect(screen.queryByTestId('stamp')).toBeNull();
-    expect(screen.getByTestId('no-winner')).toHaveTextContent(/no survivor/i);
+    expect(screen.getByTestId('no-winner')).toHaveTextContent(/no one finished/i);
   });
 });

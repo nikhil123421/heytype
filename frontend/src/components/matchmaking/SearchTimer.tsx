@@ -7,6 +7,7 @@
  * independent of the measured clock offset. Recomputed once per second.
  */
 import { useEffect, useState } from 'react';
+import { fmt, searching as t } from '../../copy';
 import { searchElapsedMs, useAppStore } from '../../state/store';
 
 export function formatElapsed(ms: number): string {
@@ -34,11 +35,11 @@ export default function SearchTimer() {
 
   return (
     <div className="flex flex-col items-center gap-1">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Waiting</p>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.timerLabel}</p>
       <p
         data-testid="search-elapsed"
         className="font-mono text-4xl font-medium tabular-nums text-bone"
-        aria-label={`Searching for ${formatElapsed(elapsed)}`}
+        aria-label={fmt(t.timerAria, { time: formatElapsed(elapsed) })}
       >
         {formatElapsed(elapsed)}
       </p>

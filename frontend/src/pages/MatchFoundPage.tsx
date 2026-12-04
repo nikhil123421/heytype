@@ -1,7 +1,8 @@
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { RedThread } from '../components/kit';
+import { InkBleed, RedThread } from '../components/kit';
 import OpponentCard from '../components/matchmaking/OpponentCard';
+import { matchFound as t } from '../copy';
 import { useMotionPresets } from '../hooks/useMotionPresets';
 import { useAppStore } from '../state/store';
 
@@ -38,8 +39,8 @@ export default function MatchFoundPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-4xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Match found</p>
-      <h1 className="font-display text-4xl tracking-wide text-bone sm:text-5xl">THE ROOM IS FULL</h1>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
+      <InkBleed as="h1" className="font-display text-4xl tracking-wide text-bone sm:text-5xl">{t.heading}</InkBleed>
 
       <motion.div
         className="flex w-full items-center gap-2"
@@ -47,7 +48,7 @@ export default function MatchFoundPage() {
         initial="hidden"
         animate="visible"
       >
-        <OpponentCard role="you" username={username ?? 'You'} />
+        <OpponentCard role="you" username={username ?? t.you} />
         <div className="relative flex w-24 shrink-0 items-center justify-center" data-testid="vs-slash">
           <RedThread
             points={[
@@ -59,7 +60,7 @@ export default function MatchFoundPage() {
             pins={false}
             className="absolute inset-0 h-full"
           />
-          <span className="relative bg-ink px-2 font-display text-4xl text-bone">VS</span>
+          <span className="relative bg-ink px-2 font-display text-4xl text-bone">{t.vs}</span>
         </div>
         <OpponentCard role="opponent" username={found.opponentUsername} />
       </motion.div>
@@ -67,13 +68,13 @@ export default function MatchFoundPage() {
       <p role="status" data-testid="start-indicator" className="font-mono text-lg text-bone">
         {remaining > 0 ? (
           <>
-            Race begins in <span className="tabular-nums">{remaining}</span>
+            {t.startsIn} <span className="tabular-nums">{remaining}</span>
           </>
         ) : (
-          'Opening the door'
+          t.starting
         )}
       </p>
-      <p className="text-xs text-ash">No Ready step. The countdown starts on its own.</p>
+      <p className="text-xs text-ash">{t.note}</p>
     </main>
   );
 }

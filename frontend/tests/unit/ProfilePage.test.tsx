@@ -50,7 +50,7 @@ describe('ProfilePage', () => {
   it('shows a themed error with retry when loading fails', async () => {
     getInventoryMock.mockRejectedValueOnce(new ApiError(500, 'server_error', 'boom'));
     render(<ProfilePage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(/static/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/i);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(screen.getByTestId('charges-MIRROR_CURSE')).toHaveTextContent('3'));
     expect(screen.queryByRole('alert')).toBeNull();

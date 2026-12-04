@@ -6,7 +6,7 @@
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useAppStore } from '../../state/store';
 import { getMotion } from '../../theme/motion';
-import { getErrorCopy } from './errorCopy';
+import { connection, getErrorCopy } from '../../copy';
 
 const NOTICE_CODES = new Set(['room_lost', 'removed_from_room']);
 
@@ -48,15 +48,15 @@ export default function ConnectionNotice() {
       {detail && <p className="text-sm text-ash">{detail}</p>}
       <p className="text-sm text-ash">{action}</p>
       <p className="mt-2 text-sm">
-        Your Coins and Inventory are kept. You hold{' '}
-        <span className="font-mono tabular-nums text-accent">{coinBalance}</span> coins.
+        {connection.kept}{' '}
+        <span className="font-mono tabular-nums text-accent">{coinBalance}</span> {connection.coinsSuffix}
       </p>
       <button
         type="button"
         className="mt-2 text-sm text-ash underline focus:outline-none focus:ring-2 focus:ring-accent"
         onClick={dismiss}
       >
-        Dismiss
+        {connection.dismiss}
       </button>
     </div>
   );

@@ -1,16 +1,17 @@
 import type { MatchResultRow } from '../../types/domain';
+import { results as t } from '../../copy';
 import { formatChars, formatPercent, formatWpm } from './format';
 
 /** Small marker shown when the hourly Reward_Cap truncated a player's rewards (Req 31.13). */
 export function CappedMarker() {
   return (
     <abbr
-      title="hourly reward cap reached"
-      aria-label="hourly reward cap reached"
+      title={t.cappedTitle}
+      aria-label={t.cappedTitle}
       data-testid="capped-marker"
       className="ml-2 cursor-help font-mono text-xs uppercase tracking-widest text-amber no-underline"
     >
-      CAPPED
+      {t.capped}
     </abbr>
   );
 }
@@ -37,16 +38,16 @@ export default function ResultsTable({
   return (
     <table
       className="w-full border-collapse text-left font-mono tabular-nums"
-      aria-label="Match results"
+      aria-label={t.tableLabel}
     >
       <thead>
         <tr className="border-b border-maroon text-ash">
-          <th scope="col" className={head}>Rank</th>
-          <th scope="col" className={head}>Player</th>
-          <th scope="col" className={head} title="Net WPM">WPM</th>
-          <th scope="col" className={head}>Accuracy</th>
-          <th scope="col" className={head}>Chars</th>
-          <th scope="col" className={head}>Coins</th>
+          <th scope="col" className={head}>{t.columns.rank}</th>
+          <th scope="col" className={head}>{t.columns.player}</th>
+          <th scope="col" className={head} title="Net WPM">{t.columns.wpm}</th>
+          <th scope="col" className={head}>{t.columns.accuracy}</th>
+          <th scope="col" className={head}>{t.columns.chars}</th>
+          <th scope="col" className={head}>{t.columns.coins}</th>
         </tr>
       </thead>
       <tbody>
@@ -55,7 +56,7 @@ export default function ResultsTable({
           const isOwn = r.player_id === ownPlayerId;
           const dnf = r.result === 'DNF';
           const coins = r.coins_granted ?? coinOverrides[r.player_id] ?? null;
-          const name = usernames[r.player_id] ?? 'Unknown soul';
+          const name = usernames[r.player_id] ?? t.unknownTypist;
           return (
             <tr
               key={r.player_id}
@@ -71,14 +72,14 @@ export default function ResultsTable({
               <td className="p-2 font-mono">{r.rank}</td>
               <td className="p-2 font-sans">
                 {name}
-                {isWinner && <span className="sr-only"> (survivor)</span>}
+                {isWinner && <span className="sr-only">{t.winnerSr}</span>}
                 {dnf && (
                   <span
                     data-testid="dnf-marker"
-                    title="Did not finish: left or lost connection"
+                    title={t.dnfTitle}
                     className="ml-2 font-mono text-xs uppercase tracking-widest text-blood-text"
                   >
-                    DNF
+                    {t.dnf}
                   </span>
                 )}
               </td>
@@ -87,7 +88,7 @@ export default function ResultsTable({
               <td className="p-2 font-mono">{formatChars(r.correct_chars)}</td>
               <td className="p-2 font-mono">
                 {coins === null ? (
-                  <span className="uppercase tracking-wide text-amber">counting coins…</span>
+                  <span className="uppercase tracking-wide text-amber">{t.countingCoins}</span>
                 ) : (
                   <>
                     {coins}

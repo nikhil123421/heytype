@@ -43,11 +43,24 @@ const TONE: Record<Power, string> = {
 
 interface Cue {
   id: number;
-  kind: 'start' | 'expire';
+  /** `event` cues report a one-off result: a Ward block, a cleanse or a Blood Tax removal. */
+  kind: 'start' | 'expire' | 'event';
   power: Power;
-  role: 'target' | 'caster';
+  role: 'target' | 'caster' | 'self';
   text: string;
 }
+
+/** Cue texts of Req 45.39 for one-off results. */
+export const CUE_CURSE_BLOCKED = 'Curse blocked';
+export const CUE_BLOCKED_BY_WARD = 'Blocked by a ward';
+export const CUE_CLEANSED = 'Cleansed';
+export const bloodTaxText = (n: number) => `Blood tax: ${n} removed`;
+
+/** Self_Powers have no afflicted target: the cue names the state they grant. */
+const SELF_TEXT: Partial<Record<Power, { start: string; expire: string }>> = {
+  IRON_WILL: { start: 'Ward up', expire: 'Ward fades' },
+  ADRENALINE_RUSH: { start: 'Adrenaline', expire: 'Adrenaline fades' },
+};
 
 const keyOf = (e: EffectView) => `${e.power}:${e.caster_id}:${e.target_id}`;
 
@@ -55,22 +68,60 @@ export default function PowerCue() {
   const effects = useAppStore((s) => s.match.effects);
   const myId = useAppStore((s) => s.session.playerId);
   const members = useAppStore((s) => s.room.members);
+  const lastBlocked = useAppStore((s) => s.match.lastBlocked);
+  const lastCleansed = useAppStore((s) => s.match.lastCleansed);
+  const lastRemoval = useAppStore((s) => s.match.lastRemoval);
   const reduced = useReducedMotion();
   const [cues, setCues] = useState<Cue[]>([]);
   const prev = useRef<Map<string, EffectView>>(new Map(effects.map((e) => [keyOf(e), e])));
+  const seen = useRef({ blocked: lastBlocked, cleansed: lastCleansed, removalId: lastRemoval?.id ?? 0 });
   const nextId = useRef(1);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  const show = (fresh: Cue[]) => {
+    if (fresh.length === 0) return;
+    setCues((c) => [...c, ...fresh]);
+    for (const cue of fresh) {
+      timers.current.push(setTimeout(() => setCues((c) => c.filter((x) => x.id !== cue.id)), CUE_DISPLAY_MS));
+    }
+  };
+
+  // One-off results. Each fires once per store change (a Blood Tax removal per `lastRemoval.id`).
+  useEffect(() => {
+    const fresh: Cue[] = [];
+    const add = (power: Power, role: Cue['role'], text: string) =>
+      fresh.push({ id: nextId.current++, kind: 'event', power, role, text });
+    if (lastBlocked !== seen.current.blocked) {
+      seen.current.blocked = lastBlocked;
+      if (lastBlocked?.target_id === myId) add('IRON_WILL', 'target', CUE_CURSE_BLOCKED);
+      else if (lastBlocked?.caster_id === myId) add(lastBlocked.power, 'caster', CUE_BLOCKED_BY_WARD);
+    }
+    if (lastCleansed !== seen.current.cleansed) {
+      seen.current.cleansed = lastCleansed;
+      if (lastCleansed) add('EXORCISM', 'self', CUE_CLEANSED);
+    }
+    if (lastRemoval && lastRemoval.id !== seen.current.removalId) {
+      seen.current.removalId = lastRemoval.id;
+      add('BLOOD_TAX', 'target', bloodTaxText(lastRemoval.count));
+    }
+    show(fresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastBlocked, lastCleansed, lastRemoval, myId]);
 
   useEffect(() => {
     const name = (id: string) => members.find((m) => m.player_id === id)?.username ?? 'an opponent';
     const current = new Map(effects.map((e) => [keyOf(e), e]));
     const fresh: Cue[] = [];
-    const make = (e: EffectView, kind: Cue['kind']) => {
-      const role = e.target_id === myId ? 'target' : e.caster_id === myId ? 'caster' : null;
+    const make = (e: EffectView, kind: 'start' | 'expire') => {
+      const self = e.target_id === myId && e.caster_id === myId;
+      const role = self ? 'self' : e.target_id === myId ? 'target' : e.caster_id === myId ? 'caster' : null;
       if (!role) return;
       const p = POWER_NAMES[e.power];
+      const selfText = SELF_TEXT[e.power];
       const text =
-        role === 'target'
+        role === 'self'
+          ? (selfText?.[kind] ?? (kind === 'start' ? `${p} begins.` : `${p} fades.`))
+          : role === 'target'
           ? kind === 'start'
             ? `${p} afflicts you!`
             : `${p} lifts from you.`
@@ -86,13 +137,8 @@ export default function PowerCue() {
       if (!current.has(k)) make(e, 'expire');
     });
     prev.current = current;
-    if (fresh.length === 0) return;
-    setCues((c) => [...c, ...fresh]);
-    for (const cue of fresh) {
-      timers.current.push(
-        setTimeout(() => setCues((c) => c.filter((x) => x.id !== cue.id)), CUE_DISPLAY_MS),
-      );
-    }
+    show(fresh);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effects, myId, members]);
 
   useEffect(
@@ -105,7 +151,7 @@ export default function PowerCue() {
   return (
     <div role="status" aria-live="polite" data-testid="power-cues" className="flex h-10 items-center justify-center gap-2 overflow-hidden">
       {cues.map((c) => {
-        const token = getMotion(c.kind === 'start' ? START_MOTION[c.power] : 'fade', reduced);
+        const token = getMotion(c.kind === 'expire' ? 'fade' : START_MOTION[c.power], reduced);
         const animated = token.animation !== 'none';
         return (
           <div

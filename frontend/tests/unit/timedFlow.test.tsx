@@ -316,7 +316,7 @@ describe('timed match flow (real App, fake socket)', () => {
     await push('match_results', results(null));
     await push('room_state', roomState('FINISHED', 'm1'));
 
-    expect(screen.getByRole('heading', { name: /transmission archived/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /page closed/i })).toBeInTheDocument();
     expect(screen.getByTestId('match-duration')).toHaveTextContent('120 s');
     const row1 = screen.getByTestId('result-row-p1');
     expect(row1).toHaveTextContent('61.2');

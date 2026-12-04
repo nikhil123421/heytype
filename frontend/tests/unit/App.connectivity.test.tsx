@@ -66,7 +66,7 @@ describe('App connectivity UX', () => {
     await inRoom();
     act(() => useAppStore.getState().applyRoomLost({ room_code: 'ABCDEF', coin_balance: 90, inventory: {} }));
     const notice = await screen.findByTestId('connection-notice');
-    expect(notice).toHaveTextContent(/swallowed/i);
+    expect(notice).toHaveTextContent(/room is gone/i);
     expect(notice).toHaveTextContent('90');
     expect(screen.getByRole('button', { name: /create private room/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /dismiss/i }));
@@ -84,7 +84,7 @@ describe('App connectivity UX', () => {
       }),
     );
     const notice = await screen.findByTestId('connection-notice');
-    expect(notice).toHaveTextContent(/dragged out/i);
+    expect(notice).toHaveTextContent(/pulled out/i);
     expect(notice).toHaveTextContent('120');
   });
 });

@@ -21,17 +21,17 @@ import {
 
 async function register(page: Page, username: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'TUNE IN' }).click();
+  await page.getByRole('button', { name: 'TAKE A SEAT' }).click();
   await page.getByLabel('Username').fill(username);
-  await page.getByRole('button', { name: 'Enter the crypt' }).click();
+  await page.getByRole('button', { name: 'Ink my name' }).click();
   // Registration writes to the database; allow for a slow round trip.
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
   // FIND MATCH needs the realtime channel; clicking before it connects is rejected locally.
-  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL DETECTED', { timeout: 15_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('RIBBON LOADED', { timeout: 15_000 });
 }
 
-const SEARCHING = 'SUMMONING AN OPPONENT';
-const FOUND = 'THE ROOM IS FULL';
+const SEARCHING = 'THE MACHINE IS LISTENING';
+const FOUND = 'TWO SEATS, ONE PAGE';
 
 test.describe('matchmaking in a real browser', () => {
   test.setTimeout(120_000);
@@ -69,7 +69,7 @@ test.describe('matchmaking in a real browser', () => {
     await ctx.close();
   });
 
-  test('two players: match found with two photo cards, then the Countdown on its own', async ({ browser, baseURL }) => {
+  test('two players: match found with two illustration cards, then the Countdown on its own', async ({ browser, baseURL }) => {
     const logA = new ThirdPartyLog();
     const logB = new ThirdPartyLog();
     const ctxA = await browser.newContext({ baseURL: baseURL!, viewport: { width: 1280, height: 800 } });

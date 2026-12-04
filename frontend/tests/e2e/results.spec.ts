@@ -1,5 +1,5 @@
 /**
- * Real-browser check of the results screen "case closed" (task 29.1; Req 44.22, 43.23, 44.28).
+ * Real-browser check of the results screen (task 29.1; Req 44.22, 43.23, 44.28).
  *
  * Two real browser contexts play a private-room Match. Only A types, so A has a score above 0 and is
  * the Winner. Both result screens are screenshotted at 1280x800 and 1024x768, checked for contrast and
@@ -15,7 +15,7 @@ import {
 } from './helpers';
 import { registerPlayer, startPrivateMatch, typeSome } from './flows';
 
-test('results with a Winner: SURVIVOR card, evidence table, actions', async ({ browser, baseURL }) => {
+test('results with a Winner: WINNER card, standings table, actions', async ({ browser, baseURL }) => {
   test.setTimeout(300_000);
   const logA = new ThirdPartyLog();
   const logB = new ThirdPartyLog();
@@ -34,16 +34,16 @@ test('results with a Winner: SURVIVOR card, evidence table, actions', async ({ b
     await expect(a.getByTestId('countdown')).toBeHidden({ timeout: 15_000 });
     await expect(a.getByTestId('app-shell')).toHaveAttribute('data-racing', 'true');
     await typeSome(a, 40);
-    await expect(a.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 150_000 });
-    await expect(b.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 30_000 });
+    await expect(a.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 150_000 });
+    await expect(b.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 30_000 });
 
     for (const [who, page] of [['A', a], ['B', b]] as const) {
       await expect(page.getByTestId('match-duration')).toBeVisible();
       await expect(page.getByTestId('winner-announcement')).toBeVisible();
-      await expect(page.getByTestId('winner-announcement').getByTestId('stamp')).toHaveText('SURVIVOR');
+      await expect(page.getByTestId('winner-announcement').getByTestId('stamp')).toHaveText('WINNER');
       await expect(page.getByRole('table', { name: 'Match results' }).locator('tbody tr')).toHaveCount(2);
       await expect(page.getByRole('button', { name: /^Rematch/ })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Return to station' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Back to start' })).toBeVisible();
       await expect(page.getByTestId('no-winner')).toHaveCount(0);
       // Let the reveal and stamp finish before capturing.
       await page.waitForTimeout(1000);

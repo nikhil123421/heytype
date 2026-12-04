@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { getErrorCopy } from '../components/common/errorCopy';
-import { BrushButton } from '../components/kit';
+import { BrushButton, InkBleed } from '../components/kit';
+import { getErrorCopy, lobby as t } from '../copy';
 import Loadout from '../components/lobby/Loadout';
 import MemberList from '../components/lobby/MemberList';
 import ReadyToggle from '../components/lobby/ReadyToggle';
@@ -12,7 +12,7 @@ import { selectOwnReady, useAppStore } from '../state/store';
 
 type AnyAck = { ok: boolean; error_code?: string; message?: string };
 
-/** THE WAITING ROOM: the private transmission channel before a race. */
+/** Lobby: the seats before a race. */
 export default function LobbyPage() {
   const roomCode = useAppStore((s) => s.room.roomCode);
   const roomState = useAppStore((s) => s.room.roomState);
@@ -39,11 +39,11 @@ export default function LobbyPage() {
           const c = getErrorCopy(ack.error_code);
           setError(`${c.title} ${c.action}`);
         } else {
-          setError(ack.message ?? 'The spirits refused. Try again.');
+          setError(ack.message ?? t.refused);
         }
       }
     } catch {
-      setError('The connection faltered. Try again.');
+      setError(t.connection);
     } finally {
       setBusy(false);
     }
@@ -57,7 +57,7 @@ export default function LobbyPage() {
       const left = (await getSocketClient().leaveRoom()) as AnyAck;
       if (!left.ok) {
         const c = getErrorCopy(left.error_code);
-        setError(left.error_code ? `${c.title} ${c.action}` : (left.message ?? 'The spirits refused. Try again.'));
+        setError(left.error_code ? `${c.title} ${c.action}` : (left.message ?? t.refused));
         return;
       }
       const ack = (await findMatch()) as AnyAck;
@@ -66,7 +66,7 @@ export default function LobbyPage() {
         setError(`${c.title} ${c.action}`);
       }
     } catch {
-      setError('The connection faltered. Try again.');
+      setError(t.connection);
     } finally {
       setBusy(false);
     }
@@ -75,13 +75,13 @@ export default function LobbyPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col items-center justify-center gap-6 bg-gradient-to-b from-ink to-maroon/40 p-8">
       <header className="flex flex-col items-center gap-1 text-center">
-        <p className="font-serif text-base italic text-ash">Private transmission channel</p>
-        <h1 className="font-display text-5xl tracking-wide text-bone">THE WAITING ROOM</h1>
+        <p className="font-serif text-base italic text-ash">{t.kicker}</p>
+        <InkBleed as="h1" className="font-display text-5xl tracking-wide text-bone">{t.heading}</InkBleed>
       </header>
 
       {locked && (
         <p role="status" className="border border-amber px-4 py-2 font-mono text-amber">
-          DOOR SEALED. Countdown starting.
+          {t.sealed}
         </p>
       )}
 
@@ -96,15 +96,15 @@ export default function LobbyPage() {
       />
       <p className="text-center text-sm text-ash">
         {matchmade
-          ? 'Your opponent is already on this frequency. The countdown begins once both of you are ready.'
-          : 'The countdown begins once 2 to 4 members are all ready.'}
+          ? t.hintMatchmade
+          : t.hintPrivate}
       </p>
 
-      <section aria-label="Passage preview" className="w-full max-w-md text-center">
+      <section aria-label={t.passageRegion} className="w-full max-w-md text-center">
         {passage ? (
           <p className="break-words font-mono text-sm text-ash">{passage}</p>
         ) : (
-          <p className="text-sm text-ash">Passage revealed at countdown.</p>
+          <p className="text-sm text-ash">{t.passagePending}</p>
         )}
       </section>
 
@@ -125,7 +125,7 @@ export default function LobbyPage() {
       <div className="flex flex-wrap items-center justify-center gap-4">
         {matchmade && (
           <BrushButton disabled={busy} onClick={() => void findNew()}>
-            Find new match
+            {t.findNew}
           </BrushButton>
         )}
         <button
@@ -134,7 +134,7 @@ export default function LobbyPage() {
           onClick={() => run(() => getSocketClient().leaveRoom())}
           className="text-sm text-ash underline hover:text-bone focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         >
-          Leave room
+          {t.leave}
         </button>
       </div>
     </main>

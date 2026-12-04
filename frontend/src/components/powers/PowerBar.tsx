@@ -71,6 +71,7 @@ export default function PowerBar() {
   const [message, setMessage] = useState<string | null>(null);
   const busy = useRef(false);
 
+  const needsSelector = slots.some((p) => !isSelfPower(p));
   const candidates = eligibleTargets(members, players, myId);
   const target = effectiveTarget(candidates, selected);
   const cooldownMs = cooldownUntil === null ? 0 : Math.max(0, cooldownUntil - serverNowMs(now, offset));
@@ -143,10 +144,15 @@ export default function PowerBar() {
       className="space-y-3 rounded-lg border border-maroon bg-surface-1 p-4 text-bone"
     >
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3">
-        {candidates.length > 0 ? (
-          <TargetSelector candidates={candidates} selected={selected} onSelect={setSelected} />
+        {/* Self_Powers take the caster as target: no selector when the loadout has no Offensive_Power (Req 45.13). */}
+        {needsSelector ? (
+          candidates.length > 0 ? (
+            <TargetSelector candidates={candidates} selected={selected} onSelect={setSelected} />
+          ) : (
+            <p className="text-sm text-ash">No living opponent to curse.</p>
+          )
         ) : (
-          <p className="text-sm text-ash">No living opponent to curse.</p>
+          <span />
         )}
         {cooldownMs > 0 && (
           <p data-testid="power-cooldown" className="font-mono text-sm tabular-nums text-ash">

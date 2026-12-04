@@ -1,4 +1,5 @@
-import { IllustrationCard, TornPanel } from '../kit';
+import { IllustrationCard, InkBleed, TornPanel } from '../kit';
+import { archive as t } from '../../copy';
 
 /** Themed empty state when no matches are recorded (Req 30.4, 44.23). */
 export default function EmptyState() {
@@ -10,9 +11,9 @@ export default function EmptyState() {
     >
       <IllustrationCard illustration="room" tilt={-2} className="w-56 shrink-0" />
       <div>
-        <p className="font-display text-4xl tracking-wide text-bone">DEAD AIR</p>
+        <InkBleed as="p" className="font-display text-4xl tracking-wide text-bone">{t.emptyHeading}</InkBleed>
         <p className="mt-2 font-serif text-lg text-ash">
-          No transmissions archived yet. Race to record your first broadcast.
+          {t.emptyLine}
         </p>
       </div>
     </TornPanel>

@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { logout, restoreSession } from './api/auth';
+import { app } from './copy';
 import { useClockOffset } from './hooks/useClockOffset';
 import CreateJoinRoomPage from './pages/CreateJoinRoomPage';
 import LandingPage from './pages/LandingPage';
@@ -96,7 +97,7 @@ function AppScreens() {
   const variant: ShellVariant = playerId === null ? 'guest' : screen === 'arena' ? 'arena' : 'player';
   return (
     <AppShell variant={variant}>
-      {restored ? renderContent() : <Summoning />}
+      {restored ? renderContent() : <Loading />}
     </AppShell>
   );
 
@@ -138,11 +139,11 @@ function AppScreens() {
   }
 }
 
-function Summoning() {
+function Loading() {
   return (
     <main className="flex min-h-[60vh] items-center justify-center">
       <p role="status" className="text-ash">
-        Summoning your session…
+        {app.loading}
       </p>
     </main>
   );

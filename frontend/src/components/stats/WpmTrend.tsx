@@ -1,5 +1,6 @@
 import type { MatchHistoryEntry } from '../../types/domain';
 import { RedThread } from '../kit';
+import { archive as t } from '../../copy';
 import type { ThreadPoint } from '../kit/RedThread';
 
 const W = 600;
@@ -40,7 +41,7 @@ export default function WpmTrend({ matches }: { matches: MatchHistoryEntry[] }) 
   return (
     <figure className="w-full" data-testid="wpm-trend">
       <figcaption className="mb-2 flex items-baseline justify-between font-sans text-xs uppercase tracking-widest text-ash">
-        <span>Net WPM trend</span>
+        <span>{t.trendCaption}</span>
         <span className="font-mono tabular-nums">
           {min.toFixed(1)} to {max.toFixed(1)}
         </span>

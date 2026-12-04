@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { lobby as t } from '../../copy';
 import { BrushButton } from '../kit';
 
 export interface RoomCodeDisplayProps {
@@ -29,9 +30,9 @@ export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisp
             aria-hidden="true"
             className="absolute left-1/2 top-2 block h-3 w-3 -translate-x-1/2 rounded-full bg-ink ring-1 ring-ash"
           />
-          <p className="font-mono text-xs uppercase tracking-widest text-ash">Frequency</p>
+          <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.roomCode}</p>
           <p
-            aria-label="Room code"
+            aria-label={t.roomCode}
             className="break-all font-mono text-5xl font-semibold tracking-widest text-bone tabular-nums"
           >
             {code}
@@ -41,11 +42,11 @@ export default function RoomCodeDisplay({ code, shareable = true }: RoomCodeDisp
       {shareable && (
         <>
           <BrushButton variant="ghost" onClick={copy}>
-            Copy code
+            {t.copyCode}
           </BrushButton>
           <p role="status" className="min-h-5 text-sm text-ash">
-            {status === 'copied' && 'Code copied to the clipboard.'}
-            {status === 'failed' && 'Could not copy. Select the code and copy it by hand.'}
+            {status === 'copied' && t.codeCopied}
+            {status === 'failed' && t.codeCopyFailed}
           </p>
         </>
       )}

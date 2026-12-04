@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getMatches, getStats } from '../api/stats';
+import { InkBleed } from '../components/kit';
+import { archive as t } from '../copy';
 import EmptyState from '../components/stats/EmptyState';
 import MatchHistoryTable from '../components/stats/MatchHistoryTable';
 import StatsSummary from '../components/stats/StatsSummary';
@@ -11,7 +13,7 @@ const LIMIT = 20;
 
 type Loaded = { stats: StatsBody; matches: MatchHistoryEntry[] };
 
-/** ARCHIVE "case files": Statistics_Screen (Req 30.1, 30.2, 30.4, 44.23). Navigation is provided by the app shell. */
+/** ARCHIVE: Statistics_Screen (Req 30.1, 30.2, 30.4, 44.23). Navigation is provided by the app shell. */
 export default function StatisticsPage() {
   const [data, setData] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export default function StatisticsPage() {
           setError(
             e instanceof ApiError
               ? e.message
-              : 'The archive could not be recovered. Try again shortly.',
+              : t.failed,
           );
       });
     return () => {
@@ -38,8 +40,8 @@ export default function StatisticsPage() {
   return (
     <main className="mx-auto flex min-h-screen w-full min-w-0 max-w-5xl flex-col gap-8 p-8">
       <header className="border-b border-maroon pb-4">
-        <p className="font-sans text-xs uppercase tracking-widest text-ash">Case files</p>
-        <h1 className="font-display text-5xl tracking-wide text-bone">ARCHIVE</h1>
+        <p className="font-sans text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
+        <InkBleed as="h1" className="font-display text-5xl tracking-wide text-bone">{t.heading}</InkBleed>
       </header>
       {error ? (
         <p role="alert" className="border border-blood-text p-4 text-blood-text">
@@ -47,7 +49,7 @@ export default function StatisticsPage() {
         </p>
       ) : !data ? (
         <p role="status" className="font-mono text-sm tracking-widest text-ash">
-          RECOVERING RECORDS…
+          {t.loading}
         </p>
       ) : (
         <>

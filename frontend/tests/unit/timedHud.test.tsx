@@ -88,11 +88,11 @@ describe('windowed PassageDisplay', () => {
     expect(document.querySelectorAll('[data-armed="true"]')).toHaveLength(1);
   });
 
-  it('applies fog to every character except the cursor', () => {
-    render(<PassageDisplay passage="abc def ghi" buffer={[{ c: 'a' }]} fogBlurPx={4} />);
+  it('applies no blur or filter to any character', () => {
+    render(<PassageDisplay passage="abc def ghi" buffer={[{ c: 'a' }]} />);
     const chars = Array.from(document.querySelectorAll<HTMLElement>('[data-state]'));
-    expect(chars.every((c) => c.style.filter === 'blur(4px)')).toBe(true);
-    expect(screen.getByTestId('cursor').style.filter).toBe('');
+    expect(chars.every((c) => c.style.filter === '')).toBe(true);
+    expect(screen.getByTestId('passage').style.transform).toBe('');
   });
 });
 

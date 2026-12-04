@@ -1,10 +1,11 @@
 import { POWERS, type Inventory } from '../../types/domain';
+import { profile as t } from '../../copy';
 import { POWER_NAMES, PowerIcon } from '../shop/powerInfo';
 
 /** Owned Power_Charges per Power, exactly as the server reports them (Req 31.12). */
 export default function InventoryList({ inventory }: { inventory: Inventory }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2" aria-label="Inventory">
+    <ul className="grid gap-3 sm:grid-cols-2" aria-label={t.inventory}>
       {POWERS.map((power) => (
         <li
           key={power}

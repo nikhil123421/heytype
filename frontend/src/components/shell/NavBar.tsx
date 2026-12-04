@@ -5,6 +5,7 @@
  * carries aria-current="page", bone text and a brush-stroke underline, so the
  * state is not carried by colour alone.
  */
+import { nav } from '../../copy';
 import { NAV_ITEMS, activeNavItem, useNavStore } from '../../state/nav';
 import { FILTER_IDS } from '../kit/SvgDefs';
 
@@ -14,7 +15,7 @@ export default function NavBar() {
   const active = activeNavItem(view);
 
   return (
-    <nav aria-label="Primary" className="w-full md:w-auto">
+    <nav aria-label={nav.label} className="w-full md:w-auto">
       <ul className="flex w-full items-stretch gap-1 md:w-auto">
         {NAV_ITEMS.map((item) => {
           const isActive = item.id === active;

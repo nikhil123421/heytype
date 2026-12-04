@@ -4,6 +4,12 @@ import PassageDisplay, { PHANTOM_GLYPH } from '../../src/components/arena/Passag
 import EffectOverlay, { useLocalEffects } from '../../src/components/powers/EffectOverlay';
 import EffectStateCue from '../../src/components/powers/EffectStateCue';
 import PowerCue from '../../src/components/powers/PowerCue';
+import {
+  SHADOW_CLEAR_RADIUS_PX,
+  shadowMask,
+} from '../../src/components/powers/EffectOverlay';
+import { applyShiftedPositions } from '../../src/realtime/shiftedPassage';
+import { contrastRatio, palette } from '../../src/theme/palette';
 import { initialConnection, initialMatch, initialSession, resetStore, useAppStore } from '../../src/state/store';
 import type { EffectView, TypedBuffer } from '../../src/types/domain';
 
@@ -16,13 +22,13 @@ const eff = (power: EffectView['power'], target = 'p1', caster = 'p2'): EffectVi
   expiry_time: NOW + 5000,
 });
 
-function Arena({ buffer = [] as TypedBuffer }) {
+function Arena({ buffer = [] as TypedBuffer, passage = 'abc' }) {
   const fx = useLocalEffects();
   return (
     <>
       <PowerCue />
       <EffectOverlay>
-        <PassageDisplay passage="abc" buffer={buffer} armedCharacter={fx.armedCharacter} />
+        <PassageDisplay passage={passage} buffer={buffer} mirrored={fx.mirror} armedCharacter={fx.armedCharacter} />
       </EffectOverlay>
       <EffectStateCue />
     </>
@@ -174,5 +180,185 @@ describe('start and expiry cues', () => {
     render(<Arena />);
     act(() => useAppStore.getState().applyEffectStarted(eff('DOUBLE_TAP_CURSE')));
     expect(cues()[0].getAttribute('data-animation')).toBe('hex-settle');
+  });
+});
+
+describe('Mirror Curse', () => {
+  it('flips the Passage_Area only, not the arena root, cues or state row', () => {
+    render(<Arena />);
+    expect(screen.getByTestId('passage').style.transform).toBe('');
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE')));
+    expect(screen.getByTestId('passage').style.transform).toBe('scaleX(-1)');
+    expect(root().style.transform).toBe('');
+    expect(root()).toHaveAttribute('data-mirror', 'true');
+    expect(screen.getByTestId('effect-state-cue').style.transform).toBe('');
+    expect(screen.getByTestId('power-cues').style.transform).toBe('');
+    act(() => useAppStore.getState().applyEffectExpired(eff('MIRROR_CURSE')));
+    expect(screen.getByTestId('passage').style.transform).toBe('');
+  });
+
+  it('does not flip when the Mirror Curse afflicts another player', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE', 'p2', 'p1')));
+    expect(screen.getByTestId('passage').style.transform).toBe('');
+  });
+});
+
+describe('Shadow Flicker', () => {
+  const mask = () => screen.queryByTestId('shadow-mask');
+
+  it('darkens the arena with a clear circle of at least 160 px that follows the caret', () => {
+    const spy = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const isCaret = this.hasAttribute('data-cursor');
+      return (isCaret
+        ? { left: 300, top: 50, width: 2, height: 20, right: 302, bottom: 70, x: 300, y: 50, toJSON: () => ({}) }
+        : { left: 100, top: 10, width: 800, height: 300, right: 900, bottom: 310, x: 100, y: 10, toJSON: () => ({}) }) as DOMRect;
+    });
+    render(<Arena />);
+    expect(mask()).toBeNull();
+    act(() => useAppStore.getState().applyEffectStarted(eff('SHADOW_FLICKER')));
+    expect(mask()).toBeInTheDocument();
+    expect(Number(mask()!.getAttribute('data-clear-radius'))).toBeGreaterThanOrEqual(160);
+    expect(mask()).toHaveAttribute('data-caret-x', '201');
+    expect(mask()).toHaveAttribute('data-caret-y', '50');
+    // the mask is inside the arena root, over the passage; the cue rows and timer area are not
+    expect(root()).toContainElement(mask());
+    expect(screen.getByTestId('effect-state-cue')).not.toContainElement(mask());
+    expect(mask()).toHaveClass('pointer-events-none');
+    spy.mockRestore();
+  });
+
+  it('is clear inside the radius, so text there keeps its normal contrast', () => {
+    const g = shadowMask(200, 40);
+    expect(SHADOW_CLEAR_RADIUS_PX).toBeGreaterThanOrEqual(160);
+    expect(g).toContain('circle at 200px 40px');
+    expect(g).toContain(`transparent ${SHADOW_CLEAR_RADIUS_PX}px`);
+    // the first opaque stop starts beyond the radius
+    const opaque = /rgba\([^)]*\) (\d+)px/.exec(g);
+    expect(Number(opaque?.[1])).toBeGreaterThan(SHADOW_CLEAR_RADIUS_PX);
+    expect(contrastRatio(palette.bone, palette.surface1)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(palette.ash, palette.surface1)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('fades in once and out once over 300 ms, without looping', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('SHADOW_FLICKER')));
+    expect(mask()).toHaveAttribute('data-fade-ms', '300');
+    expect(mask()!.style.animation).toContain('hex-fade');
+    expect(mask()!.style.animation).toContain('300ms');
+    expect(mask()!.style.animation).not.toContain('infinite');
+    act(() => useAppStore.getState().applyEffectExpired(eff('SHADOW_FLICKER')));
+    expect(mask()).toHaveAttribute('data-leaving', 'true');
+    expect(mask()!.style.transition).toContain('opacity 300ms');
+    act(() => void vi.advanceTimersByTime(299));
+    expect(mask()).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(2));
+    expect(mask()).toBeNull();
+  });
+
+  it('is an instant change under reduced motion', () => {
+    setReduced(true);
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('SHADOW_FLICKER')));
+    expect(mask()).toHaveAttribute('data-fade-ms', '0');
+    expect(mask()!.style.animation).toBe('');
+    expect(mask()!.style.transition).toBe('');
+    act(() => useAppStore.getState().applyEffectExpired(eff('SHADOW_FLICKER')));
+    expect(mask()).toBeNull();
+  });
+});
+
+describe('Sudden Shift', () => {
+  it('renders the Text_Stream character in uppercase at the Shifted_Positions', () => {
+    const shifted = applyShiftedPositions('abc', [1]);
+    render(<Arena passage={shifted} />);
+    expect(textSpans().map((s) => s.textContent).join('')).toBe('aBc');
+  });
+});
+
+describe('power state cues (Req 45.39)', () => {
+  const cueTexts = () => screen.getAllByTestId(/^state-cue-/).map((e) => e.textContent);
+
+  it('names Backspace sealed, Ward up, Adrenaline and Shadow while active, below the Passage_Area', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('BACKSPACE_BAN')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('ADRENALINE_RUSH', 'p1', 'p1')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('SHADOW_FLICKER')));
+    act(() => useAppStore.getState().applyWardStarted({ power: 'IRON_WILL', caster_id: 'p1', start_time: NOW, expiry_time: NOW + 8000 }));
+    expect(cueTexts()).toEqual(['Shadow', 'Backspace sealed', 'Ward up', 'Adrenaline']);
+    const row = screen.getByTestId('effect-state-cue');
+    expect(screen.getByTestId('passage')).not.toContainElement(row);
+    expect(root()).not.toContainElement(row);
+    // the Ward ends: its cue goes
+    act(() => useAppStore.getState().applyWardEnded({ power: 'IRON_WILL', caster_id: 'p1', reason: 'expired' }));
+    expect(screen.queryByTestId('state-cue-IRON_WILL')).toBeNull();
+  });
+
+  it('cues are plain text with no animation', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('BACKSPACE_BAN')));
+    expect(screen.getByTestId('effect-state-cue').querySelector('[class*="animate"], [style*="animation"]')).toBeNull();
+  });
+});
+
+describe('one-off power cues', () => {
+  const cueTexts = () => screen.queryAllByTestId('power-cue').map((c) => c.textContent);
+  const cuesRow = () => screen.getByTestId('power-cues');
+
+  it('shows "Curse blocked" to the warded target and "Blocked by a ward" to the attacker', () => {
+    const { unmount } = render(<Arena />);
+    act(() => useAppStore.getState().applyPowerBlocked({ power: 'MIRROR_CURSE', caster_id: 'p2', target_id: 'p1', reason: 'blocked' }));
+    expect(cueTexts()).toEqual(['Curse blocked']);
+    expect(screen.getByTestId('passage')).not.toContainElement(cuesRow());
+    unmount();
+    useAppStore.setState((s) => ({ session: { ...s.session, playerId: 'p2' }, match: { ...s.match, lastBlocked: null } }));
+    render(<Arena />);
+    act(() => useAppStore.getState().applyPowerBlocked({ power: 'MIRROR_CURSE', caster_id: 'p2', target_id: 'p1', reason: 'blocked' }));
+    expect(cueTexts()).toEqual(['Blocked by a ward']);
+  });
+
+  it('shows "Cleansed" when Exorcism ends a curse on the local player', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE')));
+    act(() => useAppStore.getState().applyEffectExpired({ ...eff('MIRROR_CURSE'), reason: 'cleansed' }));
+    expect(cueTexts()).toContain('Cleansed');
+  });
+
+  it('shows "Blood tax: N removed" once per removal id', () => {
+    render(<Arena />);
+    const removal = (count: number, id: number) =>
+      act(() => useAppStore.setState((s) => ({ match: { ...s.match, lastRemoval: { count, id } } })));
+    removal(7, 1);
+    expect(cueTexts()).toEqual(['Blood tax: 7 removed']);
+    removal(7, 1); // same event again: no second cue
+    expect(cueTexts()).toEqual(['Blood tax: 7 removed']);
+    removal(2, 2);
+    expect(cueTexts()).toEqual(['Blood tax: 7 removed', 'Blood tax: 2 removed']);
+    act(() => void vi.advanceTimersByTime(3500));
+    expect(cueTexts()).toEqual([]);
+  });
+
+  it('does not cue a removal, block or cleanse that was already in the store at mount', () => {
+    useAppStore.setState((s) => ({
+      match: { ...s.match, lastRemoval: { count: 4, id: 3 }, lastCleansed: eff('MIRROR_CURSE') },
+    }));
+    render(<Arena />);
+    expect(cueTexts()).toEqual([]);
+  });
+
+  it('names Self_Power starts in text and uses no flashing animation under reduced motion', () => {
+    setReduced(true);
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('IRON_WILL', 'p1', 'p1')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('ADRENALINE_RUSH', 'p1', 'p1')));
+    expect(cueTexts()).toEqual(['Ward up', 'Adrenaline']);
+    for (const c of screen.getAllByTestId('power-cue')) expect(['hex-fade', 'none']).toContain(c.getAttribute('data-animation'));
+  });
+
+  it('keeps every cue animation a single run (no infinite loop)', () => {
+    render(<Arena />);
+    act(() => useAppStore.getState().applyEffectStarted(eff('BLOOD_TAX')));
+    act(() => useAppStore.setState((s) => ({ match: { ...s.match, lastRemoval: { count: 1, id: 1 } } })));
+    for (const c of screen.getAllByTestId('power-cue')) expect((c as HTMLElement).style.animation).not.toContain('infinite');
   });
 });

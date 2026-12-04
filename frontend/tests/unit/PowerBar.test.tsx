@@ -238,6 +238,35 @@ describe('PowerBar loadout and self powers', () => {
     expect(screen.getByTestId('power-message')).toHaveTextContent('cleansed 2 curses');
   });
 
+  it('shows no target selector for a loadout of Self_Powers, and keeps it for an Offensive_Power', () => {
+    seed({ members: ['p1', 'p2', 'p3'], inventory: { EXORCISM: 1, IRON_WILL: 1, BLOOD_TAX: 1 } });
+    useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: ['EXORCISM', 'IRON_WILL'] } }));
+    const { unmount } = render(<PowerBar />);
+    expect(screen.queryByTestId('target-selector')).toBeNull();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText(/No living opponent/)).toBeNull();
+    unmount();
+    useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: ['EXORCISM', 'BLOOD_TAX'] } }));
+    render(<PowerBar />);
+    expect(screen.getByTestId('target-selector')).toBeInTheDocument();
+  });
+
+  it('binds Alt+1..4 to the Loadout_Snapshot order, ignoring empty slots', async () => {
+    seed({ inventory: { BLOOD_TAX: 1, EXORCISM: 1 } });
+    useAppStore.setState((s) => ({ match: { ...s.match, loadoutSnapshot: ['EXORCISM', 'BLOOD_TAX'] } }));
+    mockClient.activatePower.mockResolvedValue({ ok: false, reason: 'COOLDOWN' });
+    render(<PowerBar />);
+    await act(async () => {
+      fireEvent.keyDown(window, { key: '2', code: 'Digit2', altKey: true });
+    });
+    expect(mockClient.activatePower.mock.calls[0][0]).toMatchObject({ power: 'BLOOD_TAX', target_player_id: 'p2' });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: '3', code: 'Digit3', altKey: true });
+      fireEvent.keyDown(window, { key: '4', code: 'Digit4', altKey: true });
+    });
+    expect(mockClient.activatePower).toHaveBeenCalledTimes(1);
+  });
+
   it('says so when a Ward blocked the curse, and themes NO_ACTIVE_CURSE', async () => {
     seed({ inventory: { MIRROR_CURSE: 2, DOUBLE_TAP_CURSE: 1 } });
     mockClient.activatePower.mockResolvedValueOnce({

@@ -2,6 +2,7 @@
  * Shown while the Realtime_Channel is reconnecting (Req 31.9). Amber, restrained:
  * a slow steady pulse when motion is allowed, fully static under reduced motion.
  */
+import { signal } from '../../copy';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useAppStore } from '../../state/store';
 import { getMotion } from '../../theme/motion';
@@ -26,7 +27,7 @@ export default function ReconnectingBanner() {
           }
           className="fixed inset-x-0 top-0 z-50 bg-warn px-4 py-2 text-center font-mono text-sm uppercase tracking-widest text-bg"
         >
-          SIGNAL LOST — RETUNING…
+          {signal.bannerOffline}
         </p>
       )}
     </div>

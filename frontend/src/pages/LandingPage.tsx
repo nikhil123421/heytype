@@ -1,13 +1,14 @@
 /**
- * THE HOUSE (Req 44.17, 44.24).
+ * Start screen (Req 44.17, 44.24).
  * Player: a cinematic hallway, a serif headline, one red brush-stroke FIND MATCH,
  * Create room and Join with code as secondary actions, and a side rail with the
  * Coin balance and owned Power_Charges (Game_Server data only).
- * Guest: the same house with a TUNE IN path to the guest book.
+ * Guest: the same screen with a path to the name entry.
  */
 import { useId, useState, type FormEvent } from 'react';
-import { getErrorCopy } from '../components/common/errorCopy';
+import { getErrorCopy, landing as t } from '../copy';
 import BrushButton from '../components/kit/BrushButton';
+import InkBleed from '../components/kit/InkBleed';
 import TornPanel from '../components/kit/TornPanel';
 import HouseBackdrop from '../components/landing/HouseBackdrop';
 import { signalLabel } from '../components/shell/AppShell';
@@ -37,15 +38,13 @@ function copyText(code: string): string {
 function Headline() {
   return (
     <header className="flex flex-col gap-4">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">RED ROOM / The house</p>
-      <h1 className="font-serif text-5xl font-bold leading-[1.05] tracking-tight text-bone lg:text-7xl">
-        Someone is already
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
+      <InkBleed as="h1" className="font-serif text-5xl font-bold leading-[1.05] tracking-tight text-bone lg:text-7xl">
+        {t.headlineTop}{' '}
         <br />
-        inside the house.
-      </h1>
-      <p className="max-w-lg text-ash">
-        Another typist is waiting in the dark. Open the door, take your seat and race the same passage.
-      </p>
+        {t.headlineBottom}
+      </InkBleed>
+      <p className="max-w-lg text-ash">{t.lede}</p>
     </header>
   );
 }
@@ -58,7 +57,7 @@ function GuestHouse() {
         <Headline />
         <div>
           <BrushButton onClick={() => go('username')} className="px-12 py-4 text-lg">
-            TUNE IN
+            {t.guestCta}
           </BrushButton>
         </div>
       </main>
@@ -112,7 +111,7 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
     ev.preventDefault();
     if (busy) return;
     if (!CODE_RE.test(code)) {
-      setJoinError('A room code has 6 characters: letters and digits, never 0, O, 1, I or L.');
+      setJoinError(t.badCode);
       return;
     }
     setBusy(true);
@@ -133,11 +132,11 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
         <div className="flex min-w-0 flex-col gap-10">
           <Headline />
 
-          <section aria-label="Find a match" className="flex flex-col items-start gap-2">
+          <section aria-label={t.findMatchRegion} className="flex flex-col items-start gap-2">
             <BrushButton onClick={find} disabled={busy} className="px-14 py-5 text-xl">
-              FIND MATCH
+              {t.findMatch}
             </BrushButton>
-            <p className="text-sm text-ash">Public 1 vs 1. You are paired with the next searching typist.</p>
+            <p className="text-sm text-ash">{t.findMatchHint}</p>
             {matchError && (
               <p role="alert" className="text-sm text-blood-text">
                 {matchError}
@@ -145,11 +144,11 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
             )}
           </section>
 
-          <section aria-label="Private room" className="flex max-w-xl flex-col gap-4 bg-surface-1/90 p-5">
-            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Private room</h2>
+          <section aria-label={t.privateRegion} className="flex max-w-xl flex-col gap-4 bg-surface-1/90 p-5">
+            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">{t.privateHeading}</h2>
             <div className="flex flex-col items-start gap-2">
               <BrushButton variant="ghost" onClick={create} disabled={busy} className="text-sm">
-                CREATE PRIVATE ROOM
+                {t.createRoom}
               </BrushButton>
               {createError && (
                 <p role="alert" className="text-sm text-blood-text">
@@ -159,7 +158,7 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
             </div>
             <form onSubmit={join} noValidate className="flex flex-col gap-2">
               <label htmlFor={inputId} className="text-sm text-ash">
-                Room code
+                {t.roomCode}
               </label>
               <div className="flex flex-wrap items-center gap-3">
                 <input
@@ -174,11 +173,11 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
                   onChange={(e) => setCode(e.target.value.toUpperCase().replace(CODE_CHARS, ''))}
                   aria-invalid={joinError !== null}
                   aria-describedby={joinError ? joinErrId : undefined}
-                  placeholder="ABC234"
+                  placeholder={t.roomCodePlaceholder}
                   className="w-40 border border-maroon bg-surface-3 px-3 py-3 font-mono text-lg uppercase tracking-widest text-bone placeholder:text-ash focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
                 />
                 <BrushButton type="submit" variant="ghost" disabled={busy} className="text-sm">
-                  JOIN ROOM
+                  {t.joinRoom}
                 </BrushButton>
               </div>
               {joinError && (
@@ -190,18 +189,18 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
           </section>
         </div>
 
-        <aside aria-label="Side rail" className="lg:pt-24">
+        <aside aria-label={t.sideRail} className="lg:pt-24">
           <TornPanel edges={['top', 'bottom']} className="flex flex-col gap-3 px-5 py-8">
-            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">Resident</h2>
+            <h2 className="font-sans text-sm font-medium uppercase tracking-widest text-ash">{t.typist}</h2>
             <p className="break-words text-bone">
               <span className="font-semibold">{username}</span>
             </p>
             <dl className="grid grid-cols-2 gap-2 text-sm">
-              <dt className="text-ash">Coins</dt>
+              <dt className="text-ash">{t.coins}</dt>
               <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-coins">
                 {coinBalance}
               </dd>
-              <dt className="text-ash">Charges</dt>
+              <dt className="text-ash">{t.charges}</dt>
               <dd className="text-right font-mono tabular-nums text-bone" data-testid="landing-charges">
                 {charges}
               </dd>
@@ -215,7 +214,7 @@ function PlayerHouse({ username, coinBalance, onSignOut }: { username: string; c
                 className="self-start text-sm text-ash underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
                 onClick={onSignOut}
               >
-                Forget me
+                {t.forgetMe}
               </button>
             )}
           </TornPanel>

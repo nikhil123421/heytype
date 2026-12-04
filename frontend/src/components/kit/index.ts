@@ -4,6 +4,7 @@ export { default as TornPanel } from './TornPanel';
 export { default as TornEdge } from './TornEdge';
 export { default as IllustrationCard } from './IllustrationCard';
 export { default as Stamp } from './Stamp';
+export { default as InkBleed } from './InkBleed';
 export { default as Grain } from './Grain';
 export { default as Vignette } from './Vignette';
 export { default as Splatter } from './Splatter';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { LOADOUT_MAX, POWERS, type Inventory, type Power, type SetLoadoutAck } from '../../types/domain';
-import { getErrorCopy } from '../common/errorCopy';
+import { fmt, getErrorCopy, loadout as t } from '../../copy';
 import { POWER_NAMES, PowerIcon } from '../shop/powerInfo';
 
 export interface LoadoutProps {
@@ -39,7 +39,7 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
         setError(`${c.title} ${c.action}`);
       }
     } catch {
-      setError('The connection faltered. Your loadout was not changed. Try again.');
+      setError(t.connection);
     } finally {
       setBusy(false);
     }
@@ -51,22 +51,22 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
   }
 
   return (
-    <section aria-label="Loadout" className="flex w-full max-w-md flex-col gap-2">
+    <section aria-label={t.region} className="flex w-full max-w-md flex-col gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-lg italic text-bone">Loadout</h2>
+        <h2 className="font-serif text-lg italic text-bone">{t.heading}</h2>
         <button
           type="button"
           onClick={onOpenArmory}
           className="text-sm text-blood-text underline focus:outline-none focus-visible:ring-2 focus-visible:ring-bone"
         >
-          Open ARMORY
+          {t.openArmory}
         </button>
       </div>
 
       <p data-testid="loadout-count" className="text-sm text-ash">
-        {chosen.length} of {LOADOUT_MAX} chosen. Alt+1 to Alt+{LOADOUT_MAX} fire them in this order.
+        {fmt(t.count, { n: chosen.length, max: LOADOUT_MAX })}
       </p>
-      <ol aria-label="Loadout order" data-testid="loadout-preview" className="grid gap-1">
+      <ol aria-label={t.order} data-testid="loadout-preview" className="grid gap-1">
         {Array.from({ length: LOADOUT_MAX }, (_, i) => (
           <li
             key={i}
@@ -74,7 +74,7 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
             className="flex items-center gap-2 border border-dashed border-maroon px-3 py-1 text-sm text-bone"
           >
             <kbd className="rounded border border-ash px-1 font-mono text-xs text-ash">Alt+{i + 1}</kbd>
-            <span>{chosen[i] ? POWER_NAMES[chosen[i]] : 'Empty'}</span>
+            <span>{chosen[i] ? POWER_NAMES[chosen[i]] : t.empty}</span>
           </li>
         ))}
       </ol>
@@ -86,12 +86,12 @@ export default function Loadout({ inventory, loadout, onSetLoadout, onOpenArmory
           const selected = slot > 0;
           const blocked = !selected && (count <= 0 || full);
           const status = selected
-            ? `Slot ${slot}`
+            ? fmt(t.slot, { n: slot })
             : count <= 0
-              ? 'Not owned'
+              ? t.notOwned
               : full
-                ? 'Loadout full'
-                : 'Available';
+                ? t.full
+                : t.available;
           return (
             <li key={power}>
               <button

@@ -5,6 +5,7 @@
  * correct characters sit next to the Passage_Area (LocalStats). Only
  * server-derived values are rendered.
  */
+import { hud } from '../../copy';
 import { useAppStore } from '../../state/store';
 import RaceTimer from './RaceTimer';
 
@@ -14,14 +15,14 @@ export function raceStatus(
   matchState: string | null,
   myStatus: string | undefined,
 ): { label: string; tone: StatusTone } {
-  if (matchState === 'COUNTDOWN') return { label: 'Signal incoming', tone: 'warn' };
+  if (matchState === 'COUNTDOWN') return { label: hud.countdown, tone: 'warn' };
   if (matchState === 'RACING') {
-    if (myStatus === 'FINISHED') return { label: 'Transmission complete', tone: 'accent' };
-    if (myStatus === 'DNF') return { label: 'Signal lost', tone: 'danger' };
-    return { label: 'Transmission active', tone: 'accent' };
+    if (myStatus === 'FINISHED') return { label: hud.finished, tone: 'accent' };
+    if (myStatus === 'DNF') return { label: hud.dnf, tone: 'danger' };
+    return { label: hud.racing, tone: 'accent' };
   }
-  if (matchState === 'FINISHED') return { label: 'Transmission ended', tone: 'muted' };
-  return { label: 'Standing by', tone: 'muted' };
+  if (matchState === 'FINISHED') return { label: hud.ended, tone: 'muted' };
+  return { label: hud.waiting, tone: 'muted' };
 }
 
 const TONE: Record<StatusTone, string> = {

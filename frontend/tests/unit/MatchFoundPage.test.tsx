@@ -25,9 +25,9 @@ afterEach(() => {
 });
 
 describe('MatchFoundPage', () => {
-  it('shows THE ROOM IS FULL, both usernames and the planned start', () => {
+  it('shows TWO SEATS, ONE PAGE, both usernames and the planned start', () => {
     render(<MatchFoundPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('THE ROOM IS FULL');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('TWO SEATS, ONE PAGE');
     expect(screen.getByTestId('opponent-username')).toHaveTextContent('bob');
     expect(screen.getByTestId('self-username')).toHaveTextContent('alice');
     expect(screen.getByTestId('start-indicator')).toHaveTextContent('2');
@@ -42,7 +42,7 @@ describe('MatchFoundPage', () => {
     act(() => {
       vi.advanceTimersByTime(2000);
     });
-    expect(screen.getByTestId('start-indicator')).toHaveTextContent(/opening the door/i);
+    expect(screen.getByTestId('start-indicator')).toHaveTextContent(/striking the first key/i);
   });
 
   it('secondsToStart uses the clock offset when measured', () => {

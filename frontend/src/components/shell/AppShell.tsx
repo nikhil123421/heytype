@@ -21,6 +21,7 @@
 import type { ReactNode } from 'react';
 import Grain from '../kit/Grain';
 import Vignette from '../kit/Vignette';
+import { brand, signal } from '../../copy';
 import { useAppStore } from '../../state/store';
 import BalanceBadge from './BalanceBadge';
 import Logo from './Logo';
@@ -39,9 +40,9 @@ export function signalLabel(
   status: 'connected' | 'reconnecting' | 'disconnected',
   inMatch: boolean,
 ): { text: string; tone: Tone } {
-  if (status === 'disconnected') return { text: 'DEAD AIR', tone: 'danger' };
-  if (status === 'reconnecting') return { text: 'RETUNING', tone: 'warn' };
-  return inMatch ? { text: 'TRANSMISSION ACTIVE', tone: 'ok' } : { text: 'SIGNAL DETECTED', tone: 'ok' };
+  if (status === 'disconnected') return { text: signal.offline, tone: 'danger' };
+  if (status === 'reconnecting') return { text: signal.reconnecting, tone: 'warn' };
+  return inMatch ? { text: signal.raceLive, tone: 'ok' } : { text: signal.online, tone: 'ok' };
 }
 
 /** Text classes per tone. Blood is never used as text; amber is a warning colour. */
@@ -98,7 +99,7 @@ export default function AppShell({ variant, children }: AppShellProps) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface-3 focus:px-3 focus:py-2 focus:text-bone"
       >
-        Skip to content
+        {brand.skipToContent}
       </a>
       <header className={headerClass}>
         <div className="order-1">

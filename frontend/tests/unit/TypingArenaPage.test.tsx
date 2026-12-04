@@ -218,12 +218,12 @@ describe('TypingArenaPage', () => {
   it('shows a status label in the HUD for countdown and race', () => {
     seed({ countdownDeadline: 1_003_000, startTime: null }, 0, 'COUNTDOWN');
     const { unmount } = render(<TypingArenaPage />);
-    expect(screen.getByTestId('race-status').textContent).toMatch(/signal incoming/i);
+    expect(screen.getByTestId('race-status').textContent).toMatch(/keys arming/i);
     expect(screen.getByTestId('race-status')).toHaveAttribute('data-tone', 'warn');
     unmount();
     seed();
     render(<TypingArenaPage />);
-    expect(screen.getByTestId('race-status').textContent).toMatch(/transmission active/i);
+    expect(screen.getByTestId('race-status').textContent).toMatch(/keys live/i);
   });
 
   it('shows a focus hint when the typing input loses focus and hides it when clicked', () => {

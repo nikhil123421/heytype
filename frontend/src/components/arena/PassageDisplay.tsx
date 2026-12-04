@@ -3,7 +3,7 @@
  *
  * Only WINDOW_LINES (3) lines of the Text_Stream around the cursor are in the
  * DOM. Each line is a memoized component that is re-rendered only when its own
- * slice of the Typed_Buffer, the cursor position, the armed marker or the fog
+ * slice of the Typed_Buffer, the cursor position, or the armed marker
  * changes, so one Keystroke touches at most the cursor line and the line the
  * cursor just left, and the work does not grow with the buffer length.
  *
@@ -14,8 +14,8 @@
  * rendered only around it (AppShell) and the arena root carries `.no-texture`.
  *
  * Structure:
- *  - the root (`data-slot="passage"`) is the container Fog of Fear blurs;
- *  - the cursor is its own `<span data-cursor>` so it can stay unblurred;
+ *  - the root (`data-slot="passage"`) is the box Mirror Curse flips (scaleX(-1)), and only it;
+ *  - the cursor is its own `<span data-cursor>`; Shadow Flicker centres its light on it;
  *  - a Phantom_Placeholder is shown as a flagged glyph marked as a Mistake; the
  *    pressed character is never known to the client;
  *  - the armed character gets an outline here; its "press again" label is the
@@ -66,7 +66,6 @@ interface LineProps {
   /** Offset of the cursor in this line, or -1. */
   cursorAt: number;
   armed: boolean;
-  fogBlurPx: number;
 }
 
 function sameLine(prev: LineProps, next: LineProps): boolean {
@@ -76,7 +75,6 @@ function sameLine(prev: LineProps, next: LineProps): boolean {
     prev.start !== next.start ||
     prev.cursorAt !== next.cursorAt ||
     prev.armed !== next.armed ||
-    prev.fogBlurPx !== next.fogBlurPx ||
     prev.entries.length !== next.entries.length
   ) {
     return false;
@@ -90,11 +88,10 @@ interface CharProps {
   ch: string;
   current: boolean;
   armed: boolean;
-  fogBlurPx: number;
 }
 
 /** One character; memoized on primitives so a Keystroke re-renders only the characters whose state changed. */
-const Char = memo(function Char({ state, ch, current, armed, fogBlurPx }: CharProps) {
+const Char = memo(function Char({ state, ch, current, armed }: CharProps) {
   const cls = [CHAR_CLASS[state]];
   if (current && state === 'pending') cls.push(CURRENT_CLASS);
   if (armed) cls.push(ARMED_CLASS);
@@ -105,7 +102,6 @@ const Char = memo(function Char({ state, ch, current, armed, fogBlurPx }: CharPr
       data-mistake={state === 'mistake' || state === 'phantom' ? 'true' : undefined}
       data-armed={armed ? 'true' : undefined}
       title={state === 'phantom' ? 'Phantom keystroke (mistake)' : undefined}
-      style={fogBlurPx > 0 ? { filter: `blur(${fogBlurPx}px)` } : undefined}
       className={cls.join(' ')}
     >
       {state === 'phantom' ? PHANTOM_GLYPH : ch}
@@ -133,7 +129,7 @@ interface CachedChar {
  * and reused while its state is unchanged, so a Keystroke creates (and React
  * reconciles) only the one or two characters that changed, not the whole line.
  */
-const Line = memo(function Line({ index, text, entries, cursorAt, armed, fogBlurPx }: LineProps) {
+const Line = memo(function Line({ index, text, entries, cursorAt, armed }: LineProps) {
   const cache = useRef<CachedChar[]>([]);
   const nodes: ReactElement[] = [];
   for (let i = 0; i < text.length; i++) {
@@ -142,12 +138,12 @@ const Line = memo(function Line({ index, text, entries, cursorAt, armed, fogBlur
     const state: CharState = entry === undefined ? 'pending' : isPhantom(entry) ? 'phantom' : entry.c === text[i] ? 'correct' : 'mistake';
     const isCurrent = i === cursorAt;
     const isArmed = armed && isCurrent;
-    const sig = `${text[i]}|${state}|${isCurrent ? 1 : 0}|${isArmed ? 1 : 0}|${fogBlurPx}`;
+    const sig = `${text[i]}|${state}|${isCurrent ? 1 : 0}|${isArmed ? 1 : 0}`;
     let cached = cache.current[i];
     if (cached === undefined || cached.sig !== sig) {
       cached = {
         sig,
-        el: <Char key={i} state={state} ch={text[i]} current={isCurrent} armed={isArmed} fogBlurPx={fogBlurPx} />,
+        el: <Char key={i} state={state} ch={text[i]} current={isCurrent} armed={isArmed} />,
       };
       cache.current[i] = cached;
     }
@@ -163,13 +159,13 @@ const Line = memo(function Line({ index, text, entries, cursorAt, armed, fogBlur
 export interface PassageDisplayProps {
   passage: string;
   buffer: TypedBuffer;
-  /** Fog of Fear: blur radius in px applied to every character except the cursor (Req 20.1, 20.4). */
-  fogBlurPx?: number;
+  /** Mirror Curse: flip the Passage_Area (and only it) horizontally (Req 45.18). */
+  mirrored?: boolean;
   /** Double Tap: the pending Armed_Character from the last ack; marks the cursor position (Req 19.12). */
   armedCharacter?: string | null;
 }
 
-export default function PassageDisplay({ passage, buffer, fogBlurPx = 0, armedCharacter = null }: PassageDisplayProps) {
+export default function PassageDisplay({ passage, buffer, mirrored = false, armedCharacter = null }: PassageDisplayProps) {
   const layout = useMemo(() => layoutStream(passage, COLUMNS), [passage]);
   const { from, to } = windowRange(layout, buffer.length);
 
@@ -195,7 +191,6 @@ export default function PassageDisplay({ passage, buffer, fogBlurPx = 0, armedCh
         entries={buffer.slice(start, Math.min(end, buffer.length))}
         cursorAt={cursorAt}
         armed={armedOn && cursorAt >= 0}
-        fogBlurPx={fogBlurPx}
       />,
     );
   }
@@ -204,13 +199,14 @@ export default function PassageDisplay({ passage, buffer, fogBlurPx = 0, armedCh
     <div
       data-slot="passage"
       data-testid="passage"
+      data-mirrored={mirrored ? 'true' : undefined}
+      style={mirrored ? { transform: 'scaleX(-1)' } : undefined}
       role="group"
       aria-label={`Passage, ${correctPrefix} of ${passage.length} characters correct, ${mistakes} mistakes`}
       className="mx-auto w-full max-w-5xl rounded-lg border border-maroon bg-surface-1 px-8 pb-6 pt-7 font-mono text-2xl tracking-normal"
     >
       <div
         data-layer="text"
-        data-fog={fogBlurPx > 0 ? 'true' : undefined}
         style={{ width: `${COLUMNS}ch` }}
         className="mx-auto h-[7.5rem] max-w-full overflow-hidden whitespace-pre"
       >

@@ -4,11 +4,11 @@ import { expect } from './fixtures';
 
 export async function registerPlayer(page: Page, username: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'TUNE IN' }).click();
+  await page.getByRole('button', { name: 'TAKE A SEAT' }).click();
   await page.getByLabel('Username').fill(username);
-  await page.getByRole('button', { name: 'Enter the crypt' }).click();
+  await page.getByRole('button', { name: 'Ink my name' }).click();
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByTestId('landing-signal')).toHaveText('SIGNAL DETECTED', { timeout: 15_000 });
+  await expect(page.getByTestId('landing-signal')).toHaveText('RIBBON LOADED', { timeout: 15_000 });
 }
 
 /** The next characters to type: every pending character in the windowed Passage, in order. */

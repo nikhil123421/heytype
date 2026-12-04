@@ -33,7 +33,7 @@ describe('SearchingPage', () => {
   it('shows the heading and elapsed time from server timestamps, updating every second', () => {
     searching(10_000, 17_000); // already 7 s on the server
     render(<SearchingPage />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('SUMMONING AN OPPONENT');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('THE MACHINE IS LISTENING');
     expect(screen.getByTestId('search-elapsed')).toHaveTextContent('00:07');
     act(() => {
       vi.advanceTimersByTime(3000);
@@ -44,7 +44,7 @@ describe('SearchingPage', () => {
   it('shows the opponent_left message when re-queued', () => {
     searching(10_000, 12_000, 'opponent_left');
     render(<SearchingPage />);
-    expect(screen.getByTestId('opponent-left')).toHaveTextContent(/dropped off the frequency/i);
+    expect(screen.getByTestId('opponent-left')).toHaveTextContent(/walked away/i);
   });
 
   it('has no opponent_left message for a normal search', () => {

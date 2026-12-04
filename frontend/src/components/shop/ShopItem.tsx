@@ -27,6 +27,11 @@ export function purchaseErrorMessage(e: unknown): string {
   return 'The ritual failed. Please try again.';
 }
 
+/** A Power with no duration (the server sends 0) acts at once. */
+export function durationLabel(seconds: number): string {
+  return seconds <= 0 ? 'Instant' : `${seconds} s`;
+}
+
 export function newPurchaseId(): string {
   return crypto.randomUUID().replace(/[{}]/g, '');
 }
@@ -54,7 +59,7 @@ export default function ShopItem({
   // One Purchase_Id per purchase intent; reused only when retrying after a network error.
   const intent = useRef<{ id: string; quantity: number } | null>(null);
 
-  const name = POWER_NAMES[item.power];
+  const name = item.name ?? POWER_NAMES[item.power];
   const total = item.price * quantity;
   const affordable = balance >= total;
 
@@ -85,17 +90,41 @@ export default function ShopItem({
         <RelicArt power={item.power} />
         <div className="flex flex-1 flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-serif text-2xl font-semibold text-bone">{name}</h2>
+            <div className="min-w-0">
+              {item.category && (
+                <p
+                  data-testid={`category-${item.power}`}
+                  className="font-sans text-xs uppercase tracking-widest text-ash"
+                >
+                  {item.category}
+                </p>
+              )}
+              <h3 className="font-serif text-2xl font-semibold text-bone">{name}</h3>
+            </div>
             <PriceTag price={item.price} />
           </div>
           <p className="font-sans text-sm leading-relaxed text-bone">{item.description}</p>
-          <dl className="grid grid-cols-2 gap-2 border-y border-maroon py-3 font-sans text-xs uppercase tracking-widest text-ash">
+          <dl className="grid grid-cols-3 gap-2 border-y border-maroon py-3 font-sans text-xs uppercase tracking-widest text-ash">
             <div>
               <dt>Duration</dt>
-              <dd className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone">
-                {item.duration_seconds} s
+              <dd
+                data-testid={`duration-${item.power}`}
+                className="mt-1 font-mono text-sm normal-case tracking-normal tabular-nums text-bone"
+              >
+                {durationLabel(item.duration_seconds)}
               </dd>
             </div>
+            {item.target && (
+              <div>
+                <dt>Target</dt>
+                <dd
+                  data-testid={`target-kind-${item.power}`}
+                  className="mt-1 font-mono text-sm normal-case tracking-normal text-bone"
+                >
+                  {item.target === 'self' ? 'Self' : 'Opponent'}
+                </dd>
+              </div>
+            )}
             <div>
               <dt>Owned</dt>
               <dd className="mt-1 font-mono text-sm tracking-normal tabular-nums text-bone">

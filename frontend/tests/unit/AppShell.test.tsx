@@ -140,11 +140,11 @@ describe('AppShell header', () => {
   it('labels the signal by connection status', async () => {
     await signedIn();
     const status = screen.getByTestId('signal-status');
-    expect(status).toHaveTextContent('DEAD AIR');
+    expect(status).toHaveTextContent('RIBBON SNAPPED');
     act(() => useAppStore.getState().setConnectionStatus('connected'));
-    expect(status).toHaveTextContent('SIGNAL DETECTED');
+    expect(status).toHaveTextContent('RIBBON LOADED');
     act(() => useAppStore.getState().setConnectionStatus('reconnecting'));
-    expect(status).toHaveTextContent('RETUNING');
+    expect(status).toHaveTextContent('RE-THREADING');
   });
 
   it('shows the HEYTYPE logo', async () => {
@@ -161,7 +161,7 @@ describe('AppShell arena and room screens', () => {
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'COUNTDOWN', current_match_id: 'm1' }));
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByTestId('balance-badge')).toBeNull();
-    expect(screen.getByTestId('signal-status')).toHaveTextContent('TRANSMISSION ACTIVE');
+    expect(screen.getByTestId('signal-status')).toHaveTextContent('RACE LIVE');
     expect(screen.getByTestId('logo')).toBeInTheDocument();
 
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
@@ -190,13 +190,13 @@ describe('AppShell arena and room screens', () => {
     await signedIn();
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'LOBBY' }));
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ready the keys/i })).toBeInTheDocument();
 
     fireEvent.click(within(nav).getByRole('button', { name: 'ARMORY' }));
     expect(screen.getByRole('heading', { name: /armory/i })).toBeInTheDocument();
 
     fireEvent.click(within(nav).getByRole('button', { name: 'PLAY' }));
-    expect(screen.getByRole('heading', { name: /waiting room/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /ready the keys/i })).toBeInTheDocument();
   });
 
   it('a Room_State change closes a secondary view and the arena takes over', async () => {
@@ -206,7 +206,7 @@ describe('AppShell arena and room screens', () => {
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'RACING', current_match_id: 'm1' }));
     expect(screen.getByRole('heading', { name: /arena/i })).toBeInTheDocument();
     act(() => useAppStore.getState().applyRoomState({ ...base, room_state: 'FINISHED', current_match_id: 'm1' }));
-    expect(screen.getByRole('heading', { name: /transmission archived/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /page closed/i })).toBeInTheDocument();
   });
 });
 
@@ -214,7 +214,7 @@ describe('AppShell without a session', () => {
   it('shows only the brand, no nav, balance or status, and the username entry path', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })));
     render(<App />);
-    fireEvent.click(await screen.findByRole('button', { name: /tune in/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /take a seat/i }));
     expect(screen.getByTestId('app-shell')).toHaveAttribute('data-variant', 'guest');
     expect(screen.getByTestId('logo')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();

@@ -37,7 +37,7 @@ test('lobby with one member, two members and one ready', async ({ browser, baseU
     expect(code).toMatch(/^[A-Z0-9]{6}$/);
     await expect(a.getByTestId('room-code-tag')).toContainText(code);
     await expect(a.getByTestId('empty-slot')).toHaveCount(3);
-    await expect(a.getByText('awaiting a soul').first()).toBeVisible();
+    await expect(a.getByText('Empty seat').first()).toBeVisible();
     await capture(a, 'one-member');
 
     await b.locator('input[name="room_code"]').fill(code);

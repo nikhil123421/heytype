@@ -13,19 +13,28 @@ import { ApiError } from '../../src/api/client';
 import ShopPage from '../../src/pages/ShopPage';
 import { resetNav } from '../../src/state/nav';
 import { resetStore, useAppStore } from '../../src/state/store';
-import type { ShopBody } from '../../src/types/domain';
+import type { ShopBody, ShopItemBody } from '../../src/types/domain';
+
+/** Server-shaped items for the ten Powers; prices and durations are arbitrary server values. */
+const ROSTER: ShopItemBody[] = [
+  { power: 'PHANTOM_FINGERS', name: 'Phantom Fingers', category: 'Disruption', target: 'opponent', description: 'Ghost keys.', duration_seconds: 5, price: 50 },
+  { power: 'SHADOW_FLICKER', name: 'Shadow Flicker', category: 'Disruption', target: 'opponent', description: 'Darkness but the caret.', duration_seconds: 6, price: 50 },
+  { power: 'SUDDEN_SHIFT', name: 'Sudden Shift', category: 'Disruption', target: 'opponent', description: 'Random capitals.', duration_seconds: 7, price: 51 },
+  { power: 'DOUBLE_TAP_CURSE', name: 'Double Tap Curse', category: 'Heavy Offense', target: 'opponent', description: 'Press twice.', duration_seconds: 6, price: 75 },
+  { power: 'MIRROR_CURSE', name: 'Mirror Curse', category: 'Heavy Offense', target: 'opponent', description: 'Flips the arena.', duration_seconds: 5, price: 50 },
+  { power: 'BACKSPACE_BAN', name: 'Backspace Ban', category: 'Tactical Control', target: 'opponent', description: 'No Backspace.', duration_seconds: 5, price: 76 },
+  { power: 'EXORCISM', name: 'Exorcism', category: 'Reactive Defense', target: 'self', description: 'Cleanse curses.', duration_seconds: 0, price: 77 },
+  { power: 'IRON_WILL', name: 'Iron Will', category: 'Proactive Defense', target: 'self', description: 'Ward.', duration_seconds: 8, price: 78 },
+  { power: 'BLOOD_TAX', name: 'Blood Tax', category: 'Punisher', target: 'opponent', description: 'Typos cost words.', duration_seconds: 6, price: 100 },
+  { power: 'ADRENALINE_RUSH', name: 'Adrenaline Rush', category: 'Self-Buff', target: 'self', description: 'Auto-correct.', duration_seconds: 4, price: 101 },
+];
 
 const shopBody = (over: Partial<ShopBody> = {}): ShopBody => ({
   prices: {},
   durations: {},
   coin_balance: 120,
   inventory: { MIRROR_CURSE: 2 },
-  items: [
-    { power: 'MIRROR_CURSE', description: 'Flips the arena.', duration_seconds: 5, price: 50 },
-    { power: 'DOUBLE_TAP_CURSE', description: 'Press twice.', duration_seconds: 7, price: 50 },
-    { power: 'SHADOW_FLICKER', description: 'Blurs the text.', duration_seconds: 5, price: 50 },
-    { power: 'PHANTOM_FINGERS', description: 'Ghost keys.', duration_seconds: 5, price: 50 },
-  ],
+  items: ROSTER,
   ...over,
 });
 
@@ -50,9 +59,42 @@ describe('ShopPage', () => {
     expect(flip.getByText('5 s')).toBeInTheDocument();
     expect(flip.getByText('50 Coins')).toBeInTheDocument();
     expect(flip.getByTestId('owned-MIRROR_CURSE')).toHaveTextContent('2');
-    expect(item('Double Tap Curse').getByText('7 s')).toBeInTheDocument();
-    expect(screen.getAllByTestId(/^art-/)).toHaveLength(4);
+    expect(item('Double Tap Curse').getByText('6 s')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /cursed relics/i })).toBeInTheDocument();
+  });
+
+  it('lists all ten Powers with category, description, duration, price and art from server data', async () => {
+    render(<ShopPage />);
+    await screen.findByText('Coins: 120');
+    expect(screen.getAllByTestId(/^art-/)).toHaveLength(10);
+    for (const r of ROSTER) {
+      const card = within(screen.getByTestId(`shop-item-${r.power}`));
+      expect(card.getByRole('heading', { name: r.name! })).toBeInTheDocument();
+      expect(card.getByTestId(`category-${r.power}`)).toHaveTextContent(r.category!);
+      expect(card.getByText(r.description)).toBeInTheDocument();
+      expect(card.getByTestId(`duration-${r.power}`)).toHaveTextContent(r.duration_seconds === 0 ? 'Instant' : `${r.duration_seconds} s`);
+      expect(card.getByText(`${r.price} Coins`)).toBeInTheDocument();
+      expect(card.getByTestId(`target-kind-${r.power}`)).toHaveTextContent(r.target === 'self' ? 'Self' : 'Opponent');
+      expect(card.getByTestId(`art-${r.power}`)).toBeInTheDocument();
+    }
+    expect(screen.getByTestId('duration-EXORCISM')).toHaveTextContent('Instant');
+  });
+
+  it('groups the Powers under their category headings, in server order', async () => {
+    render(<ShopPage />);
+    await screen.findByText('Coins: 120');
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual([
+      'Disruption',
+      'Heavy Offense',
+      'Tactical Control',
+      'Reactive Defense',
+      'Proactive Defense',
+      'Punisher',
+      'Self-Buff',
+    ]);
+    const group = within(screen.getByTestId('shop-group-Disruption'));
+    expect(group.getAllByTestId(/^shop-item-/)).toHaveLength(3);
   });
 
   it('limits quantity to 1-10 and shows the total', async () => {

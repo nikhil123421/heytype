@@ -4,6 +4,7 @@
  * holds the views a Player opens by choice.
  */
 import { create } from 'zustand';
+import { nav } from '../copy';
 
 export type NavView = 'landing' | 'username' | 'create_join' | 'shop' | 'stats' | 'profile';
 
@@ -18,10 +19,10 @@ export interface NavItemDef {
 }
 
 export const NAV_ITEMS: readonly NavItemDef[] = [
-  { id: 'play', label: 'PLAY', view: 'landing' },
-  { id: 'armory', label: 'ARMORY', view: 'shop' },
-  { id: 'archive', label: 'ARCHIVE', view: 'stats' },
-  { id: 'profile', label: 'PROFILE', view: 'profile' },
+  { id: 'play', label: nav.play, view: 'landing' },
+  { id: 'armory', label: nav.armory, view: 'shop' },
+  { id: 'archive', label: nav.archive, view: 'stats' },
+  { id: 'profile', label: nav.profile, view: 'profile' },
 ];
 
 /** Views that are not part of PLAY. They may be opened from the lobby and results screens. */

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   FLASH_OPACITY_DELTA,
+  INK_BLEED_MS,
+  INK_BLEED_REDUCED_MS,
+  inkBleedFilterAt,
   MAX_FLASHES_PER_SECOND,
   MIN_LOOP_PERIOD_MS,
   PARALLAX_RANGE_PX,
@@ -14,7 +17,7 @@ import {
   type PresetName,
 } from "../../src/theme/motion";
 
-const NAMES: PresetName[] = ["pageTransition", "reveal", "stamp", "inkSpread", "parallax", "fogDrift"];
+const NAMES: PresetName[] = ["pageTransition", "reveal", "stamp", "inkSpread", "inkBleed", "parallax", "fogDrift"];
 
 describe("RED ROOM motion presets", () => {
   it("defines every required preset in both modes", () => {
@@ -64,6 +67,35 @@ describe("RED ROOM motion presets", () => {
     }
     expect(parallaxRange(true)).toBe(0);
     expect(parallaxRange(false)).toBe(PARALLAX_RANGE_PX);
+  });
+
+  // Validates: Requirements 46.7
+  it("inkBleed runs once, within 600 ms, and falls back to a fade of at most 200 ms", () => {
+    const full = presets(false).inkBleed;
+    expect(full.timeline.loop).toBe(false);
+    expect(full.timeline.durationMs).toBe(INK_BLEED_MS);
+    expect(INK_BLEED_MS).toBeLessThanOrEqual(600);
+    expect(presets(true).inkBleed.timeline.durationMs).toBeLessThanOrEqual(REDUCED_FADE_MAX_MS);
+    expect(INK_BLEED_REDUCED_MS).toBeLessThanOrEqual(REDUCED_FADE_MAX_MS);
+    // the opacity track only rises: no flicker
+    const o = full.timeline.opacity;
+    expect(o.every((v, i) => i === 0 || v >= o[i - 1])).toBe(true);
+  });
+
+  it("inkBleed filter ramps from hidden ink to none and never increases", () => {
+    const start = inkBleedFilterAt(0);
+    const end = inkBleedFilterAt(1);
+    expect(end.scale).toBe(0);
+    expect(end.blur).toBe(0);
+    expect(end.intercept).toBe(0);
+    let prev = start;
+    for (let i = 1; i <= 10; i++) {
+      const v = inkBleedFilterAt(i / 10);
+      expect(v.scale).toBeLessThanOrEqual(prev.scale);
+      expect(v.blur).toBeLessThanOrEqual(prev.blur);
+      expect(v.intercept).toBeGreaterThanOrEqual(prev.intercept);
+      prev = v;
+    }
   });
 
   it("legacy getMotion tokens are capped at 200 ms when reduced", () => {

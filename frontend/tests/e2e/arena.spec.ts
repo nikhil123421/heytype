@@ -37,11 +37,11 @@ const reports: StateReport[] = [];
 
 async function register(page: Page, username: string): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'TUNE IN' }).click();
+  await page.getByRole('button', { name: 'TAKE A SEAT' }).click();
   await page.getByLabel('Username').fill(username);
-  await page.getByRole('button', { name: 'Enter the crypt' }).click();
+  await page.getByRole('button', { name: 'Ink my name' }).click();
   await expect(page.getByRole('button', { name: 'FIND MATCH' })).toBeVisible();
-  await expect(page.getByTestId('landing-signal')).toContainText(/SIGNAL DETECTED/);
+  await expect(page.getByTestId('landing-signal')).toContainText(/RIBBON LOADED/);
 }
 
 /** The next characters to type: every pending character in the windowed Passage, in order. */
@@ -173,8 +173,8 @@ test.describe('arena in a real browser', () => {
       await capture(b, 'B', 'last-10s');
 
       // Results hand-off.
-      await expect(a.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 60_000 });
-      await expect(b.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 30_000 });
+      await expect(a.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 60_000 });
+      await expect(b.getByRole('heading', { name: 'Page closed' })).toBeVisible({ timeout: 30_000 });
       await expect(a.getByTestId('match-duration')).toBeVisible();
       await capture(a, 'A', 'results');
       await capture(b, 'B', 'results');

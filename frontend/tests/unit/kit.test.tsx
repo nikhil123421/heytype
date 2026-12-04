@@ -101,7 +101,7 @@ describe('decorative components', () => {
 describe('content components', () => {
   it('Stamp renders its text rotated', () => {
     render(<Stamp rotate={5}>WINNER</Stamp>);
-    expect(screen.getByText('WINNER').style.transform).toBe('rotate(5deg)');
+    expect(screen.getByTestId('stamp').style.transform).toBe('rotate(5deg)');
   });
   it('TornPanel renders children and torn edges', () => {
     render(

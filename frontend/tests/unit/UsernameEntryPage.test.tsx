@@ -43,7 +43,7 @@ describe('UsernameEntryPage submit', () => {
     registerMock.mockRejectedValue(new ApiError(409, 'username_taken', 'taken'));
     render(<UsernameEntryPage />);
     await submit('Ghoul_1');
-    expect(await screen.findByRole('alert')).toHaveTextContent(/already haunting/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already inked/i);
     expect(screen.getByLabelText('Username')).toHaveAttribute('aria-invalid', 'true');
     expect(useAppStore.getState().session.playerId).toBeNull();
   });

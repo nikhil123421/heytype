@@ -1,3 +1,4 @@
+import { archive as t } from '../../copy';
 import type { MatchHistoryEntry } from '../../types/domain';
 
 const fmtDate = (iso: string): string => {
@@ -18,15 +19,15 @@ export default function MatchHistoryTable({ matches }: { matches: MatchHistoryEn
   return (
     <section className="w-full" aria-labelledby="tx-log-label">
       <h2 id="tx-log-label" className="mb-3 font-sans text-xs uppercase tracking-widest text-ash">
-        Case files
+        {t.historyHeading}
       </h2>
       <table
         className="w-full border-separate border-spacing-y-2 text-left font-mono text-sm tabular-nums"
-        aria-label="Match history"
+        aria-label={t.historyLabel}
       >
         <thead className="max-md:sr-only">
           <tr className="font-sans text-xs uppercase tracking-wider text-ash">
-            {['Date', 'Placement', 'Net WPM', 'Accuracy', 'Players', 'Coins', 'Result'].map((h) => (
+            {t.columns.map((h) => (
               <th key={h} scope="col" className="px-3 py-1 font-normal">
                 {h}
               </th>
@@ -54,7 +55,7 @@ export default function MatchHistoryTable({ matches }: { matches: MatchHistoryEn
                       dnf ? 'border border-blood-text px-2 py-0.5' : ''
                     }`}
                   >
-                    {dnf ? 'DNF' : 'FINISHED'}
+                    {dnf ? t.dnf : t.finished}
                   </span>
                 </td>
               </tr>

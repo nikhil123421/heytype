@@ -50,12 +50,12 @@ describe('CreateJoinRoomPage', () => {
   );
 
   it.each([
-    ['room_not_found', undefined, /no such room/i],
-    ['room_full', undefined, /four souls/i],
-    ['match_in_progress', undefined, /underway/i],
+    ['room_not_found', undefined, /no room answers/i],
+    ['room_full', undefined, /four seats/i],
+    ['match_in_progress', undefined, /already on the page/i],
     ['already_in_room', 'QWERTY', /QWERTY/],
     ['rate_limited', undefined, /too many/i],
-    ['already_searching', undefined, /already scanning/i],
+    ['already_searching', undefined, /already looking/i],
   ])('shows %s beside the field', async (error_code, room_code, message) => {
     client.joinRoom.mockResolvedValue({ ok: false, error_code, message: 'x', room_code });
     render(<CreateJoinRoomPage />);

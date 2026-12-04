@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { getShop, purchase } from '../api/shop';
+import { groupByCategory } from '../components/shop/groupByCategory';
 import ShopItem from '../components/shop/ShopItem';
 import { useNavStore } from '../state/nav';
 import { useAppStore } from '../state/store';
@@ -78,17 +79,33 @@ export default function ShopPage() {
       )}
 
       {shop && (
-        <ul className="grid gap-6 sm:grid-cols-2">
-          {shop.items.map((item) => (
-            <ShopItem
-              key={item.power}
-              item={item}
-              owned={shop.inventory[item.power] ?? 0}
-              balance={shop.coin_balance}
-              onPurchase={onPurchase}
-            />
+        <div className="flex flex-col gap-10">
+          {groupByCategory(shop.items).map((group) => (
+            <section
+              key={group.category}
+              aria-label={group.category || 'Relics'}
+              data-testid={`shop-group-${group.category || 'other'}`}
+              className="flex flex-col gap-4"
+            >
+              {group.category && (
+                <h2 className="border-b border-maroon pb-2 font-sans text-sm uppercase tracking-widest text-ash">
+                  {group.category}
+                </h2>
+              )}
+              <ul className="grid gap-6 sm:grid-cols-2">
+                {group.items.map((item) => (
+                  <ShopItem
+                    key={item.power}
+                    item={item}
+                    owned={shop.inventory[item.power] ?? 0}
+                    balance={shop.coin_balance}
+                    onPurchase={onPurchase}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
 
       <button type="button" className="self-start text-ash underline hover:text-bone focus-visible:text-bone" onClick={() => go('landing')}>

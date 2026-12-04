@@ -38,12 +38,12 @@ describe('LobbyPage', () => {
   it('renders code, members, ready, host and connection as text', () => {
     render(<LobbyPage />);
     expect(screen.getByLabelText('Room code')).toHaveTextContent('ABC234');
-    expect(screen.getByText('Frequency')).toBeInTheDocument();
+    expect(screen.getByText('Room code')).toBeInTheDocument();
     const items = within(screen.getByRole('list', { name: 'Room members' })).getAllByRole('listitem');
     expect(items).toHaveLength(4);
     expect(items[0]).toHaveTextContent('Alice');
     expect(items[0]).toHaveTextContent('HOST');
-    expect(items[0]).toHaveTextContent('STANDING BY');
+    expect(items[0]).toHaveTextContent('NOT READY');
     expect(items[1]).toHaveTextContent('Bob');
     expect(items[1]).toHaveTextContent('DISCONNECTED');
     expect(screen.getByText(/2 to 4 members are all ready/i)).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('LobbyPage', () => {
   it('shows "awaiting a soul" for empty slots', () => {
     render(<LobbyPage />);
     expect(screen.getAllByTestId('empty-slot')).toHaveLength(2);
-    expect(screen.getAllByText('awaiting a soul')).toHaveLength(2);
+    expect(screen.getAllByText('Empty seat')).toHaveLength(2);
   });
 
   it('puts the Room_Code on a tag and shows the Ready stamp with a text label only when ready', () => {
@@ -84,7 +84,7 @@ describe('LobbyPage', () => {
     render(<LobbyPage />);
     const items = within(screen.getByRole('list', { name: 'Room members' })).getAllByRole('listitem');
     expect(items[0]).toHaveTextContent('READY');
-    expect(items[0]).not.toHaveTextContent('STANDING BY');
+    expect(items[0]).not.toHaveTextContent('NOT READY');
   });
 
   it('toggle calls toggleReady and reflects the server value after a store update', async () => {
@@ -140,7 +140,7 @@ describe('LobbyPage', () => {
   });
   it('does not fabricate a passage preview', () => {
     render(<LobbyPage />);
-    expect(screen.getByText('Passage revealed at countdown.')).toBeInTheDocument();
+    expect(screen.getByText('The page is revealed at countdown.')).toBeInTheDocument();
   });
 
   it('shows the locked state in COUNTDOWN and disables Ready', () => {
@@ -148,7 +148,7 @@ describe('LobbyPage', () => {
       useAppStore.setState((s) => ({ room: { ...s.room, roomState: 'COUNTDOWN' } }));
     });
     render(<LobbyPage />);
-    expect(screen.getByText(/DOOR SEALED/)).toBeInTheDocument();
+    expect(screen.getByText(/KEYS LOCKED/)).toBeInTheDocument();
     expect(screen.getByRole('switch')).toBeDisabled();
   });
 
@@ -190,7 +190,7 @@ describe('LobbyPage', () => {
       mm.findMatch.mockResolvedValue({ ok: false, error_code: 'already_searching', message: 'x' });
       render(<LobbyPage />);
       fireEvent.click(screen.getByRole('button', { name: 'Find new match' }));
-      expect(await screen.findByRole('alert')).toHaveTextContent(/already scanning/i);
+      expect(await screen.findByRole('alert')).toHaveTextContent(/already looking/i);
     });
   });
 

@@ -1,3 +1,4 @@
+import { lobby as t } from '../../copy';
 import { Stamp } from '../kit';
 
 export interface ReadyToggleProps {
@@ -21,15 +22,15 @@ export default function ReadyToggle({ ready, busy = false, disabled = false, onT
     >
       <span aria-hidden="true" className="flex h-14 items-center">
         {ready ? (
-          <Stamp rotate={-6}>Ready</Stamp>
+          <Stamp rotate={-6}>{t.readyLabel}</Stamp>
         ) : (
           <span className="border-4 border-dashed border-ash px-4 py-1 font-sans text-2xl font-extrabold uppercase tracking-widest text-ash">
-            Ready
+            {t.readyLabel}
           </span>
         )}
       </span>
       <span className="font-sans text-sm font-semibold uppercase tracking-wider">
-        {ready ? 'Ready. Click to wait' : 'Click when ready'}
+        {ready ? t.readyOn : t.readyOff}
       </span>
     </button>
   );

@@ -1,0 +1,259 @@
+/**
+ * Every user-facing string of the screens outside the Shop and the Arena page (Req 46.9).
+ *
+ * Voice: HEYTYPE is a cursed typewriter, the Machine, that types back. Talk about the page,
+ * the ribbon, ink and struck keys. Keep lines short and plain. Power names and descriptions
+ * come from the server and are never copied here.
+ *
+ * Strings may hold {name} tokens; fill them with `fmt`. Every string exported from this
+ * module is checked against copy/blocklist.json by tests/unit/copy.blocklist.test.ts.
+ */
+
+/** Fill {token} placeholders. Unknown tokens are left as written. */
+export function fmt(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
+export const brand = {
+  name: 'HEYTYPE',
+  skipToContent: 'Skip to content',
+} as const;
+
+export const nav = {
+  label: 'Primary',
+  play: 'PLAY',
+  armory: 'ARMORY',
+  archive: 'ARCHIVE',
+  profile: 'PROFILE',
+  coinBalance: 'Coin balance',
+  coins: 'Coins',
+} as const;
+
+/** Connection label in the header and on the start screen. */
+export const signal = {
+  offline: 'RIBBON SNAPPED',
+  reconnecting: 'RE-THREADING',
+  raceLive: 'RACE LIVE',
+  online: 'RIBBON LOADED',
+  bannerOffline: 'RIBBON SNAPPED. Re-threading…',
+} as const;
+
+export const app = {
+  loading: 'Threading the ribbon…',
+} as const;
+
+export const landing = {
+  kicker: 'HEYTYPE / The Machine',
+  headlineTop: 'The Machine',
+  headlineBottom: 'types back.',
+  lede: 'Feed it a page. Race a rival to the last struck key.',
+  guestCta: 'TAKE A SEAT',
+  findMatchRegion: 'Find a match',
+  findMatch: 'FIND MATCH',
+  findMatchHint: 'Public 1 vs 1. You are paired with the next searching typist.',
+  privateRegion: 'Private room',
+  privateHeading: 'Private room',
+  createRoom: 'CREATE PRIVATE ROOM',
+  roomCode: 'Room code',
+  roomCodePlaceholder: 'ABC234',
+  joinRoom: 'JOIN ROOM',
+  badCode: 'A room code has 6 characters: letters and digits, never 0, O, 1, I or L.',
+  sideRail: 'Side rail',
+  typist: 'Typist',
+  coins: 'Coins',
+  charges: 'Charges',
+  forgetMe: 'Forget me',
+} as const;
+
+export const username = {
+  kicker: 'New typist',
+  heading: 'Name your keys',
+  lede: 'The Machine inks one name per typist.',
+  label: 'Username',
+  hint: '3 to 16 letters, digits or underscores.',
+  submit: 'Ink my name',
+  back: 'Back',
+  taken: 'That name is already inked. Choose another.',
+  rateLimited: 'Too many attempts. Wait a minute, then try again.',
+  unreachable: 'The server is unreachable. Check your connection and try again.',
+  generic: 'Something went wrong. Try again.',
+} as const;
+
+export const createJoin = {
+  kicker: 'Private page',
+  heading: 'PRIVATE ROOM',
+  lede: 'Open a room or join one by code',
+  createRegion: 'Create a room',
+  create: 'Create a room',
+  roomCode: 'Room code',
+  join: 'Join a room',
+  back: 'Back',
+  badCode: 'A room code has 6 characters: letters and digits, never 0, O, 1, I or L.',
+  alreadyIn: 'You already hold a seat in room {code}. {action}',
+  connection: 'The connection dropped. Try again.',
+} as const;
+
+export const lobby = {
+  kicker: 'Lobby',
+  heading: 'READY THE KEYS',
+  sealed: 'KEYS LOCKED. Countdown starting.',
+  hintMatchmade: 'Your rival is already seated. The countdown begins once both of you are ready.',
+  hintPrivate: 'The countdown begins once 2 to 4 members are all ready.',
+  passageRegion: 'Passage preview',
+  passagePending: 'The page is revealed at countdown.',
+  findNew: 'Find new match',
+  leave: 'Leave room',
+  refused: 'The server refused. Try again.',
+  connection: 'The connection dropped. Try again.',
+  roomCode: 'Room code',
+  copyCode: 'Copy code',
+  codeCopied: 'Code copied to the clipboard.',
+  codeCopyFailed: 'Could not copy. Select the code and copy it by hand.',
+  members: 'Room members',
+  emptySeat: 'Empty seat',
+  you: '(you)',
+  host: 'HOST',
+  statusReady: 'READY',
+  statusNotReady: 'NOT READY',
+  statusDisconnected: 'DISCONNECTED',
+  readyLabel: 'Ready',
+  readyOn: 'Ready. Click to wait',
+  readyOff: 'Click when ready',
+} as const;
+
+export const loadout = {
+  region: 'Loadout',
+  heading: 'Loadout',
+  openArmory: 'Open ARMORY',
+  count: '{n} of {max} chosen. Alt+1 to Alt+{max} fire them in this order.',
+  order: 'Loadout order',
+  empty: 'Empty',
+  slot: 'Slot {n}',
+  notOwned: 'Not owned',
+  full: 'Loadout full',
+  available: 'Available',
+  connection: 'The connection dropped. Your loadout was not changed. Try again.',
+} as const;
+
+export const searching = {
+  kicker: 'Public match, 1 vs 1',
+  heading: 'THE MACHINE IS LISTENING',
+  cancel: 'CANCEL SEARCH',
+  armoryNote: 'The Armory stays open while you wait.',
+  timerLabel: 'Searching',
+  timerAria: 'Searching for {time}',
+} as const;
+
+export const matchFound = {
+  kicker: 'Rival found',
+  heading: 'TWO SEATS, ONE PAGE',
+  vs: 'VS',
+  you: 'You',
+  youCaption: 'YOU',
+  opponentCaption: 'OPPONENT',
+  startsIn: 'First key in',
+  starting: 'Striking the first key',
+  note: 'No ready check. The countdown starts on its own.',
+} as const;
+
+export const results = {
+  heading: 'Page closed',
+  loading: 'Counting the keystrokes…',
+  kicker: 'Race over',
+  duration: 'Duration',
+  verdictFinished: 'You typed until the ribbon ran out.',
+  verdictDnf: 'You left before the ribbon ran out.',
+  standings: 'Standings',
+  rewardRegion: 'Your reward',
+  coinsReceived: 'Coins received',
+  counting: 'Coins are still being counted.',
+  refreshCoins: 'Refresh coins',
+  autoReturn: 'The room returns to the lobby automatically after 30 seconds, or as soon as someone requests a rematch.',
+  rematch: 'Rematch',
+  rematchSent: 'Rematch requested',
+  findNew: 'Find new match',
+  backToStart: 'Back to start',
+  ledgerError: 'The Coin ledger could not be read. Try again shortly.',
+  rematchError: 'The rematch request went unanswered. Try again.',
+  leaveError: 'The room did not let go. Try again.',
+  searchError: 'The search could not start. Try again.',
+  unknownTypist: 'Unknown typist',
+  winnerStamp: 'WINNER',
+  winnerLabel: 'Winner',
+  winnerWon: ': {name} won the race',
+  winnerAlt: 'Portrait of the winner, {name}',
+  noWinnerLabel: 'NO WINNER',
+  noWinnerLine: 'No one finished. The page stays blank.',
+  noWinnerCaption: 'A blank page',
+  tableLabel: 'Match results',
+  capped: 'CAPPED',
+  cappedTitle: 'hourly reward cap reached',
+  winnerSr: ' (winner)',
+  dnf: 'DNF',
+  dnfTitle: 'Did not finish: left or lost connection',
+  countingCoins: 'counting coins…',
+  columns: { rank: 'Rank', player: 'Player', wpm: 'WPM', accuracy: 'Accuracy', chars: 'Chars', coins: 'Coins' },
+} as const;
+
+export const profile = {
+  kicker: 'Your keys',
+  heading: 'PROFILE',
+  posterWord: 'TYPIST',
+  typist: 'Typist',
+  coins: 'Coins',
+  loading: 'Loading your profile…',
+  offline: 'The connection dropped. Check your connection and try again.',
+  failed: 'Your profile could not be loaded. Try again in a moment.',
+  retry: 'Try again',
+  inventory: 'Inventory',
+  signOut: 'Sign out',
+  signOutTitle: 'Leave this name behind?',
+  signOutWarning:
+    'Signing out forgets your guest identity on this browser. Your username, coins and powers cannot be recovered afterward.',
+  signOutConfirm: 'Sign out and forget me',
+  stay: 'Stay',
+} as const;
+
+export const archive = {
+  kicker: 'Past pages',
+  heading: 'ARCHIVE',
+  loading: 'LOADING PAST PAGES…',
+  failed: 'The archive could not be loaded. Try again shortly.',
+  emptyHeading: 'BLANK PAGE',
+  emptyLine: 'No races yet. Finish one and it is inked here.',
+  historyHeading: 'Recent pages',
+  historyLabel: 'Match history',
+  totalsHeading: 'Lifetime totals',
+  totalsLabel: 'Lifetime statistics',
+  netWpmNote: 'Net WPM: correct characters over 2-minute timed matches.',
+  trendCaption: 'Net WPM trend',
+  columns: ['Date', 'Placement', 'Net WPM', 'Accuracy', 'Players', 'Coins', 'Result'],
+  finished: 'FINISHED',
+  dnf: 'DNF',
+  totals: {
+    races: 'Total races',
+    wins: 'Wins',
+    winRate: 'Win rate',
+    bestWpm: 'Best net WPM',
+    averageWpm: 'Average net WPM',
+    averageAccuracy: 'Average accuracy',
+    coinsEarned: 'Coins earned',
+  },
+} as const;
+
+export const connection = {
+  kept: 'Your Coins and Inventory are kept. You hold',
+  coinsSuffix: 'coins.',
+  dismiss: 'Dismiss',
+} as const;
+
+/** The race HUD status line (the Arena page itself is owned elsewhere). */
+export const hud = {
+  countdown: 'Keys arming',
+  finished: 'Page complete',
+  dnf: 'Out of the race',
+  racing: 'Keys live',
+  ended: 'Race over',
+  waiting: 'Waiting',
+  countdownLabel: 'Keys unlock in',
+} as const;

@@ -1,4 +1,5 @@
 /** 3-2-1 countdown derived from the server countdown deadline and the clock offset (Req 7.2). */
+import { hud } from '../../copy';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { serverNowMs } from '../../realtime/clockSync';
 import { getMotion } from '../../theme/motion';
@@ -35,7 +36,7 @@ export default function Countdown({
       data-testid="countdown"
       className="flex h-10 items-center justify-center gap-4"
     >
-      <p className="font-sans text-sm uppercase tracking-[0.3em] text-ash">Signal locks in</p>
+      <p className="font-sans text-sm uppercase tracking-[0.3em] text-ash">{hud.countdownLabel}</p>
       <span
         key={digit ?? 'none'}
         data-testid="countdown-digit"

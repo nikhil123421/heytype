@@ -76,12 +76,17 @@ export default function TypingArenaPage() {
       {/* One fixed-height row above the Passage_Area: the countdown, then power cues. */}
       {counting ? <Countdown deadline={countdownDeadline} offsetMs={offset} /> : <PowerCue />}
 
-      {/* Armed marks are applied inside PassageDisplay; roster visuals come with task 42.2. */}
+      {/*
+        Armed marks are applied inside PassageDisplay. Effects may alter only the Passage_Area:
+        Shadow Flicker (mask inside EffectOverlay), Mirror Curse (scaleX(-1) on the passage box)
+        and Sudden Shift (session.passage already holds the uppercase expected characters).
+      */}
       <EffectOverlay>
         <TypingInput disabled={!session.enabled} onKey={session.press}>
           <PassageDisplay
             passage={session.passage}
             buffer={session.displayed}
+            mirrored={fx.mirror}
             armedCharacter={fx.armedCharacter}
           />
         </TypingInput>

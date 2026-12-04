@@ -75,8 +75,25 @@ export type PresetName =
   | "reveal"
   | "stamp"
   | "inkSpread"
+  | "inkBleed"
   | "parallax"
   | "fogDrift";
+
+/** Ink-bleed reveal length in ms (Req 46.7: at most 600 ms). */
+export const INK_BLEED_MS = 550;
+/** Under reduced motion the reveal is a plain fade of this length in ms (Req 46.7). */
+export const INK_BLEED_REDUCED_MS = 150;
+
+/**
+ * Values of the ink-bleed SVG filter at progress p (0 to 1): the displacement
+ * scale and blur radius shrink to 0 while the alpha threshold ramps from
+ * "only the densest ink shows" to "all ink shows". Pure so it can be tested.
+ */
+export function inkBleedFilterAt(p: number): { scale: number; blur: number; slope: number; intercept: number } {
+  const t = Math.min(1, Math.max(0, p));
+  const inv = 1 - t;
+  return { scale: 14 * inv, blur: 4 * inv, slope: 12, intercept: -12 * 0.9 * inv + 0 };
+}
 
 /** Opacity keyframes of one run of a preset, for the flash-rate check. */
 export interface PresetTimeline {
@@ -128,6 +145,15 @@ const FULL: Record<PresetName, MotionPreset> = {
     },
     timeline: { opacity: [0, 1], durationMs: 800, loop: false },
   },
+  // Heading/stamp lettering soaks into the page once (SVG turbulence, displacement and a
+  // threshold ramp are driven by useInkBleedReveal; the opacity track is monotonic).
+  inkBleed: {
+    variants: {
+      hidden: { opacity: 0 },
+      visible: { opacity: 1, transition: { duration: INK_BLEED_MS / 1000, ease: EASE_OUT } },
+    },
+    timeline: { opacity: [0, 1], durationMs: INK_BLEED_MS, loop: false },
+  },
   // Scroll-linked offset; the consumer maps scroll progress to y (0 to range).
   parallax: {
     variants: { rest: { y: 0 }, shifted: { y: PARALLAX_RANGE_PX } },
@@ -169,6 +195,7 @@ const REDUCED: Record<PresetName, MotionPreset> = {
   reveal: REDUCED_FADE,
   stamp: REDUCED_FADE,
   inkSpread: REDUCED_STATIC,
+  inkBleed: REDUCED_FADE,
   parallax: REDUCED_STATIC,
   fogDrift: REDUCED_STATIC,
 };

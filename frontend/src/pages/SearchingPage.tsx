@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { getErrorCopy } from '../components/common/errorCopy';
-import { BrushButton, InkRing } from '../components/kit';
+import { BrushButton, InkBleed, InkRing } from '../components/kit';
+import { getErrorCopy, searching as t } from '../copy';
 import SearchTimer from '../components/matchmaking/SearchTimer';
 import { useMotionPresets } from '../hooks/useMotionPresets';
 import { cancelMatchSearch } from '../realtime/matchmaking';
@@ -35,8 +35,8 @@ export default function SearchingPage() {
 
   return (
     <main className="mx-auto flex min-h-[70vh] w-full max-w-3xl flex-col items-center justify-center gap-8 px-4 py-10 text-center">
-      <p className="font-mono text-xs uppercase tracking-widest text-ash">Public room, 1 vs 1</p>
-      <h1 className="font-display text-4xl tracking-wide text-bone sm:text-5xl">SUMMONING AN OPPONENT</h1>
+      <p className="font-mono text-xs uppercase tracking-widest text-ash">{t.kicker}</p>
+      <InkBleed as="h1" className="font-display text-4xl tracking-wide text-bone sm:text-5xl">{t.heading}</InkBleed>
 
       <motion.div
         data-testid="summon-ring"
@@ -62,14 +62,14 @@ export default function SearchingPage() {
 
       <div className="flex flex-col items-center gap-2">
         <BrushButton variant="ghost" onClick={cancel} disabled={busy}>
-          CANCEL SEARCH
+          {t.cancel}
         </BrushButton>
         {error && (
           <p role="alert" className="max-w-md text-sm text-blood-text">
             {error}
           </p>
         )}
-        <p className="text-xs text-ash">The Armory stays open while you wait.</p>
+        <p className="text-xs text-ash">{t.armoryNote}</p>
       </div>
     </main>
   );

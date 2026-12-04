@@ -31,7 +31,7 @@ describe('LandingPage (player)', () => {
     mm.findMatch.mockResolvedValue({ ok: false, error_code: 'already_in_room', message: 'x', room_code: 'ABCDEF' });
     render(<LandingPage username="alice" />);
     fireEvent.click(screen.getByRole('button', { name: 'FIND MATCH' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/already haunt another room/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already hold a seat/i);
   });
 
   it('CREATE PRIVATE ROOM calls createRoom and shows errors', async () => {
@@ -39,7 +39,7 @@ describe('LandingPage (player)', () => {
     render(<LandingPage username="alice" />);
     fireEvent.click(screen.getByRole('button', { name: 'CREATE PRIVATE ROOM' }));
     await waitFor(() => expect(client.createRoom).toHaveBeenCalledTimes(1));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/already scanning/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/already looking/i);
   });
 
   it('room code input is uppercase, limited to the alphabet and 6 characters', () => {
@@ -64,7 +64,7 @@ describe('LandingPage (player)', () => {
     fireEvent.change(screen.getByLabelText('Room code'), { target: { value: 'abc234' } });
     fireEvent.click(screen.getByRole('button', { name: 'JOIN ROOM' }));
     await waitFor(() => expect(client.joinRoom).toHaveBeenCalledWith('ABC234'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no such room/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no room answers/i);
   });
 
   it('shows balance, owned charges and the signal label', () => {
@@ -76,7 +76,7 @@ describe('LandingPage (player)', () => {
     render(<LandingPage username="alice" coinBalance={120} />);
     expect(screen.getByTestId('landing-coins')).toHaveTextContent('120');
     expect(screen.getByTestId('landing-charges')).toHaveTextContent('5');
-    expect(screen.getByTestId('landing-signal')).toHaveTextContent('SIGNAL DETECTED');
+    expect(screen.getByTestId('landing-signal')).toHaveTextContent('RIBBON LOADED');
   });
 
   it('calls onSignOut', () => {
@@ -88,11 +88,11 @@ describe('LandingPage (player)', () => {
 });
 
 describe('LandingPage (guest)', () => {
-  it('shows the headline and TUNE IN leads to username entry', () => {
+  it('shows the headline and TAKE A SEAT leads to username entry', () => {
     render(<LandingPage username={null} />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/inside the house/i);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/types back/i);
     expect(screen.queryByRole('button', { name: 'FIND MATCH' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'TUNE IN' }));
+    fireEvent.click(screen.getByRole('button', { name: 'TAKE A SEAT' }));
     expect(useNavStore.getState().view).toBe('username');
   });
 });
