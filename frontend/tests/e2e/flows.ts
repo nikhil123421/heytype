@@ -34,7 +34,9 @@ export async function typeSome(page: Page, count: number): Promise<void> {
 /** A creates a private room, B joins with the code, both ready. Returns once A sees the countdown. */
 export async function startPrivateMatch(a: Page, b: Page): Promise<void> {
   await a.getByRole('button', { name: 'CREATE PRIVATE ROOM' }).click();
-  const code = (await a.getByLabel('Room code', { exact: true }).textContent())?.trim() ?? '';
+  const codeEl = a.getByLabel('Room code', { exact: true });
+  await expect(codeEl).toHaveText(/^\s*[A-Z0-9]{6}\s*$/, { timeout: 15_000 });
+  const code = (await codeEl.textContent())?.trim() ?? '';
   expect(code).toMatch(/^[A-Z0-9]{6}$/);
   await b.locator('input[name="room_code"]').fill(code);
   await b.getByRole('button', { name: 'JOIN ROOM' }).click();

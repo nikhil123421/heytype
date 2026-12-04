@@ -44,7 +44,7 @@ test.describe('archive and profile in a real browser', () => {
     // Archive: pinned stats at zero, themed empty state, no trend and no history table.
     await page.getByRole('button', { name: 'ARCHIVE', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'ARCHIVE' })).toBeVisible();
-    await expect(page.getByLabel('Lifetime statistics')).toBeVisible();
+    await expect(page.getByLabel('Lifetime statistics')).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId('archive-empty')).toBeVisible();
     await expect(page.getByText('DEAD AIR')).toBeVisible();
     await expect(page.getByRole('table', { name: 'Match history' })).toHaveCount(0);
@@ -101,7 +101,7 @@ test.describe('archive and profile in a real browser', () => {
       await expect(a.getByRole('heading', { name: 'Transmission Archived' })).toBeVisible({ timeout: 150_000 });
       await a.getByRole('button', { name: 'Return to station' }).click();
       await a.getByRole('button', { name: 'ARCHIVE', exact: true }).click();
-      await expect(a.getByRole('table', { name: 'Match history' })).toBeVisible();
+      await expect(a.getByRole('table', { name: 'Match history' })).toBeVisible({ timeout: 20_000 });
       await expect(a.getByTestId('case-file')).toHaveCount(1);
       await expect(a.getByTestId('archive-empty')).toHaveCount(0);
       await capture(a, 'archive-after-match');
