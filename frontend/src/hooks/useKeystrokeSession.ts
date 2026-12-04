@@ -3,7 +3,7 @@
  * numbers, retransmit, resync trigger) + reconciliation (displayed buffer =
  * confirmed + pending prediction) + the socket client and the store.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSocketClient } from '../realtime/socket';
 import {
   addPending,
@@ -13,6 +13,7 @@ import {
   reconcileRejection,
   type ReconcileState,
 } from '../realtime/reconciliation';
+import { applyShiftedPositions } from '../realtime/shiftedPassage';
 import { SequenceTracker, type KeystrokeToSend } from '../realtime/sequenceTracker';
 import { useAppStore } from '../state/store';
 import { isKeystrokeAck, type KeystrokeResponse, type TypedBuffer } from '../types/domain';
@@ -34,7 +35,13 @@ export interface KeystrokeSession {
 export function useKeystrokeSession(): KeystrokeSession {
   const matchId = useAppStore((s) => s.match.matchId);
   const racing = useAppStore((s) => s.match.matchState === 'RACING');
-  const passage = useAppStore((s) => s.match.passageText) ?? '';
+  const rawPassage = useAppStore((s) => s.match.passageText) ?? '';
+  const shifted = useAppStore((s) => s.match.shiftedPositions);
+  const shiftActive = useAppStore((s) =>
+    s.match.effects.some((e) => e.power === 'SUDDEN_SHIFT' && e.target_id === s.session.playerId),
+  );
+  // Expected text: uppercase at the Shifted_Positions, so local comparison matches the server (Req 45.17).
+  const passage = useMemo(() => applyShiftedPositions(rawPassage, shifted), [rawPassage, shifted]);
   const connected = useAppStore((s) => s.connection.status === 'connected');
   const myId = useAppStore((s) => s.session.playerId);
   const myStatus = useAppStore((s) => (myId ? s.match.players[myId]?.status : undefined)) ?? 'ACTIVE';
@@ -144,6 +151,11 @@ export function useKeystrokeSession(): KeystrokeSession {
     }
     commit({ confirmed: m.typedBuffer, pending: [] });
   }, [matchId, racing, tracker, commit]);
+
+  // SUDDEN_SHIFT started on us: effect_started carries no positions, so fetch them with a resync.
+  useEffect(() => {
+    if (racing && shiftActive && shifted.length === 0) void doResync();
+  }, [racing, shiftActive, shifted.length, doResync]);
 
   // Channel re-established while racing: discard in-flight keys and resync.
   const prevConnected = useRef(connected);

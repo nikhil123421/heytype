@@ -187,20 +187,19 @@ describe('TypingArenaPage', () => {
     expect(screen.getByTestId('arena-root')).toContainElement(screen.getByTestId('passage'));
   });
 
-  it('Flip rotates only the game area; HUD, lanes and power bar stay outside it and upright', () => {
+  it('an effect on the local player leaves HUD, lanes and power bar outside the game area', () => {
     seed();
     render(<TypingArenaPage />);
     const root = screen.getByTestId('arena-root');
     act(() =>
       useAppStore.getState().applyEffectStarted({
-        power: 'FLIP_CURSE',
+        power: 'DOUBLE_TAP_CURSE',
         caster_id: 'p2',
         target_id: 'p1',
         start_time: 1_000_000,
         expiry_time: 1_005_000,
       }),
     );
-    expect(root.style.transform).toBe('rotate(180deg)');
     expect(root).toContainElement(screen.getByTestId('passage'));
     expect(root).toContainElement(screen.getByTestId('typing-input'));
     for (const el of [
@@ -212,7 +211,7 @@ describe('TypingArenaPage', () => {
     ]) {
       expect(root).not.toContainElement(el);
     }
-    // the rotated area sits above the grain overlay
+    // the game area sits above the grain overlay
     expect(root).toHaveClass('no-texture');
   });
 

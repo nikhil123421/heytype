@@ -18,6 +18,7 @@ import type {
   Inventory,
   KeystrokeAck,
   KeystrokeRejection,
+  LoadoutSnapshotView,
   Member,
   MatchCountdownView,
   MatchResultsView,
@@ -29,6 +30,8 @@ import type {
   PlayerConnectionView,
   PlayerProfileBody,
   PlayerProgress,
+  Power,
+  PowerBlockedView,
   ProgressUpdateView,
   ReconnectedStateView,
   RemovedFromRoomView,
@@ -40,6 +43,8 @@ import type {
   SearchReason,
   SearchStatusView,
   TypedBuffer,
+  WardEndedView,
+  WardView,
   WinnerDeclaredView,
 } from '../types/domain';
 
@@ -51,6 +56,8 @@ export interface SessionState {
   username: string | null;
   coinBalance: number;
   inventory: Inventory;
+  /** Own Loadout as last confirmed by a set_loadout ack (Req 45.6). */
+  loadout: Power[];
 }
 
 export interface RoomSliceState {
@@ -95,6 +102,18 @@ export interface MatchSliceState {
   winnerId: string | null;
   results: MatchResultsView | null;
   lastActivationRejection: ActivationRejectionReason | null;
+  /** Loadout frozen at match start (Req 45.9); Alt+1..4 follow its order. */
+  loadoutSnapshot: Power[];
+  /** IRON_WILL Ward on the local player, or null (Req 45.23). */
+  ward: WardView | null;
+  /** Own Shifted_Positions (sorted); expected char is uppercase there (Req 45.17). */
+  shiftedPositions: number[];
+  /** Latest BLOOD_TAX truncation; id increases so a cue can fire per event. */
+  lastRemoval: { count: number; id: number } | null;
+  /** Latest power_blocked notification (attacker or warded target). */
+  lastBlocked: PowerBlockedView | null;
+  /** Latest Effect ended by EXORCISM on the local player. */
+  lastCleansed: EffectView | null;
 }
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'disconnected';
@@ -173,6 +192,11 @@ export interface Actions {
   applyEffectStarted(e: EffectView): void;
   applyEffectExpired(e: EffectView): void;
   applyActivationRejected(reason: ActivationRejectionReason): void;
+  applyLoadout(loadout: Power[]): void;
+  applyLoadoutSnapshot(v: LoadoutSnapshotView): void;
+  applyPowerBlocked(v: PowerBlockedView): void;
+  applyWardStarted(v: WardView): void;
+  applyWardEnded(v: WardEndedView): void;
   applyMatchResults(v: MatchResultsView): void;
   applyReconnectedState(v: ReconnectedStateView): void;
   // matchmaking (Req 42)
@@ -205,6 +229,7 @@ export const initialSession = (): SessionState => ({
   username: null,
   coinBalance: 0,
   inventory: {},
+  loadout: [],
 });
 
 export const initialRoom = (): RoomSliceState => ({
@@ -235,6 +260,12 @@ export const initialMatch = (): MatchSliceState => ({
   winnerId: null,
   results: null,
   lastActivationRejection: null,
+  loadoutSnapshot: [],
+  ward: null,
+  shiftedPositions: [],
+  lastRemoval: null,
+  lastBlocked: null,
+  lastCleansed: null,
 });
 
 export const initialMatchmaking = (): MatchmakingSliceState => ({
@@ -301,6 +332,9 @@ function matchFromSnapshot(
     deadlineTime: s.deadline_time ?? null,
     durationSeconds: s.match_duration_seconds ?? null,
     ...ownFrom(s.you),
+    shiftedPositions: [...(s.shifted_positions ?? [])],
+    ward: s.ward ?? null,
+    loadoutSnapshot: [...(s.loadout_snapshot ?? [])],
     players: playersMap({}, s.players),
     effects: s.effects.map(
       ({ power, caster_id, target_id, start_time, expiry_time }): EffectView => ({
@@ -346,6 +380,7 @@ export const useAppStore = create<AppState>()((set) => ({
         username: profile.username,
         coinBalance: profile.coin_balance,
         inventory: { ...profile.inventory },
+        loadout: st.session.loadout,
       },
     })),
   applyBalances: (b) => set((st) => ({ session: applyBalancesTo(st.session, b) })),
@@ -485,6 +520,10 @@ export const useAppStore = create<AppState>()((set) => ({
           correctPrefixLen: ack.correct_prefix_len,
           armedCharacter: ack.armed_character,
           lastConsumedSequence: ack.last_consumed_sequence,
+          lastRemoval:
+            ack.removed_count !== undefined && ack.removed_count > 0
+              ? { count: ack.removed_count, id: (st.match.lastRemoval?.id ?? 0) + 1 }
+              : st.match.lastRemoval,
         },
       };
     }),
@@ -512,7 +551,18 @@ export const useAppStore = create<AppState>()((set) => ({
         armedCharacter: r.armed_character,
         lastConsumedSequence: r.last_consumed_sequence,
         players: playersMap(st.match.players, r.players),
-        effects: r.effects,
+        effects: r.effects.map(
+          ({ power, caster_id, target_id, start_time, expiry_time }): EffectView => ({
+            power,
+            caster_id,
+            target_id,
+            start_time,
+            expiry_time,
+          }),
+        ),
+        shiftedPositions: [...(r.shifted_positions ?? [])],
+        ward: r.ward ?? null,
+        loadoutSnapshot: r.loadout_snapshot ? [...r.loadout_snapshot] : st.match.loadoutSnapshot,
       },
       room: { ...st.room, roomState: r.room_state },
     })),
@@ -524,11 +574,33 @@ export const useAppStore = create<AppState>()((set) => ({
       },
     })),
   applyEffectExpired: (e) =>
-    set((st) => ({
-      match: { ...st.match, effects: st.match.effects.filter((x) => !sameEffect(x, e)) },
-    })),
+    set((st) => {
+      const own = e.power === 'SUDDEN_SHIFT' && e.target_id === st.session.playerId;
+      return {
+        match: {
+          ...st.match,
+          effects: st.match.effects.filter((x) => !sameEffect(x, e)),
+          // Req 45.30: when SUDDEN_SHIFT ends, positions not yet typed are dropped.
+          shiftedPositions: own
+            ? st.match.shiftedPositions.filter((i) => i < st.match.bufferLength)
+            : st.match.shiftedPositions,
+          lastCleansed:
+            e.reason === 'cleansed' && e.target_id === st.session.playerId ? e : st.match.lastCleansed,
+        },
+      };
+    }),
   applyActivationRejected: (reason) =>
     set((st) => ({ match: { ...st.match, lastActivationRejection: reason } })),
+  applyLoadout: (loadout) => set((st) => ({ session: { ...st.session, loadout: [...loadout] } })),
+  applyLoadoutSnapshot: (v) =>
+    set((st) =>
+      st.match.matchId !== null && st.match.matchId !== v.match_id
+        ? st
+        : { match: { ...st.match, loadoutSnapshot: [...v.loadout_snapshot] } },
+    ),
+  applyPowerBlocked: (v) => set((st) => ({ match: { ...st.match, lastBlocked: v } })),
+  applyWardStarted: (v) => set((st) => ({ match: { ...st.match, ward: v } })),
+  applyWardEnded: () => set((st) => ({ match: { ...st.match, ward: null } })),
   applyMatchResults: (v) =>
     set((st) => ({
       room: { ...st.room, roomState: 'FINISHED' },
@@ -540,6 +612,8 @@ export const useAppStore = create<AppState>()((set) => ({
         results: v,
         durationSeconds: v.match_duration_seconds ?? st.match.durationSeconds,
         effects: [],
+        ward: null,
+        shiftedPositions: [],
       },
     })),
   applyReconnectedState: (v) =>

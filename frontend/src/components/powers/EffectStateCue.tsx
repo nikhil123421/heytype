@@ -13,10 +13,16 @@ import { useLocalEffects } from './EffectOverlay';
 export const ARMED_HINT = 'press again';
 
 const TREATMENT: Record<Power, string> = {
-  FLIP_CURSE: 'passage flipped',
-  DOUBLE_TAP_CURSE: 'keys may need a second press',
-  FOG_OF_FEAR: 'text blurred, caret clear',
   PHANTOM_FINGERS: 'ghost keys count as mistakes',
+  SHADOW_FLICKER: 'text flickers',
+  SUDDEN_SHIFT: 'some letters must be capitals',
+  DOUBLE_TAP_CURSE: 'keys may need a second press',
+  MIRROR_CURSE: 'keys are mirrored',
+  BACKSPACE_BAN: 'Backspace is disabled',
+  EXORCISM: 'cleansing',
+  IRON_WILL: 'warded against curses',
+  BLOOD_TAX: 'typed text is taxed',
+  ADRENALINE_RUSH: 'typing quickens',
 };
 
 export default function EffectStateCue() {

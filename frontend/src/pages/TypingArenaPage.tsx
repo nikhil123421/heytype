@@ -4,8 +4,7 @@
  *
  * Layout (Req 44.14, 44.15, 44.20), top to bottom, one calm column:
  *  - thin red trail lanes (left) and the large timer (right);
- *  - the windowed Passage_Area, wrapped by EffectOverlay so Flip Curse rotates
- *    only this area;
+ *  - the windowed Passage_Area, wrapped by EffectOverlay;
  *  - local WPM, Accuracy and correct characters right under the Passage_Area,
  *    inside its width;
  *  - active effects and the power cards.
@@ -77,13 +76,12 @@ export default function TypingArenaPage() {
       {/* One fixed-height row above the Passage_Area: the countdown, then power cues. */}
       {counting ? <Countdown deadline={countdownDeadline} offsetMs={offset} /> : <PowerCue />}
 
-      {/* Flip rotates this container only; Fog/Armed marks are applied inside PassageDisplay. */}
+      {/* Armed marks are applied inside PassageDisplay; roster visuals come with task 42.2. */}
       <EffectOverlay>
         <TypingInput disabled={!session.enabled} onKey={session.press}>
           <PassageDisplay
             passage={session.passage}
             buffer={session.displayed}
-            fogBlurPx={fx.fogBlurPx}
             armedCharacter={fx.armedCharacter}
           />
         </TypingInput>

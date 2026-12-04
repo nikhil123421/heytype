@@ -69,7 +69,7 @@ describe('LandingPage (player)', () => {
 
   it('shows balance, owned charges and the signal label', () => {
     useAppStore.getState().setSession(
-      { player_id: 'p', username: 'alice', coin_balance: 120, inventory: { FLIP_CURSE: 2, FOG_OF_FEAR: 3 } },
+      { player_id: 'p', username: 'alice', coin_balance: 120, inventory: { MIRROR_CURSE: 2, SHADOW_FLICKER: 3 } },
       't',
     );
     useAppStore.getState().setConnectionStatus('connected');

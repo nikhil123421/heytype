@@ -19,6 +19,7 @@ export default function LobbyPage() {
   const members = useAppStore((s) => s.room.members);
   const selfId = useAppStore((s) => s.session.playerId);
   const inventory = useAppStore((s) => s.session.inventory);
+  const loadout = useAppStore((s) => s.session.loadout);
   const passage = useAppStore((s) => s.match.passageText);
   const ready = useAppStore(selectOwnReady);
   const matchmade = useAppStore((s) => s.room.matchmade);
@@ -107,7 +108,13 @@ export default function LobbyPage() {
         )}
       </section>
 
-      <Loadout inventory={inventory} onOpenArmory={() => go('shop')} />
+      <Loadout
+        inventory={inventory}
+        loadout={loadout}
+        disabled={locked}
+        onSetLoadout={(powers) => getSocketClient().setLoadout(powers)}
+        onOpenArmory={() => go('shop')}
+      />
 
       {error && (
         <p role="alert" className="max-w-md text-center text-sm text-danger">

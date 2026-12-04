@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PassageDisplay, { PHANTOM_GLYPH } from '../../src/components/arena/PassageDisplay';
-import EffectOverlay, { FOG_BLUR_PX, useLocalEffects } from '../../src/components/powers/EffectOverlay';
+import EffectOverlay, { useLocalEffects } from '../../src/components/powers/EffectOverlay';
 import EffectStateCue from '../../src/components/powers/EffectStateCue';
 import PowerCue from '../../src/components/powers/PowerCue';
 import { initialConnection, initialMatch, initialSession, resetStore, useAppStore } from '../../src/state/store';
@@ -22,7 +22,7 @@ function Arena({ buffer = [] as TypedBuffer }) {
     <>
       <PowerCue />
       <EffectOverlay>
-        <PassageDisplay passage="abc" buffer={buffer} fogBlurPx={fx.fogBlurPx} armedCharacter={fx.armedCharacter} />
+        <PassageDisplay passage="abc" buffer={buffer} armedCharacter={fx.armedCharacter} />
       </EffectOverlay>
       <EffectStateCue />
     </>
@@ -63,43 +63,6 @@ afterEach(() => vi.useRealTimers());
 
 const root = () => screen.getByTestId('arena-root');
 const textSpans = () => Array.from(document.querySelectorAll<HTMLElement>('[data-layer="text"] [data-state]'));
-
-describe('Flip Curse', () => {
-  it('rotates exactly 180deg while active and restores 0deg only on the expiry message', () => {
-    render(<Arena />);
-    expect(root().style.transform).toBe('rotate(0deg)');
-    act(() => useAppStore.getState().applyEffectStarted(eff('FLIP_CURSE')));
-    expect(root().style.transform).toBe('rotate(180deg)');
-    // far beyond the expiry timestamp: no local timer ends the effect
-    act(() => void vi.advanceTimersByTime(60_000));
-    expect(root().style.transform).toBe('rotate(180deg)');
-    act(() => useAppStore.getState().applyEffectExpired(eff('FLIP_CURSE')));
-    expect(root().style.transform).toBe('rotate(0deg)');
-  });
-
-  it('does not rotate when another player is the target', () => {
-    render(<Arena />);
-    act(() => useAppStore.getState().applyEffectStarted(eff('FLIP_CURSE', 'p2', 'p1')));
-    expect(root().style.transform).toBe('rotate(0deg)');
-  });
-});
-
-describe('Fog of Fear', () => {
-  it('blurs text by at least 4px but not the cursor, and removes the blur on expiry', () => {
-    render(<Arena />);
-    expect(FOG_BLUR_PX).toBeGreaterThanOrEqual(4);
-    expect(textSpans().every((s) => s.style.filter === '')).toBe(true);
-    act(() => useAppStore.getState().applyEffectStarted(eff('FOG_OF_FEAR')));
-    for (const s of textSpans()) {
-      const m = /blur\((\d+(?:\.\d+)?)px\)/.exec(s.style.filter);
-      expect(m && Number(m[1])).toBeGreaterThanOrEqual(4);
-    }
-    expect(screen.getByTestId('cursor').style.filter).toBe('');
-    expect(screen.getByTestId('cursor')).toBeInTheDocument();
-    act(() => useAppStore.getState().applyEffectExpired(eff('FOG_OF_FEAR')));
-    expect(textSpans().every((s) => s.style.filter === '')).toBe(true);
-  });
-});
 
 describe('Double Tap marker', () => {
   const ack = (armed: string | null, seq: number) => ({
@@ -146,20 +109,20 @@ describe('Double Tap marker', () => {
 });
 
 describe('Effect state cue', () => {
-  it('names each active local effect in text, outside the rotated area, and clears on expiry', () => {
+  it('names each active local effect in text, outside the game area, and clears on expiry', () => {
     render(<Arena />);
     const cue = screen.getByTestId('effect-state-cue');
-    expect(screen.queryByTestId('state-cue-FLIP_CURSE')).toBeNull();
-    act(() => useAppStore.getState().applyEffectStarted(eff('FLIP_CURSE')));
-    act(() => useAppStore.getState().applyEffectStarted(eff('FOG_OF_FEAR')));
+    expect(screen.queryByTestId('state-cue-MIRROR_CURSE')).toBeNull();
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('SHADOW_FLICKER')));
     act(() => useAppStore.getState().applyEffectStarted(eff('PHANTOM_FINGERS', 'p2', 'p1')));
-    expect(screen.getByTestId('state-cue-FLIP_CURSE')).toHaveTextContent('Flip Curse');
-    expect(screen.getByTestId('state-cue-FOG_OF_FEAR')).toBeInTheDocument();
+    expect(screen.getByTestId('state-cue-MIRROR_CURSE')).toHaveTextContent('Mirror Curse');
+    expect(screen.getByTestId('state-cue-SHADOW_FLICKER')).toBeInTheDocument();
     expect(screen.queryByTestId('state-cue-PHANTOM_FINGERS')).toBeNull();
     expect(root()).not.toContainElement(cue);
     expect(cue.querySelector('[class*="animate"], [style*="animation"]')).toBeNull();
-    act(() => useAppStore.getState().applyEffectExpired(eff('FLIP_CURSE')));
-    expect(screen.queryByTestId('state-cue-FLIP_CURSE')).toBeNull();
+    act(() => useAppStore.getState().applyEffectExpired(eff('MIRROR_CURSE')));
+    expect(screen.queryByTestId('state-cue-MIRROR_CURSE')).toBeNull();
   });
 });
 
@@ -179,20 +142,20 @@ describe('start and expiry cues', () => {
   const cues = () => screen.queryAllByTestId('power-cue');
 
   it('shows distinct cues for target and caster, start and expiry, and does not cue the initial state', () => {
-    useAppStore.setState((s) => ({ match: { ...s.match, effects: [eff('FOG_OF_FEAR')] } }));
+    useAppStore.setState((s) => ({ match: { ...s.match, effects: [eff('SHADOW_FLICKER')] } }));
     render(<Arena />);
     expect(cues()).toHaveLength(0);
-    act(() => useAppStore.getState().applyEffectStarted(eff('FLIP_CURSE')));
+    act(() => useAppStore.getState().applyEffectStarted(eff('MIRROR_CURSE')));
     act(() => useAppStore.getState().applyEffectStarted(eff('PHANTOM_FINGERS', 'p2', 'p1')));
     const byPower = Object.fromEntries(cues().map((c) => [c.getAttribute('data-power'), c]));
-    expect(byPower.FLIP_CURSE).toHaveAttribute('data-role', 'target');
+    expect(byPower.MIRROR_CURSE).toHaveAttribute('data-role', 'target');
     expect(byPower.PHANTOM_FINGERS).toHaveAttribute('data-role', 'caster');
-    expect(byPower.FLIP_CURSE.getAttribute('data-animation')).not.toBe(
+    expect(byPower.MIRROR_CURSE.getAttribute('data-animation')).not.toBe(
       byPower.PHANTOM_FINGERS.getAttribute('data-animation'),
     );
-    act(() => useAppStore.getState().applyEffectExpired(eff('FLIP_CURSE')));
+    act(() => useAppStore.getState().applyEffectExpired(eff('MIRROR_CURSE')));
     const expire = cues().find((c) => c.getAttribute('data-kind') === 'expire');
-    expect(expire?.getAttribute('data-power')).toBe('FLIP_CURSE');
+    expect(expire?.getAttribute('data-power')).toBe('MIRROR_CURSE');
     act(() => void vi.advanceTimersByTime(3500));
     expect(cues()).toHaveLength(0);
   });
@@ -200,12 +163,11 @@ describe('start and expiry cues', () => {
   it('uses static or fading cues under reduced motion', () => {
     setReduced(true);
     render(<Arena />);
-    for (const p of ['FLIP_CURSE', 'DOUBLE_TAP_CURSE', 'FOG_OF_FEAR', 'PHANTOM_FINGERS'] as const) {
+    for (const p of ['MIRROR_CURSE', 'DOUBLE_TAP_CURSE', 'SHADOW_FLICKER', 'PHANTOM_FINGERS'] as const) {
       act(() => useAppStore.getState().applyEffectStarted(eff(p)));
     }
     expect(cues()).toHaveLength(4);
     for (const c of cues()) expect(['hex-fade', 'none']).toContain(c.getAttribute('data-animation'));
-    expect(root().style.transition).toBe('none');
   });
 
   it('uses flash/shake/pulse cues when motion is allowed', () => {

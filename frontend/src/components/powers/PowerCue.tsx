@@ -16,17 +16,29 @@ export const CUE_DISPLAY_MS = 3000;
 
 /** One distinct animation per Power at start; expiry always fades. */
 export const START_MOTION: Record<Power, MotionKind> = {
-  FLIP_CURSE: 'flash',
-  DOUBLE_TAP_CURSE: 'shake',
-  FOG_OF_FEAR: 'pulse',
   PHANTOM_FINGERS: 'fade',
+  SHADOW_FLICKER: 'pulse',
+  SUDDEN_SHIFT: 'flash',
+  DOUBLE_TAP_CURSE: 'shake',
+  MIRROR_CURSE: 'flash',
+  BACKSPACE_BAN: 'shake',
+  EXORCISM: 'fade',
+  IRON_WILL: 'fade',
+  BLOOD_TAX: 'pulse',
+  ADRENALINE_RUSH: 'pulse',
 };
 
 const TONE: Record<Power, string> = {
-  FLIP_CURSE: 'border-l-warn',
-  DOUBLE_TAP_CURSE: 'border-l-danger',
-  FOG_OF_FEAR: 'border-l-ash',
   PHANTOM_FINGERS: 'border-l-accent',
+  SHADOW_FLICKER: 'border-l-ash',
+  SUDDEN_SHIFT: 'border-l-warn',
+  DOUBLE_TAP_CURSE: 'border-l-danger',
+  MIRROR_CURSE: 'border-l-warn',
+  BACKSPACE_BAN: 'border-l-danger',
+  EXORCISM: 'border-l-accent',
+  IRON_WILL: 'border-l-accent',
+  BLOOD_TAX: 'border-l-danger',
+  ADRENALINE_RUSH: 'border-l-warn',
 };
 
 interface Cue {

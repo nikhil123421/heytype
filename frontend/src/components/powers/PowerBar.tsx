@@ -10,7 +10,7 @@ import { useKeyboardShortcuts, type PowerSlot } from '../../hooks/useKeyboardSho
 import { serverNowMs } from '../../realtime/clockSync';
 import { getSocketClient } from '../../realtime/socket';
 import { useAppStore } from '../../state/store';
-import { POWERS, type Power } from '../../types/domain';
+import { isSelfPower, type Power } from '../../types/domain';
 import { useNow } from '../arena/useNow';
 import PowerCard from './PowerCard';
 import TargetSelector, { eligibleTargets, effectiveTarget } from './TargetSelector';
@@ -33,7 +33,18 @@ export const ACTIVATION_REJECTION_COPY: Record<string, string> = {
   COOLDOWN: 'Your dark magic is still recovering.',
   NO_CHARGE: 'You have no charges of that curse. Visit the shop.',
   ALREADY_ACTIVE: 'That curse already afflicts this opponent.',
+  NOT_IN_LOADOUT: 'That power is not in your loadout.',
+  NO_ACTIVE_CURSE: 'No curse clings to you. Keep the charge.',
 };
+
+/** Notice text for a successful activation (blocked by a Ward / cleansed count), or null. */
+export function activationNotice(res: { blocked?: boolean; cleansed?: number }): string | null {
+  if (res.blocked) return 'Blocked. Your victim was warded.';
+  if (res.cleansed !== undefined) {
+    return res.cleansed === 1 ? 'Exorcism cleansed 1 curse.' : `Exorcism cleansed ${res.cleansed} curses.`;
+  }
+  return null;
+}
 
 const ID_CHARS = /[^A-Za-z0-9_-]/g;
 /** 8-64 chars from [A-Za-z0-9_-] (Req Glossary: Activation_Request_Id). */
@@ -52,6 +63,8 @@ export default function PowerBar() {
   const offset = useAppStore((s) => s.connection.clockOffsetMs);
   const connected = useAppStore((s) => s.connection.status === 'connected');
   const myStatus = useAppStore((s) => (myId ? s.match.players[myId]?.status : undefined)) ?? 'ACTIVE';
+  /** Alt+1..4 follow the Loadout_Snapshot order (Req 45.8, 45.9). */
+  const slots = useAppStore((s) => s.match.loadoutSnapshot);
 
   const [selected, setSelected] = useState<string | null>(null);
   const [cooldownUntil, setCooldownUntil] = useState<number | null>(null); // server epoch ms
@@ -77,7 +90,8 @@ export default function PowerBar() {
       const id = st.match.matchId;
       if (!id || busy.current) return;
       if ((st.session.inventory[power] ?? 0) <= 0) return;
-      if (target === null) {
+      const needsTarget = !isSelfPower(power);
+      if (needsTarget && target === null) {
         setMessage(candidates.length === 0 ? 'No living opponent to curse.' : 'Choose a target first.');
         return;
       }
@@ -88,13 +102,14 @@ export default function PowerBar() {
           match_id: id,
           activation_request_id: newActivationRequestId(),
           power,
-          target_player_id: target,
+          ...(needsTarget && target !== null ? { target_player_id: target } : {}),
         });
         if (res.ok) {
           const s = useAppStore.getState();
           s.applyBalances({ inventory: { ...s.session.inventory, [power]: res.charges } });
           setCooldownUntil(res.start_time + POWER_COOLDOWN_MS);
           setSelected(null);
+          setMessage(activationNotice(res));
         } else if ('reason' in res) {
           useAppStore.getState().applyActivationRejected(res.reason);
           setMessage(ACTIVATION_REJECTION_COPY[res.reason] ?? 'The curse failed.');
@@ -112,11 +127,11 @@ export default function PowerBar() {
 
   const onSlot = useCallback(
     (slot: PowerSlot) => {
-      const power = POWERS[slot - 1];
-      if (canAct && disabledReason(power) === null) void activate(power);
+      const power = slots[slot - 1];
+      if (power !== undefined && canAct && disabledReason(power) === null) void activate(power);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canAct, activate, inventory, cooldownMs, racing, myStatus],
+    [canAct, activate, inventory, cooldownMs, racing, myStatus, slots],
   );
   useKeyboardShortcuts(onSlot);
 
@@ -139,8 +154,9 @@ export default function PowerBar() {
           </p>
         )}
       </div>
+      {slots.length === 0 && <p className="text-sm text-ash">No loadout. Choose powers in the lobby before the race.</p>}
       <ul className="grid grid-cols-4 gap-3">
-        {POWERS.map((power, i) => {
+        {slots.map((power, i) => {
           const charges = inventory[power] ?? 0;
           const reason = disabledReason(power) ?? (!connected ? 'Reconnecting...' : null);
           const disabled = reason !== null;

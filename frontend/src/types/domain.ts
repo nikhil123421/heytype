@@ -17,13 +17,28 @@
 // ---------------------------------------------------------------- enums
 
 export const POWERS = [
-  'FLIP_CURSE',
-  'DOUBLE_TAP_CURSE',
-  'FOG_OF_FEAR',
   'PHANTOM_FINGERS',
+  'SHADOW_FLICKER',
+  'SUDDEN_SHIFT',
+  'DOUBLE_TAP_CURSE',
+  'MIRROR_CURSE',
+  'BACKSPACE_BAN',
+  'EXORCISM',
+  'IRON_WILL',
+  'BLOOD_TAX',
+  'ADRENALINE_RUSH',
 ] as const;
 export type Power = (typeof POWERS)[number];
 
+/** Self_Powers need no target (Req 45.4). */
+export const SELF_POWERS = ['EXORCISM', 'IRON_WILL', 'ADRENALINE_RUSH'] as const;
+export type SelfPower = (typeof SELF_POWERS)[number];
+export function isSelfPower(p: Power): p is SelfPower {
+  return (SELF_POWERS as readonly string[]).includes(p);
+}
+
+/** Maximum number of Powers in a Loadout (Req 45.6). */
+export const LOADOUT_MAX = 4;
 export type RoomState = 'LOBBY' | 'COUNTDOWN' | 'RACING' | 'FINISHED';
 export type MatchState = 'COUNTDOWN' | 'RACING' | 'FINISHED' | 'CANCELLED';
 export type PlayerStatus = 'ACTIVE' | 'FINISHED' | 'DNF';
@@ -56,7 +71,13 @@ export type ActivationRejectionReason =
   | 'TARGET_UNAVAILABLE'
   | 'COOLDOWN'
   | 'NO_CHARGE'
-  | 'ALREADY_ACTIVE';
+  | 'ALREADY_ACTIVE'
+  | 'NOT_IN_LOADOUT'
+  | 'NO_ACTIVE_CURSE';
+
+/** set_loadout error codes (plus 
+ot_a_member / invalid_payload, Req 45.6, 45.41). */
+export type LoadoutErrorCode = 'LOADOUT_INVALID' | 'NOT_IN_LOBBY' | 'not_a_member' | 'invalid_payload';
 
 /** Room-level error codes (RoomError.code) returned in `{ok:false, error_code}` acks. */
 export type RoomErrorCode =
@@ -101,12 +122,20 @@ export interface ActivationRejectedAck {
 export interface ActivationOkAck {
   ok: true;
   power: Power;
-  target_player_id: string;
+  /** Omitted for Self_Powers. */
+  target_player_id?: string;
   start_time: number;
   expiry_time: number;
   charges: number;
+  /** EXORCISM: number of Curses cleansed. */
+  cleansed?: number;
+  /** True when the target's Ward absorbed the Curse. */
+  blocked?: boolean;
 }
 export type ActivationAck = ActivationOkAck | ActivationRejectedAck;
+
+/** Ack of set_loadout. */
+export type SetLoadoutAck = (OkAck & { loadout: Power[] }) | (ErrAck & { error_code: LoadoutErrorCode });
 
 // ---------------------------------------------------------------- room views
 
@@ -183,6 +212,35 @@ export interface EffectView {
   target_id: string;
   start_time: number;
   expiry_time: number;
+  /** effect_expired only. */
+  reason?: 'expired' | 'cleansed';
+}
+
+/** power_blocked: sent to the attacker and the warded target only. */
+export interface PowerBlockedView {
+  power: Power;
+  caster_id: string;
+  target_id: string;
+  reason: 'blocked';
+}
+
+/** IRON_WILL Ward on the local player (Req 45.23). */
+export interface WardView {
+  power: 'IRON_WILL';
+  caster_id: string;
+  start_time: number;
+  expiry_time: number;
+  remaining_seconds?: number;
+}
+export interface WardEndedView {
+  power: Power;
+  caster_id: string;
+  reason: 'expired';
+}
+/** loadout_snapshot: the Loadout frozen at match start (Req 45.9). */
+export interface LoadoutSnapshotView {
+  match_id: string;
+  loadout_snapshot: Power[];
 }
 /** Effect inside reconnected_state; also carries remaining duration (Req 17.7). */
 export interface EffectWithRemaining extends EffectView {
@@ -212,6 +270,10 @@ export interface MatchSnapshot {
   players: PlayerProgress[];
   effects: EffectWithRemaining[];
   you: OwnStateView;
+  /** Own only; sorted indices whose expected char is uppercase (Req 45.17). */
+  shifted_positions?: number[];
+  ward?: WardView | null;
+  loadout_snapshot?: Power[];
 }
 
 export interface MatchResultRow {
@@ -256,6 +318,8 @@ export interface KeystrokeAck extends BufferSummary {
   correct_prefix_len: number;
   armed_character: string | null;
   last_consumed_sequence: number;
+  /** BLOOD_TAX: entries the server removed from the buffer by this keystroke. */
+  removed_count?: number;
 }
 
 export interface KeystrokeRejection extends Partial<BufferSummary> {
@@ -297,9 +361,12 @@ export interface ResyncOk extends OkAck {
   last_consumed_sequence: number;
   armed_character: string | null;
   players: PlayerProgress[];
-  effects: EffectView[];
+  effects: EffectWithRemaining[];
   deadline_time?: number | null;
   match_duration_seconds?: number | null;
+  shifted_positions?: number[];
+  ward?: WardView | null;
+  loadout_snapshot?: Power[];
 }
 export type ResyncAck = ResyncOk | ErrAck;
 
@@ -307,7 +374,8 @@ export interface ActivatePowerPayload {
   match_id: string;
   activation_request_id: string;
   power: Power;
-  target_player_id: string;
+  /** Omitted for Self_Powers. */
+  target_player_id?: string;
 }
 
 // ---------------------------------------------------------------- lifecycle events
@@ -352,7 +420,10 @@ export interface PlayerProfileBody {
 
 export interface ShopItemBody {
   power: Power;
+  name?: string;
   description: string;
+  category?: string;
+  target?: 'opponent' | 'self';
   duration_seconds: number;
   price: number;
 }

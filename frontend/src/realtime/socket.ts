@@ -21,9 +21,11 @@ import type {
   KeystrokeResponse,
   OkAck,
   PurchaseAck,
+  Power,
   PurchaseRequestBody,
   ResyncAck,
   RoomAck,
+  SetLoadoutAck,
 } from '../types/domain';
 import { bindEventHandlers } from './eventHandlers';
 
@@ -191,8 +193,16 @@ export class SocketClient {
       match_id: p.match_id,
       activation_request_id: p.activation_request_id,
       power: p.power,
-      target_player_id: p.target_player_id,
+      // Self_Powers carry no target (Req 45.4).
+      ...(p.target_player_id !== undefined ? { target_player_id: p.target_player_id } : {}),
     });
+  }
+
+  /** Lobby only; the server answers with the stored Loadout or a themed error code (Req 45.6, 45.41). */
+  async setLoadout(powers: readonly Power[]): Promise<SetLoadoutAck> {
+    const ack = await this.emitAck<SetLoadoutAck>('set_loadout', { powers: [...powers] });
+    if (ack.ok) useAppStore.getState().applyLoadout(ack.loadout);
+    return ack;
   }
 
   async purchase(body: PurchaseRequestBody): Promise<PurchaseAck> {

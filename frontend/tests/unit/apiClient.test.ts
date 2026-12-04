@@ -44,11 +44,11 @@ describe('api client', () => {
   it('POSTs JSON bodies', async () => {
     setToken('tok');
     fetchMock.mockResolvedValue(jsonResponse(200, { coin_balance: 1, inventory: {}, replayed: false }));
-    await purchase({ purchase_id: 'x'.repeat(16), power: 'FLIP_CURSE', quantity: 2 });
+    await purchase({ purchase_id: 'x'.repeat(16), power: 'MIRROR_CURSE', quantity: 2 });
     const [, init] = fetchMock.mock.calls[0];
     expect(init.method).toBe('POST');
     expect(init.headers['Content-Type']).toBe('application/json');
-    expect(JSON.parse(init.body)).toEqual({ purchase_id: 'x'.repeat(16), power: 'FLIP_CURSE', quantity: 2 });
+    expect(JSON.parse(init.body)).toEqual({ purchase_id: 'x'.repeat(16), power: 'MIRROR_CURSE', quantity: 2 });
   });
 
   it('parses {error_code, message} into ApiError', async () => {

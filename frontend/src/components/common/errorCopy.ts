@@ -74,7 +74,7 @@ export const ERROR_COPY: Record<string, ErrorCopy> = {
 
   // ---- power activation rejection reasons
   duplicate_request: copy('That curse was already cast.', 'No action is needed.'),
-  invalid_power: copy('That curse does not exist.', 'Pick one of the four powers.'),
+  invalid_power: copy('That curse does not exist.', 'Pick one of the powers in your loadout.'),
   caster_finished: copy('You finished the race, so you cannot cast curses.', 'Wait for the results.'),
   caster_dnf: copy('You are out of the race, so you cannot cast curses.', 'Wait for the results.'),
   invalid_target: copy('That is not a valid victim.', 'Choose another player in your room.'),
@@ -82,6 +82,18 @@ export const ERROR_COPY: Record<string, ErrorCopy> = {
   cooldown: copy('Your dark powers are still recovering.', 'Wait a few seconds before casting again.'),
   no_charge: copy('You have no charges of that curse.', 'Buy more in the shop between races.'),
   already_active: copy('That curse already afflicts your victim.', 'Wait for it to expire or pick another curse.'),
+  not_in_loadout: copy('That power is not in your loadout.', 'Powers must be chosen in the lobby before the race.'),
+  no_active_curse: copy('No curse clings to you.', 'Keep the Exorcism for when something afflicts you.'),
+
+  // ---- loadout (Req 45.6, 45.41)
+  loadout_invalid: copy(
+    'The loadout was refused. Choose up to 4 different powers you own.',
+    'Remove duplicates or powers you have no charges of, then try again.',
+  ),
+  not_in_lobby: copy(
+    'The loadout can only change in the lobby.',
+    'Wait for the race to end and return to the lobby.',
+  ),
 
   // ---- shop and purchases
   insufficient_balance: copy('Your purse is too light.', 'Win races to earn more Coins, or buy fewer charges.'),

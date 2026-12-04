@@ -26,13 +26,13 @@ function login() {
     player_id: 'p1',
     username: 'alice',
     coin_balance: 100,
-    inventory: { FLIP_CURSE: 2 },
+    inventory: { MIRROR_CURSE: 2 },
     player_token: 'tok',
   });
 }
 
 const effect: EffectView = {
-  power: 'FOG_OF_FEAR',
+  power: 'SHADOW_FLICKER',
   caster_id: 'p2',
   target_id: 'p1',
   start_time: 1000,
@@ -229,10 +229,10 @@ describe('effects', () => {
     st().applyEffectStarted({ ...effect, expiry_time: 7000 });
     expect(st().match.effects).toHaveLength(1);
     expect(st().match.effects[0].expiry_time).toBe(7000);
-    st().applyEffectStarted({ ...effect, power: 'FLIP_CURSE' });
+    st().applyEffectStarted({ ...effect, power: 'MIRROR_CURSE' });
     expect(st().match.effects).toHaveLength(2);
     st().applyEffectExpired(effect);
-    expect(st().match.effects.map((e) => e.power)).toEqual(['FLIP_CURSE']);
+    expect(st().match.effects.map((e) => e.power)).toEqual(['MIRROR_CURSE']);
   });
 
   it('records the last activation rejection', () => {

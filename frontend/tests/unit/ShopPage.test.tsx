@@ -19,11 +19,11 @@ const shopBody = (over: Partial<ShopBody> = {}): ShopBody => ({
   prices: {},
   durations: {},
   coin_balance: 120,
-  inventory: { FLIP_CURSE: 2 },
+  inventory: { MIRROR_CURSE: 2 },
   items: [
-    { power: 'FLIP_CURSE', description: 'Flips the arena.', duration_seconds: 5, price: 50 },
+    { power: 'MIRROR_CURSE', description: 'Flips the arena.', duration_seconds: 5, price: 50 },
     { power: 'DOUBLE_TAP_CURSE', description: 'Press twice.', duration_seconds: 7, price: 50 },
-    { power: 'FOG_OF_FEAR', description: 'Blurs the text.', duration_seconds: 5, price: 50 },
+    { power: 'SHADOW_FLICKER', description: 'Blurs the text.', duration_seconds: 5, price: 50 },
     { power: 'PHANTOM_FINGERS', description: 'Ghost keys.', duration_seconds: 5, price: 50 },
   ],
   ...over,
@@ -45,11 +45,11 @@ describe('ShopPage', () => {
   it('renders powers with description, duration, price, owned charges and balance', async () => {
     render(<ShopPage />);
     expect(await screen.findByText('Coins: 120')).toBeInTheDocument();
-    const flip = item('Flip Curse');
+    const flip = item('Mirror Curse');
     expect(flip.getByText('Flips the arena.')).toBeInTheDocument();
     expect(flip.getByText('5 s')).toBeInTheDocument();
     expect(flip.getByText('50 Coins')).toBeInTheDocument();
-    expect(flip.getByTestId('owned-FLIP_CURSE')).toHaveTextContent('2');
+    expect(flip.getByTestId('owned-MIRROR_CURSE')).toHaveTextContent('2');
     expect(item('Double Tap Curse').getByText('7 s')).toBeInTheDocument();
     expect(screen.getAllByTestId(/^art-/)).toHaveLength(4);
     expect(screen.getByRole('heading', { name: /cursed relics/i })).toBeInTheDocument();
@@ -58,46 +58,46 @@ describe('ShopPage', () => {
   it('limits quantity to 1-10 and shows the total', async () => {
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    const fog = item('Fog of Fear');
-    const input = fog.getByLabelText('Fog of Fear quantity value');
+    const fog = item('Shadow Flicker');
+    const input = fog.getByLabelText('Shadow Flicker quantity value');
     fireEvent.change(input, { target: { value: '99' } });
     expect(input).toHaveValue(10);
     fireEvent.change(input, { target: { value: '0' } });
     expect(input).toHaveValue(1);
-    fireEvent.click(fog.getByLabelText('Increase Fog of Fear quantity'));
+    fireEvent.click(fog.getByLabelText('Increase Shadow Flicker quantity'));
     expect(fog.getByRole('button', { name: 'Buy for 100 Coins' })).toBeInTheDocument();
   });
 
   it('disables buy when unaffordable', async () => {
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    const flip = item('Flip Curse');
-    fireEvent.change(flip.getByLabelText('Flip Curse quantity value'), { target: { value: '3' } });
+    const flip = item('Mirror Curse');
+    fireEvent.change(flip.getByLabelText('Mirror Curse quantity value'), { target: { value: '3' } });
     expect(flip.getByRole('button', { name: 'Buy for 150 Coins' })).toBeDisabled();
   });
 
   it('sends a valid Purchase_Id and replaces balance/inventory with server values', async () => {
-    purchaseMock.mockResolvedValue({ coin_balance: 70, inventory: { FLIP_CURSE: 3 }, replayed: false });
+    purchaseMock.mockResolvedValue({ coin_balance: 70, inventory: { MIRROR_CURSE: 3 }, replayed: false });
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    fireEvent.click(item('Flip Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
+    fireEvent.click(item('Mirror Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
     await screen.findByText('Coins: 70');
     const req = purchaseMock.mock.calls[0][0];
     expect(req.purchase_id).toMatch(ID_RE);
-    expect(req).toMatchObject({ power: 'FLIP_CURSE', quantity: 1 });
-    expect(item('Flip Curse').getByTestId('owned-FLIP_CURSE')).toHaveTextContent('3');
+    expect(req).toMatchObject({ power: 'MIRROR_CURSE', quantity: 1 });
+    expect(item('Mirror Curse').getByTestId('owned-MIRROR_CURSE')).toHaveTextContent('3');
     expect(useAppStore.getState().session.coinBalance).toBe(70);
-    expect(useAppStore.getState().session.inventory).toEqual({ FLIP_CURSE: 3 });
+    expect(useAppStore.getState().session.inventory).toEqual({ MIRROR_CURSE: 3 });
   });
 
   it('shows ACQUIRED feedback after a successful purchase and clears it on quantity change', async () => {
-    purchaseMock.mockResolvedValue({ coin_balance: 70, inventory: { FLIP_CURSE: 3 }, replayed: false });
+    purchaseMock.mockResolvedValue({ coin_balance: 70, inventory: { MIRROR_CURSE: 3 }, replayed: false });
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    fireEvent.click(item('Flip Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
-    expect(await item('Flip Curse').findByRole('status')).toHaveTextContent(/acquired/i);
-    fireEvent.click(item('Flip Curse').getByLabelText('Increase Flip Curse quantity'));
-    expect(item('Flip Curse').queryByRole('status')).toBeNull();
+    fireEvent.click(item('Mirror Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
+    expect(await item('Mirror Curse').findByRole('status')).toHaveTextContent(/acquired/i);
+    fireEvent.click(item('Mirror Curse').getByLabelText('Increase Mirror Curse quantity'));
+    expect(item('Mirror Curse').queryByRole('status')).toBeNull();
   });
 
   it('reuses the same Purchase_Id when retrying after a network error', async () => {
@@ -106,7 +106,7 @@ describe('ShopPage', () => {
       .mockResolvedValueOnce({ coin_balance: 70, inventory: {}, replayed: false });
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    const buy = () => fireEvent.click(item('Flip Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
+    const buy = () => fireEvent.click(item('Mirror Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
     buy();
     await screen.findByRole('alert');
     buy();
@@ -125,8 +125,8 @@ describe('ShopPage', () => {
     purchaseMock.mockRejectedValue(new ApiError(status, code, 'raw'));
     render(<ShopPage />);
     await screen.findByText('Coins: 120');
-    fireEvent.click(item('Flip Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
-    await waitFor(() => expect(item('Flip Curse').getByRole('alert')).toHaveTextContent(re));
+    fireEvent.click(item('Mirror Curse').getByRole('button', { name: 'Buy for 50 Coins' }));
+    await waitFor(() => expect(item('Mirror Curse').getByRole('alert')).toHaveTextContent(re));
     expect(screen.getByText('Coins: 120')).toBeInTheDocument();
   });
 

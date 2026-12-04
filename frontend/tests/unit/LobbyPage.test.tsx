@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const client = vi.hoisted(() => ({ toggleReady: vi.fn(), leaveRoom: vi.fn() }));
+const client = vi.hoisted(() => ({ toggleReady: vi.fn(), leaveRoom: vi.fn(), setLoadout: vi.fn() }));
 const mm = vi.hoisted(() => ({ findMatch: vi.fn() }));
 vi.mock('../../src/realtime/socket', () => ({ getSocketClient: () => client }));
 vi.mock('../../src/realtime/matchmaking', () => mm);
@@ -119,18 +119,25 @@ describe('LobbyPage', () => {
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('ABC234'));
   });
 
-  it('shows the owned charges as a read-only loadout with an ARMORY link', () => {
+  it('shows the Loadout picker with owned charges and an ARMORY link', () => {
     useAppStore.setState((s) => ({
-      session: { ...s.session, inventory: { FLIP_CURSE: 3, FOG_OF_FEAR: 1 } },
+      session: { ...s.session, inventory: { MIRROR_CURSE: 3, SHADOW_FLICKER: 1 } },
     }));
     render(<LobbyPage />);
-    expect(screen.getByTestId('loadout-FLIP_CURSE')).toHaveTextContent('3');
-    expect(screen.getByTestId('loadout-FOG_OF_FEAR')).toHaveTextContent('1');
+    expect(screen.getByTestId('loadout-MIRROR_CURSE')).toHaveTextContent('3');
+    expect(screen.getByTestId('loadout-SHADOW_FLICKER')).toHaveTextContent('1');
     expect(screen.getByTestId('loadout-DOUBLE_TAP_CURSE')).toHaveTextContent('0');
     fireEvent.click(screen.getByRole('button', { name: 'Open ARMORY' }));
     expect(useNavStore.getState().view).toBe('shop');
   });
-
+  it('picking an owned power sends set_loadout and shows a themed error on refusal', async () => {
+    useAppStore.setState((s) => ({ session: { ...s.session, inventory: { EXORCISM: 1 } } }));
+    client.setLoadout.mockResolvedValue({ ok: false, error_code: 'NOT_IN_LOBBY', message: 'x' });
+    render(<LobbyPage />);
+    fireEvent.click(screen.getByTestId('loadout-pick-EXORCISM'));
+    await waitFor(() => expect(client.setLoadout).toHaveBeenCalledWith(['EXORCISM']));
+    expect(await screen.findByTestId('loadout-error')).toHaveTextContent(/only change in the lobby/i);
+  });
   it('does not fabricate a passage preview', () => {
     render(<LobbyPage />);
     expect(screen.getByText('Passage revealed at countdown.')).toBeInTheDocument();

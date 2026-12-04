@@ -31,7 +31,7 @@ beforeEach(() => {
   );
   setToken('tok');
   meMock.mockResolvedValue({ player_id: 'p1', username: 'Grim_Reader', coin_balance: 140, inventory: {} });
-  getInventoryMock.mockResolvedValue({ inventory: { FLIP_CURSE: 3, FOG_OF_FEAR: 1 } });
+  getInventoryMock.mockResolvedValue({ inventory: { MIRROR_CURSE: 3, SHADOW_FLICKER: 1 } });
 });
 afterEach(cleanup);
 
@@ -40,10 +40,10 @@ describe('ProfilePage', () => {
     render(<ProfilePage />);
     expect(screen.getByTestId('profile-username')).toHaveTextContent('Grim_Reader');
     await waitFor(() => expect(screen.getByTestId('profile-balance')).toHaveTextContent('140'));
-    expect(screen.getByTestId('charges-FLIP_CURSE')).toHaveTextContent('3');
-    expect(screen.getByTestId('charges-FOG_OF_FEAR')).toHaveTextContent('1');
+    expect(screen.getByTestId('charges-MIRROR_CURSE')).toHaveTextContent('3');
+    expect(screen.getByTestId('charges-SHADOW_FLICKER')).toHaveTextContent('1');
     expect(screen.getByTestId('charges-DOUBLE_TAP_CURSE')).toHaveTextContent('0');
-    expect(screen.getAllByTestId(/^icon-/)).toHaveLength(4);
+    expect(screen.getAllByTestId(/^icon-/)).toHaveLength(10);
     expect(useAppStore.getState().session.coinBalance).toBe(140);
   });
 
@@ -52,7 +52,7 @@ describe('ProfilePage', () => {
     render(<ProfilePage />);
     expect(await screen.findByRole('alert')).toHaveTextContent(/static/i);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(screen.getByTestId('charges-FLIP_CURSE')).toHaveTextContent('3'));
+    await waitFor(() => expect(screen.getByTestId('charges-MIRROR_CURSE')).toHaveTextContent('3'));
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
