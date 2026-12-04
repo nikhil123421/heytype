@@ -106,7 +106,7 @@ export default function Welcome() {
                 <TornPanel key={m.title} edges={['top', 'bottom']} className="flex items-center gap-5 px-5 py-8">
                   <IllustrationCard illustration={m.photo} tilt={m.tilt} className="w-32 shrink-0 sm:w-40" />
                   <div className="flex min-w-0 flex-col gap-2">
-                    <h3 className="font-display text-4xl leading-none text-bone">{m.title}</h3>
+                    <h3 className="font-serif text-4xl font-bold uppercase leading-none tracking-wide text-bone">{m.title}</h3>
                     <p className="text-ash">{m.blurb}</p>
                     <p className="font-mono text-xs uppercase tracking-widest text-bone">{m.reward}</p>
                   </div>
