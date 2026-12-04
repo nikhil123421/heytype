@@ -12,10 +12,11 @@ test('guest: name entry, notice, purchase, reload, new context, archive prompt, 
   const pageErrors: string[] = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
 
-  // Signed out: guest entry only, no Google sign-in.
+  // Signed out: Supabase is not configured in e2e, so Google is shown disabled with the reason.
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Play as guest' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Continue with Google/i })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Continue with Google/i })).toBeDisabled();
+  await expect(page.getByText(/not switched on/i)).toBeVisible();
 
   // Name entry.
   const username = uniqueUsername();
