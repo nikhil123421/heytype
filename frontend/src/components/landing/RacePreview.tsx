@@ -90,8 +90,8 @@ export default function RacePreview() {
           <span className="text-ash">{TEXT.slice(typed)}</span>
         </p>
 
-        <p aria-hidden="true" className={`h-5 font-mono text-xs uppercase tracking-widest ${cursed ? 'text-blood-text' : 'text-transparent'}`}>
-          {w.previewCurse}
+        <p aria-hidden="true" className="h-5 font-mono text-xs uppercase tracking-widest text-blood-text">
+          {cursed ? w.previewCurse : null}
         </p>
         <figcaption className="sr-only">{w.heroLede}</figcaption>
       </TornPanel>
